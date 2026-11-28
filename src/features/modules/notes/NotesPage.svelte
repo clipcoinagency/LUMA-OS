@@ -102,9 +102,12 @@
     leave();
     const at = nowIso();
     const n: Note = { id: newId('note'), title: presetTitle, content: '', date: clock.today, pinned: false, tags: [], kind: k, mood: null, projectId: null, createdAt: at, updatedAt: at };
-    await saveRecord('notes', n);
-    selectedId = n.id; title = presetTitle; content = ''; date = n.date; wasNew = true; kind = k; mood = null; tagText = ''; projectId = '';
+    // Show the new note at once, THEN write it: if the editor kept showing the old note until the write finished, anything
+    // typed in that moment (on a slow disk, easily half a second) would land in — and rename — the note being left.
+    notes = [...(notes ?? []), n];
+    selectedId = n.id; title = presetTitle; content = ''; date = n.date; wasNew = true; saved = ''; kind = k; mood = null; tagText = ''; projectId = '';
     queueMicrotask(() => document.getElementById('note-title')?.focus());
+    await saveRecord('notes', n);
   }
   // Counts edits. A save that finishes while the user kept typing must NOT mark everything "Saved" — that would cancel
   // the next save and lose the last words (it happens easily on a slow disk).

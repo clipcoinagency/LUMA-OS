@@ -26,6 +26,8 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const go = async (hash) => { await page.goto(`${base}#/${hash}`); await page.locator('main h1').first().waitFor(); };
 const closed = () => page.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 });
 const poll = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await sleep(150); } return false; };
+// what is really stored (for a failure message that explains itself)
+const dumpNotes = () => page.evaluate(() => new Promise((res) => { const r = indexedDB.open('lifeos'); r.onerror = () => res('db error'); r.onsuccess = () => { const q = r.result.transaction('notes').objectStore('notes').getAll(); q.onsuccess = () => res(JSON.stringify(q.result.map((n) => `${n.title}=>${n.content}`))); }; }));
 const count = (col) => page.locator(`section[aria-labelledby="col-${col}"] .n`).innerText();
 
 try {
@@ -155,7 +157,8 @@ try {
   await page.getByText('Saved', { exact: true }).waitFor({ timeout: 20000 });
   await page.locator('.links .lc', { hasText: 'Trip ideas' }).first().click();
   check(await poll(async () => (await page.getByLabel('Note title').inputValue()) === 'Trip ideas'), 'Notes links: clicking a link opens that note');
-  check(await poll(async () => (await page.locator('.links .lc.from', { hasText: 'Packing' }).count()) > 0), 'Notes links: the linked note lists where it is linked from');
+  const fromOk = await poll(async () => (await page.locator('.links .lc.from', { hasText: 'Packing' }).count()) > 0);
+  check(fromOk, 'Notes links: the linked note lists where it is linked from', fromOk ? '' : `stored: ${await dumpNotes()} | shown: ${await page.getByLabel('Note title').inputValue()} | chips: ${JSON.stringify(await page.locator('.links .lc').allInnerTexts())}`);
   await page.locator('.links .lc.from', { hasText: 'Packing' }).first().click();
   await page.locator('.links .lc.new', { hasText: 'Passport' }).first().click();
   check(await poll(async () => (await page.getByLabel('Note title').inputValue()) === 'Passport'), 'Notes links: a link to a missing note creates it in one tap');

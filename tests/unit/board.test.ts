@@ -20,7 +20,7 @@ describe('board: which column', () => {
     expect(columnOf(task('a', { dueDate: D('2026-11-30') }), WED, 1)).toBe('later');
     expect(columnOf(task('a', { dueDate: D('2026-11-29') }), WED, 0)).toBe('later');            // Sunday-first: the 29th is next week
     expect(columnOf(task('a', { dueDate: null, createdOn: D('2026-10-01') }), WED, 1)).toBe('someday');
-    expect(columnOf(task('a', { dueDate: null, createdOn: WED }), WED, 1)).toBe('today');       // just captured, no date: today
+    expect(columnOf(task('a', { dueDate: null, createdOn: WED }), WED, 1)).toBe('someday');     // no date is Someday, even if written today — so a drop on Someday sticks
   });
   it('lists only open tasks, most pressing first inside a column', () => {
     const b = buildBoard([task('late', { dueDate: D('2026-11-20'), priority: 'low' }), task('urgent', { priority: 'high' }), task('plain'), task('done', { done: true }), task('timed', { dueTime: '09:00' })], WED, 1);

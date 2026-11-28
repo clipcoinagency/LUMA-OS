@@ -15,8 +15,8 @@ export const COLUMNS: { id: ColumnId; title: string; hint: string }[] = [
 /** Last day of the week that contains `day`. */
 export const weekEnd = (day: DateKey, weekStartsOn: 0 | 1): DateKey => addDays(startOfWeek(day, weekStartsOn), 6);
 
-export function columnOf(t: Pick<Task, 'dueDate' | 'createdOn'>, day: DateKey, weekStartsOn: 0 | 1): ColumnId {
-  if (!t.dueDate) return t.createdOn === day ? 'today' : 'someday';
+export function columnOf(t: Pick<Task, 'dueDate'> & Partial<Pick<Task, 'createdOn'>>, day: DateKey, weekStartsOn: 0 | 1): ColumnId {
+  if (!t.dueDate) return 'someday';           // no date = Someday, however recently it was written (so dropping a card there sticks)
   if (t.dueDate <= day) return 'today';
   if (t.dueDate === addDays(day, 1)) return 'tomorrow';
   if (t.dueDate <= weekEnd(day, weekStartsOn)) return 'week';

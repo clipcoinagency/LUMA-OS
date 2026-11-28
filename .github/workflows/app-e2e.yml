@@ -51,6 +51,8 @@ jobs:
         run: node tests/e2e/capacitor-bridge.mjs --only=${{ matrix.channel }}
       - name: e2e — new looks (Paper, Night Ink, Nebula)
         run: node tests/e2e/newlooks.mjs --only=${{ matrix.channel }}
+      - name: e2e — productivity (board, plan my day, forecast, layout)
+        run: node tests/e2e/productivity.mjs --only=${{ matrix.channel }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

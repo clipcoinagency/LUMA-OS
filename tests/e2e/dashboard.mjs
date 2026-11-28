@@ -87,7 +87,10 @@ await page.getByRole('button', { name: 'Cancel' }).click();
 // water
 await page.getByRole('region', { name: 'Quick actions' }).getByRole('button', { name: 'Add water' }).click();
 await page.getByText(/Water: 1 glasses today/).waitFor();
-check((await widget(page, 'Wellness today').locator('.val').first().innerText()).startsWith('1'), 'Add water updates Wellness today');
+// the toast shows at once; the widget refreshes when the (durable) write lands — wait for it instead of reading once
+let waterOk = false;
+for (let i = 0; i < 40 && !waterOk; i++) { waterOk = (await widget(page, 'Wellness today').locator('.val').first().innerText()).startsWith('1'); if (!waterOk) await page.waitForTimeout(150); }
+check(waterOk, 'Add water updates Wellness today');
 await widget(page, 'Wellness today').getByRole('radio', { name: 'Good' }).click();
 await page.waitForTimeout(200);
 check((await widget(page, 'Wellness today').getByRole('radio', { name: 'Good' }).getAttribute('aria-checked')) === 'true', 'Mood logged');
@@ -132,7 +135,7 @@ await page.getByRole('button', { name: /Add 90 days of sample data/ }).click();
 await page.getByText(/Added sample history/).waitFor();
 for (const layout of ['Balanced', 'Compact', 'Focus']) {
   await page.goto(url.split('#')[0] + '#/settings');
-  await page.getByRole('radio', { name: new RegExp(`^${layout}`) }).click();
+  await page.getByRole('radiogroup', { name: 'Dashboard layout' }).getByRole('radio', { name: new RegExp(`^${layout}`) }).click();
   await page.goto(url.split('#')[0] + '#/dashboard');
   await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor();
   await page.waitForTimeout(900);

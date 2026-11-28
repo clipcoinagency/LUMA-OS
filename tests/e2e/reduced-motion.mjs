@@ -28,7 +28,7 @@ async function onboardedPage(browser, opts = {}) {
 }
 
 const dlg = (page) => page.locator('dialog[open]').last();
-const closed = (page) => page.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 5000 });
+const closed = (page) => page.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 });
 
 // Creates a task via the Add task modal, then completes it (fires the "Done" toast with an Undo
 // action), and reads back the CONFIGURED duration of the toast's fly-in transition via the Web
@@ -47,13 +47,13 @@ async function toastAnimationDurationMs(page) {
   await page.getByText(title).waitFor();
   await page.getByRole('checkbox', { name: new RegExp(`Complete: ${title}`) }).click();
   const toast = page.locator('.toast').filter({ hasText: `Done: ${title}` });
-  await toast.waitFor({ state: 'attached', timeout: 2000 });
+  await toast.waitFor({ state: 'attached', timeout: 10000 });
   // DOM attachment and the fly-in's element.animate() call both happen during the toast's mount,
   // but not necessarily in the same tick under a loaded/slow runner — reading getAnimations()
   // right after 'attached' can catch it before animate() has actually run yet (real, observed
   // on GitHub's macOS runners; never locally). Poll for the Animation to actually exist first,
   // same "wait for the real condition, not a fixed instant" fix as Gotcha #6 elsewhere in this repo.
-  await page.waitForFunction((sel) => (document.querySelector(sel)?.getAnimations().length ?? 0) > 0, '.toast', { timeout: 2000 }).catch(() => {});
+  await page.waitForFunction((sel) => (document.querySelector(sel)?.getAnimations().length ?? 0) > 0, '.toast', { timeout: 5000 }).catch(() => {});
   return page.evaluate((sel) => {
     const el = document.querySelector(sel);
     const anims = el ? el.getAnimations() : [];

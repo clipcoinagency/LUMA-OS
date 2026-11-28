@@ -15,7 +15,7 @@
   import { newId } from '../../lib/util/ids';
   import { isDateKey, nowIso, today } from '../../lib/util/dates';
 
-  let { open = $bindable(false), date: presetDate, event = null, kind: presetKind = 'event', projectId = null }: { open?: boolean; date?: string; event?: CalendarEvent | null; kind?: string; projectId?: string | null } = $props();
+  let { open = $bindable(false), date: presetDate, startTime: presetStart, event = null, kind: presetKind = 'event', projectId = null }: { open?: boolean; date?: string; startTime?: string; event?: CalendarEvent | null; kind?: string; projectId?: string | null } = $props();
   let kindSel = $state<string>('event');
   let project = $state('');
   let projects = $state<Project[]>([]);
@@ -39,7 +39,7 @@
     project = event ? (event.projectId ?? '') : (projectId ?? '');
     if (showKind) void listProjects().then((all) => { projects = all.filter((p) => p.status === 'active' || p.id === project); });
     if (event) { title = event.title; notes = event.notes; allDay = event.allDay; start = event.startTime ?? '09:00'; end = event.endTime ?? ''; date = event.date; }
-    else { title = ''; notes = ''; allDay = false; start = '09:00'; end = ''; date = presetDate && isDateKey(presetDate) ? presetDate : today(); }
+    else { title = ''; notes = ''; allDay = false; start = presetStart && /^\d{2}:\d{2}$/.test(presetStart) ? presetStart : '09:00'; end = ''; date = presetDate && isDateKey(presetDate) ? presetDate : today(); }
   });
 
   async function del() {

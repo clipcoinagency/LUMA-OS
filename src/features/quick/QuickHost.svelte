@@ -28,7 +28,7 @@
 <TransactionForm bind:open={is('transaction'), set('transaction')} type={(quick.preset.type as TransactionType) ?? 'expense'} transaction={pre<Transaction>('transaction')} />
 <HabitForm bind:open={is('habit'), set('habit')} habit={pre<Habit>('habit')} />
 <GoalForm bind:open={is('goal'), set('goal')} goal={pre<Goal>('goal')} />
-<EventForm bind:open={is('event'), set('event')} date={quick.preset.date as string | undefined} event={pre<CalendarEvent>('event')} kind={kindFor('event') ?? 'event'} projectId={(quick.preset.projectId as string | undefined) ?? null} />
+<EventForm bind:open={is('event'), set('event')} date={quick.preset.date as string | undefined} startTime={quick.preset.startTime as string | undefined} event={pre<CalendarEvent>('event')} kind={kindFor('event') ?? 'event'} projectId={(quick.preset.projectId as string | undefined) ?? null} />
 <NoteForm bind:open={is('note'), set('note')} kind={kindFor('note') ?? 'note'} />
 <WorkoutForm bind:open={is('workout'), set('workout')} date={quick.preset.date as string | undefined} workout={pre<Workout>('workout')} />
 <ProjectForm bind:open={is('project'), set('project')} kind={kindFor('project') === 'study' ? 'study' : 'work'} project={pre<Project>('project')} />

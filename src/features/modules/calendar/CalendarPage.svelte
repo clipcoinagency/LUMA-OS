@@ -11,6 +11,8 @@
   import MonthGrid from '../../../lib/ui/MonthGrid.svelte';
   import EmptyState from '../../../lib/ui/EmptyState.svelte';
   import DayHistoryPanel from './DayHistoryPanel.svelte';
+  import WeekView from './WeekView.svelte';
+  import Segmented from '../../../lib/ui/Segmented.svelte';
   import { changes } from '../../../lib/db/changes.svelte';
   import { clock } from '../../../lib/clock.svelte';
   import { app } from '../../../lib/app.svelte';
@@ -20,6 +22,7 @@
   import { addDays, endOfMonth, formatDateKey, fromDateKey, startOfMonth, type DateKey } from '../../../lib/util/dates';
   import type { FinanceCategory } from '../../../lib/db/schema';
 
+  let view = $state('month');
   let month = $state(startOfMonth(clock.today));
   let selected = $state<DateKey>(clock.today);
   let agg = $state.raw<DeepAggregate | null>(null);
@@ -69,6 +72,11 @@
   {#snippet actions()}<Button variant="primary" onclick={() => openQuick('event', { date: selected })}>{#snippet icon()}<Plus />{/snippet}Add event</Button>{/snippet}
 </PageHeader>
 
+<div class="vsw"><Segmented label="Calendar view" size="sm" bind:value={view} options={[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }]} /></div>
+
+{#if view === 'week'}
+  <WeekView bind:selected />
+{:else}
 <div class="layout">
   <section class="cal card" aria-label="Month">
     <div class="nav"><MonthNav {month} today={clock.today} onchange={(m) => { month = m; selected = m === startOfMonth(clock.today) ? clock.today : m; }} /></div>
@@ -124,8 +132,10 @@
     {/if}
   </section>
 </div>
+{/if}
 
 <style>
+  .vsw { max-width: 240px; margin-bottom: var(--space-4); }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
   @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
   .card { background: var(--surface); border: var(--card-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: var(--space-4); }

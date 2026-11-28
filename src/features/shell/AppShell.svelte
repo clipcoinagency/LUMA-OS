@@ -19,6 +19,7 @@
   import ShortcutsSheet from './ShortcutsSheet.svelte';
   import { initShortcuts } from '../../lib/shortcuts.svelte';
   import { prefs } from '../../lib/ui/prefs.svelte';
+  import PlanDay from '../dashboard/PlanDay.svelte';
   import { ChevronsLeft } from '@lucide/svelte';
   $effect(() => { initShortcuts(); });
 
@@ -161,6 +162,7 @@
 <QuickHost />
 <CommandPalette />
 <ShortcutsSheet />
+<PlanDay />
 
 <Modal bind:open={creating} title="Create" size="sm">
   <QuickActions wrap onrun={() => (creating = false)} />

@@ -169,6 +169,7 @@ try {
   check((await page.evaluate(() => document.documentElement.dataset.style)) === 'nebula', 'Nebula uses its own style');
   check(await page.getByRole('heading', { name: 'Reminders & notifications' }).isVisible(), 'New looks: Settings has Reminders & notifications');
   await go('dashboard');
+  await page.getByText('Your year and this day in history').click();   // folded away by default
   await page.getByRole('heading', { name: 'The year in light' }).waitFor();
   check(true, 'Nebula: "The year in light" on Home');
   check(await page.getByRole('heading', { name: 'Today, hour by hour' }).isVisible(), 'Nebula: the day timeline on Home');
@@ -182,6 +183,7 @@ try {
   await go('dashboard');
   check(await page.getByPlaceholder(/Add anything/).isVisible(), 'Light: quick capture on Home');
   check(!(await page.locator('.mast').isVisible()), 'Light: no almanac masthead');
+  await page.getByText('Your year and this day in history').click();
   check(await page.getByRole('heading', { name: 'Your year, day by day' }).isVisible(), 'Light: the year view has its own title');
   check(await page.getByRole('link', { name: 'Close the day' }).first().isVisible(), 'Light: navigation lists Close the day');
   await page.goto(`${base}#/close`);

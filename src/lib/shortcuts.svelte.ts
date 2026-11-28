@@ -10,6 +10,7 @@ import { focus } from './focus.svelte';
 import { router } from './router.svelte';
 import { navGroups } from './nav';
 import { openQuick } from '../features/quick/quick.svelte';
+import { openPlanDay } from '../features/dashboard/plan.svelte';
 
 class Shortcuts { open = $state(false); }
 export const shortcuts = new Shortcuts();
@@ -22,7 +23,7 @@ export const GO_KEYS: { key: string; id: string; label: string }[] = [
 ];
 export const SINGLE_KEYS: { keys: string; label: string }[] = [
   { keys: '?', label: 'Show this list' }, { keys: '/', label: 'Search and jump anywhere' }, { keys: 'n', label: 'New task' },
-  { keys: 'e', label: 'New event' }, { keys: 'f', label: 'Start a focus session' }, { keys: ',', label: 'Settings' },
+  { keys: 'e', label: 'New event' }, { keys: 'f', label: 'Start a focus session' }, { keys: 'p', label: 'Plan my day' }, { keys: ',', label: 'Settings' },
 ];
 
 /** True when a key press should be left alone: typing somewhere, a dialog is open, or a modifier is held. */
@@ -64,6 +65,7 @@ function onKey(e: KeyboardEvent) {
   else if (k === 'n' && app.workspace.enabledModules.includes('tasks')) { e.preventDefault(); openQuick('task'); }
   else if (k === 'e' && app.workspace.enabledModules.includes('calendar')) { e.preventDefault(); openQuick('event'); }
   else if (k === 'f') { e.preventDefault(); focus.openFor(); }
+  else if (k === 'p' && app.workspace.enabledModules.includes('tasks')) { e.preventDefault(); openPlanDay(); }
   else if (k === ',') { e.preventDefault(); router.go({ name: 'settings' }); }
 }
 

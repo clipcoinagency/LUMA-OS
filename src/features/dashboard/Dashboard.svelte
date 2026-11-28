@@ -6,6 +6,8 @@
   import type { Component } from 'svelte';
   import { Settings2 } from '@lucide/svelte';
   import CommandCenter from './CommandCenter.svelte';
+  import NowCard from './NowCard.svelte';
+  import { ChevronDown } from '@lucide/svelte';
   import CustomizeHome from './CustomizeHome.svelte';
   import PulseRow from './PulseRow.svelte';
   import DailyLine from './DailyLine.svelte';
@@ -74,6 +76,7 @@
 
 <div class="dash {ws.dashboardLayout}" bind:clientWidth={width}>
   <CommandCenter />
+  <NowCard />
   <QuickCapture /><GettingStarted />
   <PulseRow />
   <RitualsRow /><DayTimeline />
@@ -106,7 +109,10 @@
     </div>
   {/if}
 
-  <YearInk /><OnThisDay />
+  <details class="more">
+    <summary><span>Your year and this day in history</span><ChevronDown size={16} aria-hidden="true" /></summary>
+    <YearInk /><OnThisDay />
+  </details>
   <DailyLine />
 </div>
 
@@ -124,6 +130,12 @@
   .compact .cols, .compact .dcol { gap: var(--space-3); }
   .cell { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i) * 50ms); }
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .more { margin-top: var(--space-6); }
+  .more > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); cursor: pointer; padding: var(--space-3) var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--text-2); font-weight: 650; font-size: var(--text-sm); }
+  .more > summary::-webkit-details-marker { display: none; }
+  .more > summary:hover { color: var(--text); border-style: solid; }
+  .more[open] > summary :global(svg) { transform: rotate(180deg); }
+  .more[open] > summary { margin-bottom: var(--space-4); }
   .none { display: grid; gap: var(--space-4); justify-items: start; padding: var(--space-6); border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); }
 
   /* ---- Almanac: "Today at a glance" is a section head; columns get newspaper gutters ---- */

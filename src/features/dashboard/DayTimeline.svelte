@@ -2,7 +2,10 @@
   // New looks: today, hour by hour (in the spirit of Structured / Tiimo) — events as blocks, timed
   // tasks as markers, focus you've already done as a band on the rail, and a line for "now".
   // Untimed tasks wait underneath under "Any time today". Your own data only.
-  import { Focus } from '@lucide/svelte';
+  import { Focus, Wand2 } from '@lucide/svelte';
+  import Button from '../../lib/ui/Button.svelte';
+  import { openPlanDay } from './plan.svelte';
+  import { estimateOf } from '../../lib/domain/dayplan';
   import { clock } from '../../lib/clock.svelte';
   import { changes } from '../../lib/db/changes.svelte';
   import { getRange } from '../../lib/db/idb';
@@ -63,7 +66,7 @@
 </script>
 
 <section class="tl gcard" aria-labelledby="tl-h">
-  <header><h2 id="tl-h">Today, hour by hour</h2><span class="kicker meta">{events.length} event{events.length === 1 ? '' : 's'} · {timed.length} timed task{timed.length === 1 ? '' : 's'}</span></header>
+  <header><h2 id="tl-h">Today, hour by hour</h2><Button size="sm" onclick={openPlanDay}>{#snippet icon()}<Wand2 />{/snippet}Plan my day</Button><span class="kicker meta">{events.length} event{events.length === 1 ? '' : 's'} · {timed.length} timed task{timed.length === 1 ? '' : 's'}</span></header>
   {#if empty}
     <p class="none">Nothing on the clock yet. Give a task a time — or type “Gym at 6pm” above — and it appears here.</p>
   {:else}
@@ -79,7 +82,7 @@
         </button>
       {/each}
       {#each timed as t (t.id)}
-        <button type="button" class="tk" class:done={t.done} style="top:{y(mins(t.dueTime!)) - 12}px" onclick={() => router.go({ name: 'module', module: 'tasks' })}>
+        <button type="button" class="tk" class:done={t.done} class:blk={!!t.estimateMin} style="top:{t.estimateMin ? y(mins(t.dueTime!)) : y(mins(t.dueTime!)) - 12}px;{t.estimateMin ? `height:${Math.max(30, y(mins(t.dueTime!) + estimateOf(t)) - y(mins(t.dueTime!)) - 3)}px` : ''}" onclick={() => router.go({ name: 'module', module: 'tasks' })}>
           <i aria-hidden="true"></i><span class="t">{t.title}</span><span class="when">{timeLabel(t.dueTime!)}</span>
         </button>
       {/each}
@@ -96,7 +99,7 @@
 
 <style>
   .tl { --c: var(--mod-calendar); padding: var(--space-5); margin-top: var(--space-5); }
-  header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
   h2 { font-size: var(--text-lg); }
   .meta { color: var(--text-3); }
   .none { color: var(--text-2); font-size: var(--text-sm); padding: var(--space-3) 0; }
@@ -114,6 +117,9 @@
   .tk.done i { background: var(--mod-tasks); }
   .tk.done .t { text-decoration: line-through; color: var(--text-3); }
   .tk .t { font-size: var(--text-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* a task with a length is a block you can see the size of */
+  .tk.blk { align-items: flex-start; padding: 6px 8px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--mod-tasks) 13%, var(--surface)); border-left: 3px solid var(--mod-tasks); }
+  .tk.blk i { margin-top: 4px; }
   .tk .when { margin-left: auto; font-size: 11px; color: var(--text-3); flex: none; }
   .now { position: absolute; left: 48px; right: 0; height: 0; border-top: 2px solid var(--accent); z-index: 2; pointer-events: none; }
   .now::before { content: ''; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }

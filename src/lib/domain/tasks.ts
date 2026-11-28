@@ -1,6 +1,6 @@
 import { nowIso, today, type DateKey } from '../util/dates';
 import { newId } from '../util/ids';
-import { get, getAll, getByIndex, put, remove } from '../db/idb';
+import { get, getAll, getByIndex, put, putMany, remove } from '../db/idb';
 import { bump } from '../db/changes.svelte';
 import type { Priority, Task } from '../db/schema';
 
@@ -36,12 +36,12 @@ export async function tasksCompletedOn(from: DateKey, to: DateKey): Promise<Task
   return getByIndex('tasks', 'by_completed', IDBKeyRange.bound(from, to));
 }
 
-export async function createTask(input: { title: string; dueDate?: DateKey | null; dueTime?: string | null; reminder?: boolean; priority?: Priority; notes?: string; tags?: string[]; projectId?: string | null }): Promise<Task> {
+export async function createTask(input: { title: string; dueDate?: DateKey | null; dueTime?: string | null; reminder?: boolean; priority?: Priority; notes?: string; tags?: string[]; projectId?: string | null; estimateMin?: number | null }): Promise<Task> {
   const at = nowIso();
   const task: Task = {
     id: newId('task'), title: input.title.trim(), notes: input.notes ?? '', priority: input.priority ?? 'none',
     dueDate: input.dueDate === undefined ? today() : input.dueDate, dueTime: input.dueTime ?? null, reminder: input.reminder ?? false, remindedOn: null,
-    tags: input.tags ?? [], projectId: input.projectId ?? null, done: false, completedOn: null,
+    tags: input.tags ?? [], projectId: input.projectId ?? null, estimateMin: input.estimateMin ?? null, done: false, completedOn: null,
     createdOn: today(), createdAt: at, updatedAt: at,
   };
   await put('tasks', task);
@@ -56,6 +56,17 @@ export async function updateTask(id: string, patch: Partial<Omit<Task, 'id' | 'c
   await put('tasks', next);
   bump();
   return next;
+}
+
+/** Change several tasks in ONE transaction (all or nothing, and one quick write instead of one per task). */
+export async function updateTasks(changes: { id: string; patch: Partial<Omit<Task, 'id' | 'createdAt'>> }[]): Promise<number> {
+  if (!changes.length) return 0;
+  const byId = new Map((await getAll('tasks')).map((t) => [t.id, t]));
+  const at = nowIso();
+  const rows: Task[] = [];
+  for (const c of changes) { const cur = byId.get(c.id); if (cur) rows.push({ ...cur, ...c.patch, updatedAt: at }); }
+  if (rows.length) { await putMany('tasks', rows); bump(); }
+  return rows.length;
 }
 
 /** Completion is recorded on the day it happened — that's what the history view shows. */

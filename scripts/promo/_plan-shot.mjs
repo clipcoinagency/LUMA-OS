@@ -1,0 +1,33 @@
+import { chromium } from 'playwright';
+import path from 'node:path';
+const OUT = path.resolve(process.argv[2]);
+const THEME = process.argv[3] ?? 'Soft';
+const BASE = 'http://localhost:5173/';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const browser = await chromium.launch({ channel: 'msedge' });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'en-US', reducedMotion: 'reduce' });
+const page = await ctx.newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+const clickText = (sel, src) => page.evaluate(([s, src]) => { const re = new RegExp(src); const el = [...document.querySelectorAll(s)].find((e) => re.test(e.textContent.trim()) && !e.disabled); el?.click(); return !!el; }, [sel, src]);
+await page.goto(BASE);
+await page.getByRole('button', { name: /Set up my workspace/ }).click(); await sleep(400);
+await clickText('button, [role=radio]', '^Founder'); await sleep(300);
+for (let i = 0; i < 7; i++) { if (!(await clickText('button', '^(Continue|Create workspace)$'))) break; await sleep(450); }
+await clickText('button', 'Open my workspace'); await sleep(900);
+await page.goto(BASE + '#/dev/data'); await page.getByRole('button', { name: /sample data/i }).click(); await sleep(6000);
+await page.goto(BASE + '#/settings'); await page.locator('main h1').first().waitFor();
+await page.evaluate((l) => [...document.querySelectorAll('[role=radio]')].find((b) => b.querySelector('.name')?.textContent.trim() === l)?.click(), THEME); await sleep(800);
+await page.goto(BASE + '#/dashboard'); await page.locator('main h1').first().waitFor(); await sleep(2500);
+// open from the keyboard shortcut
+await page.locator('body').click({ position: { x: 700, y: 6 } }).catch(() => {});
+await page.keyboard.press('p'); await page.locator('dialog[open]').waitFor(); await sleep(1200);
+await page.screenshot({ path: path.join(OUT, `plan-${THEME}.png`) });
+const rows = await page.locator('dialog[open] .rows li').count();
+console.log('rows in planner:', rows);
+await page.getByRole('button', { name: /^Plan \d+ tasks?$/ }).click(); await page.locator('dialog[open]').waitFor({ state: 'detached', timeout: 15000 }); await sleep(600);
+const timed = await page.evaluate(async () => { const m = await import('/src/lib/db/idb.ts'); return (await m.getAll('tasks')).filter((t) => t.dueTime && t.estimateMin).length; });
+console.log('tasks now timed with an estimate:', timed);
+await page.locator('.tl').scrollIntoViewIfNeeded(); await sleep(500);
+await page.screenshot({ path: path.join(OUT, `plan-after-${THEME}.png`) });
+console.log(errs.join(' | ') || 'no page errors');
+await browser.close();

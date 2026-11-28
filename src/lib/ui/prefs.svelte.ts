@@ -7,12 +7,16 @@ const KEY = 'lifeos.ui';
 class Prefs {
   rail = $state(false);
   density = $state<Density>('comfortable');
+  workStart = $state(9 * 60);     // the day Plan-my-day schedules into, in minutes since midnight
+  workEnd = $state(18 * 60);
 
   init() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { rail?: unknown; density?: unknown };
       this.rail = v.rail === true;
       this.density = v.density === 'compact' ? 'compact' : 'comfortable';
+      const w = v as { workStart?: unknown; workEnd?: unknown };
+      if (typeof w.workStart === 'number' && typeof w.workEnd === 'number' && w.workStart >= 0 && w.workEnd <= 24 * 60 && w.workEnd - w.workStart >= 60) { this.workStart = w.workStart; this.workEnd = w.workEnd; }
     } catch { /* private mode or damaged value: defaults */ }
     this.apply();
   }
@@ -23,10 +27,16 @@ class Prefs {
   }
   private save() {
     this.apply();
-    try { localStorage.setItem(KEY, JSON.stringify({ rail: this.rail, density: this.density })); } catch { /* ignore */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ rail: this.rail, density: this.density, workStart: this.workStart, workEnd: this.workEnd })); } catch { /* ignore */ }
   }
   setRail(on: boolean) { this.rail = on; this.save(); }
   toggleRail() { this.setRail(!this.rail); }
   setDensity(d: Density) { this.density = d; this.save(); }
+  /** At least an hour apart, within one day. */
+  setWorkHours(start: number, end: number) {
+    if (start < 0 || end > 24 * 60) return;
+    if (end - start < 60) { if (start !== this.workStart) end = Math.min(24 * 60, start + 60); else start = Math.max(0, end - 60); }
+    this.workStart = start; this.workEnd = end; this.save();
+  }
 }
 export const prefs = new Prefs();

@@ -17,6 +17,7 @@
   import { requestNotificationPermission } from '../../lib/reminders.svelte';
   import { addDays, isDateKey, today } from '../../lib/util/dates';
   import type { Priority, Project, Task } from '../../lib/db/schema';
+  import { durationLabel, ESTIMATE_CHOICES } from '../../lib/domain/dayplan';
 
   let { open = $bindable(false), task = null, projectId = null }: { open?: boolean; task?: Task | null; projectId?: string | null } = $props();
   let project = $state('');
@@ -30,6 +31,7 @@
   let time = $state('');
   let reminder = $state(false);
   let priority = $state<string>('none');
+  let estimate = $state('');
   let error = $state('');
   let saving = $state(false);
   let confirmDelete = $state(false);
@@ -41,12 +43,12 @@
     if (hasProjectAreas) void listProjects().then((all) => { projects = all.filter((p) => p.status === 'active' || p.id === project); });
     if (task) {
       title = task.title; notes = task.notes; tags = task.tags.join(', '); priority = task.priority;
-      time = task.dueTime ?? ''; reminder = task.reminder;
+      time = task.dueTime ?? ''; reminder = task.reminder; estimate = task.estimateMin ? String(task.estimateMin) : '';
       const t = today();
       when = task.dueDate === null ? 'none' : task.dueDate === t ? 'today' : task.dueDate === addDays(t, 1) ? 'tomorrow' : 'date';
       date = task.dueDate ?? addDays(t, 2);
     } else {
-      title = ''; notes = ''; tags = ''; when = 'today'; priority = 'none'; date = addDays(today(), 2); time = ''; reminder = false;
+      title = ''; notes = ''; tags = ''; when = 'today'; priority = 'none'; date = addDays(today(), 2); time = ''; reminder = false; estimate = '';
     }
   });
 
@@ -67,10 +69,10 @@
       const remind = dueTime ? reminder : false;
       const tagList = [...new Set(tags.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean))].slice(0, 10);
       if (task) {
-        await updateTask(task.id, { title: title.trim(), notes: notes.trim(), tags: tagList, dueDate: due, dueTime, reminder: remind, remindedOn: null, priority: priority as Priority, projectId: project || null });
+        await updateTask(task.id, { title: title.trim(), notes: notes.trim(), tags: tagList, dueDate: due, dueTime, reminder: remind, remindedOn: null, priority: priority as Priority, projectId: project || null, estimateMin: estimate ? Number(estimate) : null });
         toast('Task updated', { tone: 'success' });
       } else {
-        await createTask({ title, notes: notes.trim(), tags: tagList, dueDate: due, dueTime, reminder: remind, priority: priority as Priority, projectId: project || null });
+        await createTask({ title, notes: notes.trim(), tags: tagList, dueDate: due, dueTime, reminder: remind, priority: priority as Priority, projectId: project || null, estimateMin: estimate ? Number(estimate) : null });
         toast('Task added', { tone: 'success' });
       }
       open = false;
@@ -97,6 +99,7 @@
       <TimeField label="Time (optional)" optional bind:value={time} />
       {#if time}<Switch label="Remind me" description="Ring an alert with a sound at that time." checked={reminder} onchange={toggleReminder} />{/if}
     {/if}
+    <Select label="How long will it take? (optional)" bind:value={estimate} options={[{ value: '', label: 'Not set' }, ...ESTIMATE_CHOICES.map((m) => ({ value: String(m), label: durationLabel(m) }))]} hint="Lets “Plan my day” fit it around your events." />
     <div class="field"><span class="lbl">Priority</span>
       <Segmented label="Priority" size="sm" bind:value={priority} options={[{ value: 'none', label: 'None' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]} />
     </div>

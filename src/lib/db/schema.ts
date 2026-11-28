@@ -93,6 +93,7 @@ export interface Task extends Stamped {
   remindedOn: DateKey | null;     // the day this reminder last fired (prevents re-firing same day)
   tags: string[];
   projectId?: string | null;      // v2: the project / subject this belongs to
+  estimateMin?: number | null;    // how long it should take, in minutes (used to plan the day); optional, no migration needed
   done: boolean;
   completedOn: DateKey | null;    // the day it was ticked off (history)
   createdOn: DateKey;

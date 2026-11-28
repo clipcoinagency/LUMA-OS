@@ -1,7 +1,7 @@
 // Productivity features e2e on the BUILT file from file://:
 //  quick capture → Tasks board (drag a card to another column, and the Move menu) → Plan my day (P shortcut,
 //  schedules tasks into the free time) → compact sidebar + compact density (and they persist) → Finance
-//  "Safe to spend" → phone 360 → no console errors.
+//  "Safe to spend" → Triage → Calendar week view → Notes links → phone 360 → no console errors.
 import { chromium } from 'playwright';
 import os from 'node:os';
 import path from 'node:path';
@@ -100,6 +100,65 @@ try {
   check(await poll(async () => await page.getByText('Safe to spend').first().isVisible()), 'Finance: the Safe to spend card appears');
   check((await page.locator('.sts .big').innerText()).includes('a day'), 'Finance: it gives a per-day figure', (await page.locator('.sts .big').innerText()).replace(/\s+/g, ' '));
   check(await page.locator('.sts svg[role=img]').isVisible(), 'Finance: with the safe-zone chart');
+
+  // ---------------------------------------------------------------- Triage: clear a task that has no date
+  await go('tasks');
+  await page.getByRole('button', { name: 'Add task' }).first().click();
+  const td = page.locator('dialog[open]');
+  await td.getByLabel('Task', { exact: true }).fill('Sort the garage');
+  await td.getByRole('radio', { name: 'Someday' }).click();
+  await td.getByRole('button', { name: 'Add task' }).click(); await closed();
+  const triageBtn = page.getByRole('button', { name: /^Triage · \d+$/ });
+  check(await poll(async () => (await triageBtn.count()) > 0), 'Triage: the Tasks page offers it when something needs a decision');
+  await triageBtn.click();
+  await page.locator('dialog[open]').getByRole('heading', { name: 'Triage' }).waitFor();
+  check(await page.locator('dialog[open]').getByText('Sort the garage').isVisible(), 'Triage: shows the undated task, with why');
+  await page.keyboard.press('2');                                         // Tomorrow
+  check(await poll(async () => await page.getByText('All triaged').isVisible()), 'Triage: pressing 2 reschedules it and finishes the queue');
+  await page.getByRole('button', { name: 'Undo last' }).click();
+  check(await poll(async () => await page.locator('dialog[open]').getByText('Sort the garage').isVisible()), 'Triage: Undo last brings it back');
+  await page.keyboard.press('d');                                         // Done
+  await poll(async () => await page.getByText('All triaged').isVisible());
+  await page.keyboard.press('Escape'); await closed();
+  check(await poll(async () => (await triageBtn.count()) === 0), 'Triage: the button goes away once nothing needs a decision');
+
+  // ---------------------------------------------------------------- Calendar week view
+  await go('calendar');
+  await page.getByRole('button', { name: 'Add event' }).first().click();
+  await page.locator('dialog[open]').getByLabel('Event', { exact: true }).fill('Team sync');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Add event' }).click(); await closed();
+  await page.getByRole('radio', { name: 'Week' }).click();
+  check(await poll(async () => (await page.locator('.wk .blk', { hasText: 'Team sync' }).count()) > 0), 'Week view: the event is a block on the grid');
+  check((await page.locator('.wk [role=columnheader]').count()) === 7, 'Week view: seven day columns');
+  const col = page.locator('.wk .col').first(); const box = await col.boundingBox();
+  await page.mouse.click(box.x + 12, box.y + box.height * 0.6);
+  await page.locator('dialog[open]').waitFor();
+  check(await page.locator('dialog[open]').getByLabel('Event', { exact: true }).isVisible(), 'Week view: clicking an empty slot opens a new event');
+  await page.keyboard.press('Escape'); await closed();
+
+  // ---------------------------------------------------------------- Notes: [[links]] and backlinks
+  await go('notes');
+  await page.getByRole('button', { name: /^(New note|Write your first note)$/ }).first().click();
+  await page.getByLabel('Note title').fill('Trip ideas');
+  await page.getByLabel('Note text').fill('Lisbon in spring');
+  await page.getByText('Saved', { exact: true }).waitFor({ timeout: 8000 });
+  await page.getByRole('button', { name: 'New note' }).first().click();
+  await page.getByLabel('Note title').fill('Packing');
+  const body = page.getByLabel('Note text');
+  await body.click(); await page.keyboard.type('Bring a coat for [[Tri', { delay: 20 });
+  const sugg = page.getByRole('button', { name: 'Trip ideas', exact: true });
+  check(await poll(async () => (await sugg.count()) > 0), 'Notes links: typing [[ suggests existing notes');
+  await sugg.first().click();
+  check((await body.inputValue()).includes('[[Trip ideas]]'), 'Notes links: choosing a suggestion completes the link', await body.inputValue());
+  await page.keyboard.type(' and [[Passport]]', { delay: 10 });
+  check(await poll(async () => (await page.locator('.links .lc', { hasText: 'Trip ideas' }).count()) > 0 && (await page.locator('.links .lc.new', { hasText: 'Passport' }).count()) > 0), 'Notes links: the note shows its links, and one still to be written');
+  await page.getByText('Saved', { exact: true }).waitFor({ timeout: 8000 });
+  await page.locator('.links .lc', { hasText: 'Trip ideas' }).first().click();
+  check(await poll(async () => (await page.getByLabel('Note title').inputValue()) === 'Trip ideas'), 'Notes links: clicking a link opens that note');
+  check(await poll(async () => (await page.locator('.links .lc.from', { hasText: 'Packing' }).count()) > 0), 'Notes links: the linked note lists where it is linked from');
+  await page.locator('.links .lc.from', { hasText: 'Packing' }).first().click();
+  await page.locator('.links .lc.new', { hasText: 'Passport' }).first().click();
+  check(await poll(async () => (await page.getByLabel('Note title').inputValue()) === 'Passport'), 'Notes links: a link to a missing note creates it in one tap');
 
   // ---------------------------------------------------------------- phone
   await page.setViewportSize({ width: 360, height: 780 });

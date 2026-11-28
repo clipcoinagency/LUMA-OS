@@ -12,6 +12,8 @@
   import Badge from '../../../lib/ui/Badge.svelte';
   import EmptyState from '../../../lib/ui/EmptyState.svelte';
   import TaskBoard from './TaskBoard.svelte';
+  import { openTriage } from './triage.svelte';
+  import { ListChecks } from '@lucide/svelte';
   import { toast } from '../../../lib/ui/toast.svelte';
   import { changes } from '../../../lib/db/changes.svelte';
   import { clock } from '../../../lib/clock.svelte';
@@ -101,6 +103,7 @@
     await setTaskDone(t.id, v, clock.today);
     if (v) toast(`Done: ${t.title}`, { action: { label: 'Undo', run: () => void setTaskDone(t.id, false) } });
   }
+  const needDecision = $derived(all ? all.filter((t) => !t.done && (!t.dueDate || t.dueDate < clock.today)).length : 0);
   const counts = $derived.by(() => {
     if (!all) return { today: 0, upcoming: 0 };
     const d = clock.today;
@@ -113,7 +116,7 @@
 </script>
 
 <PageHeader module="tasks">
-  {#snippet actions()}<Button id="add-task-btn" variant="primary" onclick={() => openQuick('task')}>{#snippet icon()}<Plus />{/snippet}Add task</Button>{/snippet}
+  {#snippet actions()}{#if needDecision > 0}<Button onclick={openTriage}>{#snippet icon()}<ListChecks />{/snippet}Triage · {needDecision}</Button>{/if}<Button id="add-task-btn" variant="primary" onclick={() => openQuick('task')}>{#snippet icon()}<Plus />{/snippet}Add task</Button>{/snippet}
 </PageHeader>
 
 <div class="toolbar">

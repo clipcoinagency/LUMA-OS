@@ -20,6 +20,7 @@
   import { initShortcuts } from '../../lib/shortcuts.svelte';
   import { prefs } from '../../lib/ui/prefs.svelte';
   import PlanDay from '../dashboard/PlanDay.svelte';
+  import TriageDialog from '../modules/tasks/TriageDialog.svelte';
   import { ChevronsLeft } from '@lucide/svelte';
   $effect(() => { initShortcuts(); });
 
@@ -163,6 +164,7 @@
 <CommandPalette />
 <ShortcutsSheet />
 <PlanDay />
+<TriageDialog />
 
 <Modal bind:open={creating} title="Create" size="sm">
   <QuickActions wrap onrun={() => (creating = false)} />

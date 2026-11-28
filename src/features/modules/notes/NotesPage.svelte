@@ -1,6 +1,6 @@
 <script lang="ts">
   // Notes: list + search on the left (or on its own on phones), editor with autosave.
-  import { Plus, NotebookPen, Pin, PinOff, Trash2, ArrowLeft, SearchX, BookHeart } from '@lucide/svelte';
+  import { Plus, NotebookPen, Pin, PinOff, Trash2, ArrowLeft, SearchX, BookHeart, Link2 } from '@lucide/svelte';
   import DateField from '../../../lib/ui/DateField.svelte';
   import Segmented from '../../../lib/ui/Segmented.svelte';
   import Select from '../../../lib/ui/Select.svelte';
@@ -15,11 +15,12 @@
   import { toast } from '../../../lib/ui/toast.svelte';
   import { changes } from '../../../lib/db/changes.svelte';
   import { clock } from '../../../lib/clock.svelte';
-  import { getAll } from '../../../lib/db/idb';
+  import { get, getAll } from '../../../lib/db/idb';
   import { deleteRecord, restoreRecord, saveRecord } from '../../../lib/domain/records';
   import { newId } from '../../../lib/util/ids';
   import { diffDays, formatDateKey, isDateKey, nowIso } from '../../../lib/util/dates';
   import type { Note, Project } from '../../../lib/db/schema';
+  import { backlinksTo, completeLink, linkQueryAt, linksOf, suggestTitles } from '../../../lib/domain/notelinks';
 
   let notes = $state.raw<Note[] | null>(null);
   let q = $state('');
@@ -36,9 +37,14 @@
   const hasProjects = $derived(!!app.workspace?.enabledModules.some((m) => m === 'work' || m === 'study'));
   const parseTags = (t: string) => [...new Set(t.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean))].slice(0, 12);
   let saved = $state<'saved' | 'saving' | ''>('');
+  // linking notes: [[Title]] in the text becomes a link; typing "[[" suggests titles
+  let caret = $state(0);
+  let ta: HTMLTextAreaElement | undefined = $state();
   let confirmDelete = $state(false);
   let wasNew = $state(false); // only a just-created, never-had-content note is silently dropped when left empty
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // the save that is still being written, so opening another note never shows (or builds on) text from before it landed
+  let pendingSave: Promise<unknown> | null = null;
 
   $effect(() => { void changes.version; void getAll('notes').then((n) => { notes = n; }); if (hasProjects) void listProjects().then((p) => { projects = p; }); });
 
@@ -50,6 +56,20 @@
   });
   const journalCount = $derived((notes ?? []).filter((n) => n.kind === 'journal').length);
   const current = $derived(notes?.find((n) => n.id === selectedId) ?? null);
+  const links = $derived(current ? linksOf(content, current, notes ?? []) : { resolved: [], unresolved: [] });
+  const backs = $derived(current ? backlinksTo({ id: current.id, title }, notes ?? []) : []);
+  const query = $derived(linkQueryAt(content, caret));
+  const suggestions = $derived(query && current ? suggestTitles(notes ?? [], query.query, current.id) : []);
+  const noteCount = $derived(notes?.length ?? 0);
+  const trackCaret = () => { caret = ta?.selectionStart ?? 0; };
+  function pickSuggestion(title: string) {
+    if (!query) return;
+    const r = completeLink(content, caret, query.from, title);
+    content = r.text; caret = r.caret; schedule();
+    queueMicrotask(() => { ta?.focus(); ta?.setSelectionRange(r.caret, r.caret); });
+  }
+  const openLinked = (n: Note) => select(n);
+  const createLinked = (label: string) => void create('note', label);
 
   /** A just-created note left completely empty is removed instead of cluttering the list.
    *  An EXISTING note the user happens to clear out is saved as-is, never silently destroyed —
@@ -59,9 +79,12 @@
     const n = current;
     if (wasNew && n && !title.trim() && !content.trim()) void deleteRecord('notes', n.id);
   }
-  function select(n: Note) {
-    if (n.id === selectedId) return;
+  async function select(n0: Note) {
+    if (n0.id === selectedId) return;
     leave();
+    // the list may not have caught up with a save that is still being written: wait for it, then read the note itself
+    if (pendingSave) await pendingSave;
+    const n = (await get('notes', n0.id)) ?? n0;
     selectedId = n.id; title = n.title; content = n.content; date = n.date; saved = ''; wasNew = false;
     kind = n.kind ?? 'note'; mood = n.mood ?? null; tagText = n.tags.join(', '); projectId = n.projectId ?? '';
     // On the phone-width split view the list pane is hidden once an editor is open, which would
@@ -70,12 +93,12 @@
     // oriented, on phone and desktop alike.
     queueMicrotask(() => document.getElementById('note-title')?.focus());
   }
-  async function create(k: 'note' | 'journal' = 'note') {
+  async function create(k: 'note' | 'journal' = 'note', presetTitle = '') {
     leave();
     const at = nowIso();
-    const n: Note = { id: newId('note'), title: '', content: '', date: clock.today, pinned: false, tags: [], kind: k, mood: null, projectId: null, createdAt: at, updatedAt: at };
+    const n: Note = { id: newId('note'), title: presetTitle, content: '', date: clock.today, pinned: false, tags: [], kind: k, mood: null, projectId: null, createdAt: at, updatedAt: at };
     await saveRecord('notes', n);
-    selectedId = n.id; title = ''; content = ''; date = n.date; wasNew = true; kind = k; mood = null; tagText = ''; projectId = '';
+    selectedId = n.id; title = presetTitle; content = ''; date = n.date; wasNew = true; kind = k; mood = null; tagText = ''; projectId = '';
     queueMicrotask(() => document.getElementById('note-title')?.focus());
   }
   function schedule() {
@@ -89,7 +112,8 @@
     const n = current;
     if (!n || saved !== 'saving') return;
     const next: Note = { ...n, title: title.trim(), content, date: isDateKey(date) ? date : n.date, kind, mood: kind === 'journal' ? mood : null, tags: parseTags(tagText), projectId: projectId || null };
-    void saveRecord('notes', next).then(() => { saved = 'saved'; });
+    const p: Promise<unknown> = saveRecord('notes', next).then(() => { saved = 'saved'; }).finally(() => { if (pendingSave === p) pendingSave = null; });
+    pendingSave = p;
   }
   async function togglePin(n: Note) { await saveRecord('notes', { ...n, pinned: !n.pinned }); }
   async function del() {
@@ -168,7 +192,27 @@
               {/each}
             </div>
           {/if}
-          <textarea class="body" bind:value={content} oninput={schedule} placeholder={kind === 'journal' ? 'How was your day? What is on your mind?' : 'Start writing…'} aria-label="Note text"></textarea>
+          <textarea class="body" bind:this={ta} bind:value={content} oninput={() => { schedule(); trackCaret(); }} onkeyup={trackCaret} onclick={trackCaret} placeholder={kind === 'journal' ? 'How was your day? What is on your mind?' : 'Start writing…'} aria-label="Note text"></textarea>
+          {#if suggestions.length}
+            <ul class="sugg" aria-label="Link to a note">
+              {#each suggestions as sg (sg.id)}<li><button type="button" onmousedown={(e) => e.preventDefault()} onclick={() => pickSuggestion(sg.title)}><Link2 size={13} aria-hidden="true" />{sg.title}</button></li>{/each}
+            </ul>
+          {/if}
+          {#if links.resolved.length || links.unresolved.length || backs.length}
+            <div class="links">
+              {#if links.resolved.length || links.unresolved.length}
+                <div class="lk"><span class="lh"><Link2 size={13} aria-hidden="true" />Links</span>
+                  {#each links.resolved as l (l.note.id)}<button type="button" class="lc" onclick={() => openLinked(l.note)}>{l.note.title}</button>{/each}
+                  {#each links.unresolved as u (u)}<button type="button" class="lc new" onclick={() => createLinked(u)} title="This note doesn’t exist yet — create it">+ {u}</button>{/each}
+                </div>
+              {/if}
+              {#if backs.length}
+                <div class="lk"><span class="lh">Linked from</span>{#each backs as b (b.id)}<button type="button" class="lc from" onclick={() => openLinked(b)}>{b.title || 'Untitled'}</button>{/each}</div>
+              {/if}
+            </div>
+          {:else if noteCount > 1 && content.trim().length > 0}
+            <p class="meta hint">Tip: type <b>[[</b> to link to another note.</p>
+          {/if}
           <div class="efoot">
             <label class="tags meta">Tags <input bind:value={tagText} oninput={schedule} placeholder="ideas, reading" maxlength="120" aria-label="Tags, comma separated" /></label>
             {#if hasProjects && projects.length}<div class="proj"><Select label="Project" value={projectId} options={[{ value: '', label: 'None' }, ...projects.map((p) => ({ value: p.id, label: p.title }))]} onchange={(v) => { projectId = v; schedule(); }} /></div>{/if}
@@ -204,6 +248,18 @@
   .ic.danger:hover { color: var(--danger); }
   .title { border: 0; background: none; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xl); color: var(--text); padding: var(--space-1) 0; outline: none; }
   .date { display: flex; align-items: center; gap: var(--space-2); }
+  .sugg { list-style: none; margin: 0; padding: var(--space-1); display: grid; gap: 1px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-md); max-width: 320px; }
+  .sugg button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; min-height: 34px; padding: 0 var(--space-3); background: none; border: 0; border-radius: var(--radius-sm); color: var(--text); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
+  .sugg button:hover, .sugg button:focus-visible { background: var(--accent-soft); }
+  .links { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+  .lk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .lh { display: inline-flex; align-items: center; gap: 5px; font: 600 var(--text-xs) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); margin-right: 4px; }
+  .lc { min-height: 28px; padding: 0 12px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); background: var(--accent-soft); color: var(--accent-ink); font: 650 var(--text-xs) var(--font-body); cursor: pointer; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lc:hover { border-color: var(--accent); }
+  .lc.new { background: transparent; border-style: dashed; color: var(--text-2); }
+  .lc.from { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+  .hint { margin: var(--space-2) 0 0; }
+  .hint b { font-family: var(--font-mono); }
   .body { flex: 1; min-height: 45dvh; border: 0; background: none; resize: none; outline: none; color: var(--text); font-size: var(--text-md); line-height: 1.7; padding-top: var(--space-3); }
   .title:focus-visible, .body:focus-visible { box-shadow: none; }
   .pick { display: grid; place-items: center; flex: 1; }

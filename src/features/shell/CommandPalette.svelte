@@ -19,6 +19,8 @@
   import { shortcuts } from '../../lib/shortcuts.svelte';
   import { Keyboard, CalendarClock } from '@lucide/svelte';
   import { openPlanDay } from '../dashboard/plan.svelte';
+  import { openTriage } from '../modules/tasks/triage.svelte';
+  import { ListChecks } from '@lucide/svelte';
 
   interface Cmd { id: string; label: string; hint: string; icon: Component; color: string; run: () => void }
 
@@ -44,6 +46,7 @@
       run: () => void app.updateSettings({ theme: nextTheme(app.settings?.theme ?? 'soft') }),
     });
     if (ws.enabledModules.includes('tasks')) out.push({ id: 'a-plan', label: 'Plan my day', hint: 'Plan', icon: CalendarClock, color: 'var(--mod-tasks)', run: openPlanDay });
+    if (ws.enabledModules.includes('tasks')) out.push({ id: 'a-triage', label: 'Triage tasks', hint: 'Plan', icon: ListChecks, color: 'var(--mod-tasks)', run: openTriage });
     out.push({ id: 'a-keys', label: 'Keyboard shortcuts', hint: 'Help', icon: Keyboard, color: 'var(--text-2)', run: () => { shortcuts.open = true; } });
     return out;
   });

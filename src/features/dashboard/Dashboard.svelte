@@ -7,6 +7,7 @@
   import { Settings2 } from '@lucide/svelte';
   import CommandCenter from './CommandCenter.svelte';
   import NowCard from './NowCard.svelte';
+  import ActivityFeed from './ActivityFeed.svelte';
   import { ChevronDown } from '@lucide/svelte';
   import CustomizeHome from './CustomizeHome.svelte';
   import PulseRow from './PulseRow.svelte';
@@ -108,6 +109,8 @@
       {/each}
     </div>
   {/if}
+
+  <ActivityFeed />
 
   <details class="more">
     <summary><span>Your year and this day in history</span><ChevronDown size={16} aria-hidden="true" /></summary>

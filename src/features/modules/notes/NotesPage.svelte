@@ -106,7 +106,11 @@
     selectedId = n.id; title = presetTitle; content = ''; date = n.date; wasNew = true; kind = k; mood = null; tagText = ''; projectId = '';
     queueMicrotask(() => document.getElementById('note-title')?.focus());
   }
+  // Counts edits. A save that finishes while the user kept typing must NOT mark everything "Saved" — that would cancel
+  // the next save and lose the last words (it happens easily on a slow disk).
+  let edits = 0;
   function schedule() {
+    edits++;
     saved = 'saving';
     clearTimeout(timer);
     timer = setTimeout(flush, 500);
@@ -117,7 +121,8 @@
     const n = current;
     if (!n || saved !== 'saving') return;
     const next: Note = { ...n, title: title.trim(), content, date: isDateKey(date) ? date : n.date, kind, mood: kind === 'journal' ? mood : null, tags: parseTags(tagText), projectId: projectId || null };
-    const p: Promise<unknown> = saveRecord('notes', next).then(() => { saved = 'saved'; }).finally(() => { if (pendingSave === p) pendingSave = null; });
+    const mine = edits;
+    const p: Promise<unknown> = saveRecord('notes', next).then(() => { if (edits === mine && selectedId === next.id) saved = 'saved'; }).finally(() => { if (pendingSave === p) pendingSave = null; });
     pendingSave = p;
   }
   async function togglePin(n: Note) { await saveRecord('notes', { ...n, pinned: !n.pinned }); }

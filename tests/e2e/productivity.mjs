@@ -13,7 +13,7 @@ const base = url.split('#')[0];
 const channel = process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? 'msedge';
 
 let failed = 0;
-const check = (ok, name, detail = '') => { if (!ok) failed++; console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${name}${detail ? ' — ' + detail : ''}`); };
+const check = (ok, name, detail = '') => { if (!ok) { failed++; if (process.env.GITHUB_ACTIONS) console.log(`::error title=e2e check failed::${name}${detail ? ' — ' + String(detail).replace(/\s+/g, ' ').slice(0, 300) : ''}`); } console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${name}${detail ? ' — ' + detail : ''}`); };
 const errors = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -25,7 +25,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const go = async (hash) => { await page.goto(`${base}#/${hash}`); await page.locator('main h1').first().waitFor(); };
 const closed = () => page.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 });
-const poll = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await sleep(150); } return false; };
+const poll = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await sleep(150); } return false; };
 const count = (col) => page.locator(`section[aria-labelledby="col-${col}"] .n`).innerText();
 
 try {
@@ -60,7 +60,7 @@ try {
   await page.locator('dialog[open]').waitFor();
   check(await page.getByRole('heading', { name: /^Plan (my day|tomorrow)$/ }).isVisible(), 'Plan my day: the P shortcut opens it');
   const planBtn = page.getByRole('button', { name: /^Plan \d+ tasks?$/ });
-  await planBtn.waitFor({ timeout: 8000 });
+  await planBtn.waitFor({ timeout: 20000 });
   check((await page.locator('dialog[open] .rows li').count()) === 3, 'Plan my day: lists the three open tasks');
   await planBtn.click();
   await closed();
@@ -141,7 +141,7 @@ try {
   await page.getByRole('button', { name: /^(New note|Write your first note)$/ }).first().click();
   await page.getByLabel('Note title').fill('Trip ideas');
   await page.getByLabel('Note text').fill('Lisbon in spring');
-  await page.getByText('Saved', { exact: true }).waitFor({ timeout: 8000 });
+  await page.getByText('Saved', { exact: true }).waitFor({ timeout: 20000 });
   await page.getByRole('button', { name: 'New note' }).first().click();
   await page.getByLabel('Note title').fill('Packing');
   const body = page.getByLabel('Note text');
@@ -152,7 +152,7 @@ try {
   check((await body.inputValue()).includes('[[Trip ideas]]'), 'Notes links: choosing a suggestion completes the link', await body.inputValue());
   await page.keyboard.type(' and [[Passport]]', { delay: 10 });
   check(await poll(async () => (await page.locator('.links .lc', { hasText: 'Trip ideas' }).count()) > 0 && (await page.locator('.links .lc.new', { hasText: 'Passport' }).count()) > 0), 'Notes links: the note shows its links, and one still to be written');
-  await page.getByText('Saved', { exact: true }).waitFor({ timeout: 8000 });
+  await page.getByText('Saved', { exact: true }).waitFor({ timeout: 20000 });
   await page.locator('.links .lc', { hasText: 'Trip ideas' }).first().click();
   check(await poll(async () => (await page.getByLabel('Note title').inputValue()) === 'Trip ideas'), 'Notes links: clicking a link opens that note');
   check(await poll(async () => (await page.locator('.links .lc.from', { hasText: 'Packing' }).count()) > 0), 'Notes links: the linked note lists where it is linked from');

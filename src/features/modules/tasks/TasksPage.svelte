@@ -11,6 +11,7 @@
   import FocusButton from '../../focus/FocusButton.svelte';
   import Badge from '../../../lib/ui/Badge.svelte';
   import EmptyState from '../../../lib/ui/EmptyState.svelte';
+  import TaskBoard from './TaskBoard.svelte';
   import { toast } from '../../../lib/ui/toast.svelte';
   import { changes } from '../../../lib/db/changes.svelte';
   import { clock } from '../../../lib/clock.svelte';
@@ -119,6 +120,7 @@
   <div class="views">
     <Segmented label="Task view" bind:value={view} options={[
       { value: 'today', label: `Today${counts.today ? ` · ${counts.today}` : ''}` },
+      { value: 'board', label: 'Board' },
       { value: 'upcoming', label: `Upcoming${counts.upcoming ? ` · ${counts.upcoming}` : ''}` },
       { value: 'all', label: 'All' },
       { value: 'done', label: 'Completed' },
@@ -131,7 +133,9 @@
 </div>
 
 {#if all}
-  {#if groups.length === 0}
+  {#if view === 'board'}
+    <TaskBoard tasks={all.filter(matches)} />
+  {:else if groups.length === 0}
     <div class="empty">
       {#if q || priority !== 'all'}
         <EmptyState title="No matching tasks" body="Try a different search or filter.">{#snippet icon()}<SearchX />{/snippet}</EmptyState>
@@ -184,7 +188,7 @@
 
 <style>
   .toolbar { display: grid; gap: var(--space-3); margin-bottom: var(--space-5); }
-  .views { max-width: 560px; overflow-x: auto; }
+  .views { max-width: 640px; overflow-x: auto; }
   .filters { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2); }
   .pri { min-width: 160px; }
   @media (max-width: 520px) { .filters { grid-template-columns: 1fr; } }

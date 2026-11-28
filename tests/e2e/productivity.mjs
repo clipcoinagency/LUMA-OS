@@ -112,7 +112,7 @@ try {
   check(await poll(async () => (await triageBtn.count()) > 0), 'Triage: the Tasks page offers it when something needs a decision');
   await triageBtn.click();
   await page.locator('dialog[open]').getByRole('heading', { name: 'Triage' }).waitFor();
-  check(await page.locator('dialog[open]').getByText('Sort the garage').isVisible(), 'Triage: shows the undated task, with why');
+  check(await poll(async () => await page.locator('dialog[open]').getByText('Sort the garage').isVisible()), 'Triage: shows the undated task, with why');
   await page.keyboard.press('2');                                         // Tomorrow
   check(await poll(async () => await page.getByText('All triaged').isVisible()), 'Triage: pressing 2 reschedules it and finishes the queue');
   await page.getByRole('button', { name: 'Undo last' }).click();

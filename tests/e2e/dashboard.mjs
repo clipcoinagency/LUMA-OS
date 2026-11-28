@@ -13,7 +13,7 @@ const channel = process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '
 await fs.mkdir(SHOTS, { recursive: true });
 
 let failed = 0;
-const check = (ok, name, detail = '') => { if (!ok) failed++; console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${name}${detail ? ' — ' + detail : ''}`); };
+const check = (ok, name, detail = '') => { if (!ok) { failed++; if (process.env.GITHUB_ACTIONS) console.log(`::error title=e2e check failed::${name}${detail ? ' — ' + String(detail).replace(/\s+/g, ' ').slice(0, 300) : ''}`); } console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${name}${detail ? ' — ' + detail : ''}`); };
 const profile = path.join(os.tmpdir(), `lifeos-dash-${channel}-${Date.now()}`);
 const errors = [];
 async function launch(viewport = { width: 1360, height: 900 }) {

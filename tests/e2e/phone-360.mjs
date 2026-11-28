@@ -15,7 +15,7 @@ const base = url.split('#')[0];
 const channel = process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? 'msedge';
 
 let failed = 0;
-const check = (ok, name, detail = '') => { if (!ok) failed++; console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${name}${detail ? ' — ' + detail : ''}`); };
+const check = (ok, name, detail = '') => { if (!ok) { failed++; if (process.env.GITHUB_ACTIONS) console.log(`::error title=e2e check failed::${name}${detail ? ' — ' + String(detail).replace(/\s+/g, ' ').slice(0, 300) : ''}`); } console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${name}${detail ? ' — ' + detail : ''}`); };
 const soft = async (name, fn) => { try { await fn(); } catch (e) { check(false, name, e.message.split('\n')[0]); } };
 const profile = path.join(os.tmpdir(), `lifeos-phone360-${channel}-${Date.now()}`);
 const errors = [];

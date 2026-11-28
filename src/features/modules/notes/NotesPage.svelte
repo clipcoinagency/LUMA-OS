@@ -79,12 +79,8 @@
     const n = current;
     if (wasNew && n && !title.trim() && !content.trim()) void deleteRecord('notes', n.id);
   }
-  async function select(n0: Note) {
-    if (n0.id === selectedId) return;
-    leave();
-    // the list may not have caught up with a save that is still being written: wait for it, then read the note itself
-    if (pendingSave) await pendingSave;
-    const n = (await get('notes', n0.id)) ?? n0;
+  /** Show a note in the editor. */
+  function show(n: Note) {
     selectedId = n.id; title = n.title; content = n.content; date = n.date; saved = ''; wasNew = false;
     kind = n.kind ?? 'note'; mood = n.mood ?? null; tagText = n.tags.join(', '); projectId = n.projectId ?? '';
     // On the phone-width split view the list pane is hidden once an editor is open, which would
@@ -92,6 +88,15 @@
     // with it) — moving focus into the now-visible editor keeps keyboard/screen-reader users
     // oriented, on phone and desktop alike.
     queueMicrotask(() => document.getElementById('note-title')?.focus());
+  }
+  function select(n: Note) {
+    if (n.id === selectedId) return;
+    leave();
+    // Normally the note is shown at once. Only when leaving just started a save that has not landed yet could the list
+    // be stale (the note would open with the text from before it) — then wait for that save and read the note itself.
+    if (!pendingSave) { show(n); return; }
+    const want = n.id;
+    void pendingSave.then(async () => { const fresh = await get('notes', want); if (selectedId !== want) show(fresh ?? n); });
   }
   async function create(k: 'note' | 'journal' = 'note', presetTitle = '') {
     leave();

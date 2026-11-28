@@ -18,6 +18,8 @@
   import { themeName, nextTheme } from '../../lib/theme';
   import ShortcutsSheet from './ShortcutsSheet.svelte';
   import { initShortcuts } from '../../lib/shortcuts.svelte';
+  import { prefs } from '../../lib/ui/prefs.svelte';
+  import { ChevronsLeft } from '@lucide/svelte';
   $effect(() => { initShortcuts(); });
 
   let { children }: { children: Snippet } = $props();
@@ -95,14 +97,14 @@
     <p class="vol kicker" aria-hidden="true">Vol. II · A personal almanac</p>
     <nav bind:this={navEl}>
       <span class="indicator" aria-hidden="true"></span>
-      <a href={href({ name: 'dashboard' })} class:active={homeActive} aria-current={homeActive ? 'page' : undefined} style="--c:var(--accent)">
+      <a href={href({ name: 'dashboard' })} class:active={homeActive} aria-current={homeActive ? 'page' : undefined} style="--c:var(--accent)" title={prefs.rail ? 'Home' : undefined}>
         <span class="ico"><House size={18} /></span><span class="lbl">Home</span><span class="lead" aria-hidden="true"></span><span class="pg" aria-hidden="true" data-pg="i"></span>
       </a>
       {#each groups as g (g.id)}
         <p class="group">{g.label}</p>
         {#each g.items as it (it.id)}
           {@const on = itemIsActive(it, router.route)}
-          <a href={href(it.route)} class:active={on} aria-current={on ? 'page' : undefined} style="--c:{it.color}">
+          <a href={href(it.route)} class:active={on} aria-current={on ? 'page' : undefined} style="--c:{it.color}" title={prefs.rail ? it.label : undefined}>
             <span class="ico mod"><it.icon size={18} /></span><span class="lbl">{it.label}</span><span class="lead" aria-hidden="true"></span><span class="pg" aria-hidden="true" data-pg={toc[it.id]?.no}></span>
           </a>
         {/each}
@@ -115,9 +117,12 @@
       <button type="button" class="searchpill" onclick={() => palette.show()} aria-label="Search or jump to…">
         <Search size={15} aria-hidden="true" /><span>Search…</span><kbd><Command size={11} aria-hidden="true" />K</kbd>
       </button>
-      <a href={href({ name: 'settings' })} class:active={where === 'settings'} aria-current={where === 'settings' ? 'page' : undefined} style="--c:var(--text-2)">
+      <a href={href({ name: 'settings' })} class:active={where === 'settings'} aria-current={where === 'settings' ? 'page' : undefined} style="--c:var(--text-2)" title={prefs.rail ? 'Settings' : undefined}>
         <span class="ico"><SettingsIcon size={18} /></span>Settings
       </a>
+      <button type="button" class="railbtn" onclick={() => { prefs.toggleRail(); void tick().then(placeIndicator); }} aria-pressed={prefs.rail} aria-label={prefs.rail ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}>
+        <ChevronsLeft size={15} aria-hidden="true" /><span class="rtxt">Collapse</span>
+      </button>
     </div>
   </aside>
 

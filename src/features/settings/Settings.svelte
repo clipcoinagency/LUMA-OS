@@ -8,6 +8,7 @@
   import Select from '../../lib/ui/Select.svelte';
   import Switch from '../../lib/ui/Switch.svelte';
   import Segmented from '../../lib/ui/Segmented.svelte';
+  import { prefs } from '../../lib/ui/prefs.svelte';
   import ReorderList from '../../lib/ui/ReorderList.svelte';
   import ConfirmDialog from '../../lib/ui/ConfirmDialog.svelte';
   import ModulePicker from '../workspace/ModulePicker.svelte';
@@ -109,6 +110,11 @@
     {#if s.theme === 'paper' || s.theme === 'ink'}
       <div class="gap"><Switch label="Turn the page at night" description="Paper from 7 am, Night Ink from 7 pm — switches by itself." checked={!!s.almanacAuto} onchange={(v) => app.updateSettings({ almanacAuto: v })} /></div>
     {/if}
+    <div class="gap">
+      <Segmented label="Density" value={prefs.density} onchange={(v) => prefs.setDensity(v === 'compact' ? 'compact' : 'comfortable')} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} />
+      <p class="meta">Compact fits more on screen. This applies to this device only.</p>
+    </div>
+    <div class="gap"><Switch label="Compact sidebar" description="Show only icons in the sidebar (large screens). Hover an icon for its name." checked={prefs.rail} onchange={(v) => prefs.setRail(v)} /></div>
     <div class="gap"><Switch label="Reduce motion" description="Minimise animations throughout Life OS." checked={s.reduceMotion} onchange={(v) => app.updateSettings({ reduceMotion: v })} /></div>
   </Card>
 

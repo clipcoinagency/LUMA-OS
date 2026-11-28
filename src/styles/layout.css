@@ -1,0 +1,34 @@
+/* Layout preferences (html[data-rail], html[data-density]) — see lib/ui/prefs.svelte.ts.
+   Colours and themes are untouched: this only changes how much room things take. */
+
+/* ---- compact density: tighter spacing and type on devices with a precise pointer (touch targets stay big) ---- */
+@media (pointer: fine) {
+  :root[data-density='compact'] {
+    --space-2: 6px; --space-3: 9px; --space-4: 12px; --space-5: 15px; --space-6: 18px; --space-7: 24px; --space-8: 30px; --space-9: 36px; --space-10: 48px;
+    --text-base: 0.875rem; --text-md: 0.9875rem; --text-sm: 0.8rem;
+    --touch: 38px;
+  }
+}
+
+/* ---- compact sidebar: an icon rail (desktop, every look except the Almanac's printed contents column) ---- */
+.railbtn { display: none; }
+@media (min-width: 1024px) {
+  :root:not([data-style='almanac']) .railbtn {
+    display: flex; align-items: center; justify-content: center; gap: var(--space-2); height: 34px; width: 100%; cursor: pointer;
+    background: none; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); color: var(--text-3); font: 600 var(--text-xs) var(--font-body);
+  }
+  :root:not([data-style='almanac']) .railbtn:hover { color: var(--text); border-style: solid; }
+  :root:not([data-style='almanac']) .railbtn svg { transition: transform var(--dur) var(--ease-out); }
+
+  :root[data-rail='true']:not([data-style='almanac']) { --sidebar-w: 76px; }
+  :root[data-rail='true']:not([data-style='almanac']) .sidebar { padding: var(--space-3) var(--space-2); overflow-x: hidden; }
+  :root[data-rail='true']:not([data-style='almanac']) .sidebar .brand { font-size: 0; justify-content: center; padding: var(--space-1) 0 var(--space-2); gap: 0; }
+  :root[data-rail='true']:not([data-style='almanac']) .sidebar nav a { justify-content: center; padding: 0; gap: 0; }
+  :root[data-rail='true']:not([data-style='almanac']) .sidebar nav a .lbl,
+  :root[data-rail='true']:not([data-style='almanac']) .sidebar .foot .searchpill span,
+  :root[data-rail='true']:not([data-style='almanac']) .sidebar .foot .searchpill kbd,
+  :root[data-rail='true']:not([data-style='almanac']) .sidebar .foot .rtxt { display: none; }
+  :root[data-rail='true']:not([data-style='almanac']) .sidebar .group { height: 1px; padding: 0; margin: var(--space-3) var(--space-3) var(--space-2); font-size: 0; background: var(--glass-edge); overflow: hidden; }
+  :root[data-rail='true']:not([data-style='almanac']) .sidebar .foot :is(.focusbtn, .searchpill, a) { font-size: 0; justify-content: center; padding: 0; gap: 0; }
+  :root[data-rail='true']:not([data-style='almanac']) .railbtn svg { transform: rotate(180deg); }
+}

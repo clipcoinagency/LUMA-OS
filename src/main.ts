@@ -4,7 +4,10 @@ import './styles/base.css';
 import './styles/almanac.css';
 import './styles/nebula.css';
 import './styles/studio.css';
+import './styles/layout.css';
+import { prefs } from './lib/ui/prefs.svelte';
 import { installFonts } from './styles/fonts';
+prefs.init();
 import { initPwa } from './lib/pwa.svelte';
 import App from './App.svelte';
 

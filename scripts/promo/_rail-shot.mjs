@@ -1,0 +1,25 @@
+import { chromium } from 'playwright';
+import path from 'node:path';
+const OUT = path.resolve(process.argv[2]);
+const BASE = 'http://localhost:5173/';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const browser = await chromium.launch({ channel: 'msedge' });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US', reducedMotion: 'reduce' });
+const page = await ctx.newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+const clickText = (sel, src) => page.evaluate(([s, src]) => { const re = new RegExp(src); const el = [...document.querySelectorAll(s)].find((e) => re.test(e.textContent.trim()) && !e.disabled); el?.click(); return !!el; }, [sel, src]);
+await page.goto(BASE);
+await page.getByRole('button', { name: /Set up my workspace/ }).click(); await sleep(400);
+await clickText('button, [role=radio]', '^Founder'); await sleep(300);
+for (let i = 0; i < 7; i++) { if (!(await clickText('button', '^(Continue|Create workspace)$'))) break; await sleep(450); }
+await clickText('button', 'Open my workspace'); await sleep(900);
+await page.goto(BASE + '#/dev/data'); await page.getByRole('button', { name: /sample data/i }).click(); await sleep(6000);
+await page.goto(BASE + '#/dashboard'); await page.locator('main h1').first().waitFor(); await sleep(2500);
+await page.getByRole('button', { name: /Collapse the sidebar/ }).click(); await sleep(500);
+await page.evaluate(() => { document.documentElement.dataset.density = 'compact'; });
+await sleep(800);
+await page.screenshot({ path: path.join(OUT, 'rail-compact.png') });
+console.log('rail:', await page.evaluate(() => document.documentElement.dataset.rail), 'sidebar width:', await page.evaluate(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width)));
+await page.reload(); await page.locator('main h1').first().waitFor(); await sleep(1500);
+console.log('after reload rail:', await page.evaluate(() => document.documentElement.dataset.rail), errs.join('|') || 'no errors');
+await browser.close();

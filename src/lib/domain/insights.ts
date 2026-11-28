@@ -11,6 +11,7 @@ import type { FinanceCategory, FocusSession, Goal, GoalProgress, Habit, HabitLog
 import { habitStats, isDueOn } from './habits';
 import { formatMinutes, sumMinutes } from './focus';
 import { goalPace } from './goals';
+import { patternInsights } from './patterns';
 
 export interface InsightsData {
   today: DateKey;
@@ -236,6 +237,8 @@ export function computeInsights(d: InsightsData): InsightsResult {
     });
   }
 
+  // the general patterns engine (curated pairs, strict evidence bars — see patterns.ts); needs the wellness log
+  if (on('wellness')) ready.push(...patternInsights(d).filter((p) => !ready.some((r) => r.id === p.id)));
   return { ready, learning, daysOfData: days };
 }
 

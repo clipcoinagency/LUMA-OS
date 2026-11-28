@@ -10,7 +10,10 @@
   import { clock } from '../../../lib/clock.svelte';
   import { app } from '../../../lib/app.svelte';
   import { openQuick } from '../../quick/quick.svelte';
-  import { listCategories, monthSummary, type PeriodSummary } from '../../../lib/domain/finance';
+  import { listCategories, monthSummary, transactionsInRange, type PeriodSummary } from '../../../lib/domain/finance';
+  import { buildForecast } from '../../../lib/domain/forecast';
+  import { getAll } from '../../../lib/db/idb';
+  import { endOfMonth, startOfMonth } from '../../../lib/util/dates';
   import { formatMoney } from '../../../lib/util/money';
   import { formatDateKey } from '../../../lib/util/dates';
   import type { FinanceCategory } from '../../../lib/db/schema';
@@ -19,6 +22,7 @@
   let cats = $state<Map<string, FinanceCategory>>(new Map());
   const currency = $derived(app.settings?.currency ?? 'USD');
   let debt = $state<DebtTotals | null>(null);
+  let safe = $state<{ daily: number; today: number } | null>(null);
 
   $effect(() => {
     void changes.version;
@@ -26,6 +30,7 @@
     const cur = currency;
     void monthSummary(cur, d).then((s) => { sum = s; });
     void loadDebtViews(d).then((v) => { const t = totalsByCurrency(v, cur)[0]; debt = t && t.openCount > 0 ? t : null; });
+    void Promise.all([transactionsInRange(startOfMonth(d), endOfMonth(d)), getAll('bills')]).then(([txns, bills]) => { const f = buildForecast({ day: d, currency: cur, txns, bills }); safe = f.safeDailyMinor === null || f.todayLeftMinor === null ? null : { daily: f.safeDailyMinor, today: f.todayLeftMinor }; });
     void listCategories().then((c) => { cats = new Map(c.map((x) => [x.id, x])); });
   });
 
@@ -69,6 +74,7 @@
         <div><span class="lbl">Saved</span><span class="num">{money(sum.savingMinor)}</span></div>
         <div><span class="lbl">Left</span><span class="num" class:neg={sum.balanceMinor < 0}>{money(sum.balanceMinor)}</span></div>
       </div>
+      {#if safe}<p class="safe" class:neg={safe.today < 0}><b class="num">{money(safe.daily)}</b> safe to spend a day · {safe.today >= 0 ? `${money(safe.today)} left today` : `${money(-safe.today)} over today`}</p>{/if}
       {#if top.length}
         <ul class="cats" aria-label="Top spending categories">
           {#each top as c (c.categoryId ?? 'none')}
@@ -115,6 +121,8 @@
   .track span { display: block; height: 100%; border-radius: inherit; animation: grow var(--dur-slow) var(--ease-out); }
   @keyframes grow { from { width: 0 !important; } }
   .amt { color: var(--text-2); }
+  .safe { margin: 0 0 var(--space-3); padding: 6px var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-xs); color: var(--text-2); background: var(--success-soft); }
+  .safe b { color: var(--success); } .safe.neg { background: var(--warning-soft); } .safe.neg b { color: var(--warning); }
   .debts { margin-top: var(--space-4); width: 100%; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; }
   .debts:hover { border-color: var(--border-strong); }
   .dico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: var(--mod-finance); background: color-mix(in srgb, var(--mod-finance) 16%, transparent); }

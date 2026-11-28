@@ -7,6 +7,7 @@
   import CategoriesManager from './CategoriesManager.svelte';
   import DebtsPanel from './DebtsPanel.svelte';
   import BillsPanel from './BillsPanel.svelte';
+  import SafeToSpend from './SafeToSpend.svelte';
   import { financeView } from './view.svelte';
   import Button from '../../../lib/ui/Button.svelte';
   import MonthNav from '../../../lib/ui/MonthNav.svelte';
@@ -103,6 +104,8 @@
   <BillsPanel />
 {:else}
 <div class="bar"><MonthNav {month} today={clock.today} allowFuture={false} onchange={(m) => (month = m)} /></div>
+
+{#if month === startOfMonth(clock.today)}<SafeToSpend />{/if}
 
 {#if sum}
   <section class="summary" aria-label="Month summary">

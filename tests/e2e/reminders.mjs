@@ -101,6 +101,16 @@ try {
   await cap.press('Enter');
   check(await poll(async () => (await reminders()).some((r) => r.title === 'call mum' && r.repeat === 'daily' && r.time === '16:07')), 'Quick capture: "remind me to … every day 4:07pm" creates a daily reminder at 16:07', JSON.stringify((await reminders()).map((r) => r.title + '@' + r.time)));
 
+  // ---------------------------------------------------------------- keyboard shortcut R
+  await page.goto(`${base}#/dashboard`);
+  await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor();
+  await page.locator('body').click({ position: { x: 700, y: 6 } }).catch(() => {});
+  await page.keyboard.press('r');
+  await page.locator('dialog[open]').waitFor({ timeout: 10000 });
+  check(await page.getByRole('heading', { name: 'New reminder' }).isVisible(), 'Shortcut: R opens a new reminder');
+  await page.keyboard.press('Escape');
+  await closed();
+
   // ---------------------------------------------------------------- Calendar shows reminders on the days they ring
   await page.goto(`${base}#/calendar`);
   await page.locator('main h1').first().waitFor();

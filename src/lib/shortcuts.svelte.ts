@@ -1,7 +1,7 @@
 // Keyboard shortcuts for the new looks (Paper, Night Ink, Nebula). The original three themes never
 // react to these keys. Single keys are ignored while you are typing, while a dialog is open, and
 // whenever Ctrl/Cmd/Alt is held, so they can never get in the way of text entry or the browser.
-//   ?  this list      /  search       n  new task      e  new event      f  start focus      ,  settings
+//   ?  this list      /  search       n  new task      e  new event      r  new reminder      f  start focus      ,  settings
 //   g then:  d home · t tasks · c calendar · o goals · h habits · f money · n notes · i insights
 //            r weekly reset · e close the day · s seals
 import { app } from './app.svelte';
@@ -23,7 +23,7 @@ export const GO_KEYS: { key: string; id: string; label: string }[] = [
 ];
 export const SINGLE_KEYS: { keys: string; label: string }[] = [
   { keys: '?', label: 'Show this list' }, { keys: '/', label: 'Search and jump anywhere' }, { keys: 'n', label: 'New task' },
-  { keys: 'e', label: 'New event' }, { keys: 'f', label: 'Start a focus session' }, { keys: 'p', label: 'Plan my day' }, { keys: ',', label: 'Settings' },
+  { keys: 'e', label: 'New event' }, { keys: 'r', label: 'New reminder' }, { keys: 'f', label: 'Start a focus session' }, { keys: 'p', label: 'Plan my day' }, { keys: ',', label: 'Settings' },
 ];
 
 /** True when a key press should be left alone: typing somewhere, a dialog is open, or a modifier is held. */
@@ -65,6 +65,7 @@ function onKey(e: KeyboardEvent) {
   else if (k === 'n' && app.workspace.enabledModules.includes('tasks')) { e.preventDefault(); openQuick('task'); }
   else if (k === 'e' && app.workspace.enabledModules.includes('calendar')) { e.preventDefault(); openQuick('event'); }
   else if (k === 'f') { e.preventDefault(); focus.openFor(); }
+  else if (k === 'r') { e.preventDefault(); openQuick('reminder'); }
   else if (k === 'p' && app.workspace.enabledModules.includes('tasks')) { e.preventDefault(); openPlanDay(); }
   else if (k === ',') { e.preventDefault(); router.go({ name: 'settings' }); }
 }

@@ -40,6 +40,30 @@ export function nextDate(r: Pick<Reminder, 'repeat' | 'anchor'>, current: DateKe
   }
 }
 
+/** A repeating reminder nobody ever ticked off can be years behind: jump close to `fromMs` instead of stepping there. */
+function skipTo(r: Pick<Reminder, 'repeat' | 'date' | 'time' | 'anchor'>, fromMs: number): DateKey {
+  let d = r.date;
+  const behind = Math.floor((fromMs - atLocal(d, r.time)) / 86_400_000) - 2;
+  if (behind > 7 && (r.repeat === 'daily' || r.repeat === 'weekdays' || r.repeat === 'weekly')) {
+    d = addDays(d, r.repeat === 'weekly' ? 7 * Math.floor(behind / 7) : behind);
+    if (r.repeat === 'weekdays') while ([0, 6].includes(weekday(d))) d = addDays(d, 1);
+  }
+  return d;
+}
+
+/**
+ * What to show for a repeating reminder that was missed for more than a day and a half: its next ring, not a date from
+ * last month. (Display only — nothing is changed in storage, and it keeps ringing on schedule either way.)
+ */
+export function rolledForward(r: Reminder, nowMs: number): Reminder {
+  if (r.repeat === 'none' || r.snoozedUntil) return r;
+  const keepFrom = nowMs - 36 * 3_600_000;
+  if (atLocal(r.date, r.time) >= keepFrom) return r;
+  let d = skipTo(r, keepFrom);
+  for (let i = 0; i < 800 && atLocal(d, r.time) < keepFrom; i++) d = nextDate(r, d);
+  return d === r.date ? r : { ...r, date: d };
+}
+
 /** Every time this reminder rings inside [fromMs, toMs): one for a one-off, one per occurrence for a repeating one. */
 export function occurrences(r: Reminder, fromMs: number, toMs: number, cap = 400): number[] {
   if (r.done && r.repeat === 'none') return [];
@@ -47,13 +71,7 @@ export function occurrences(r: Reminder, fromMs: number, toMs: number, cap = 400
   if (r.snoozedUntil) { const t = ringAt(r); if (t >= fromMs && t < toMs) out.add(t); }
   // a snoozed one-off rings only at its snooze time; everything else rings on its own schedule
   if (!(r.snoozedUntil && r.repeat === 'none')) {
-    let d = r.date;
-    // a repeating reminder nobody ever ticked off can be years behind: jump close to the window instead of stepping there
-    const behind = Math.floor((fromMs - atLocal(d, r.time)) / 86_400_000) - 2;
-    if (behind > 7 && (r.repeat === 'daily' || r.repeat === 'weekdays' || r.repeat === 'weekly')) {
-      d = addDays(d, r.repeat === 'weekly' ? 7 * Math.floor(behind / 7) : behind);
-      if (r.repeat === 'weekdays') while ([0, 6].includes(weekday(d))) d = addDays(d, 1);
-    }
+    let d = skipTo(r, fromMs);
     for (let i = 0; i < cap; i++) {
       const t = atLocal(d, r.time);
       if (t >= toMs) break;
@@ -73,7 +91,8 @@ const byTime = (a: Reminder, b: Reminder) => ringAt(a) - ringAt(b) || a.title.lo
 /** Sort reminders into what needs doing now, today, later, and finished. `nowMs` decides "overdue" within today. */
 export function groupReminders(list: Reminder[], day: DateKey, nowMs: number): ReminderGroups {
   const g: ReminderGroups = { overdue: [], today: [], upcoming: [], done: [] };
-  for (const r of list) {
+  for (const raw of list) {
+    const r = rolledForward(raw, nowMs);
     if (r.done && r.repeat === 'none') { g.done.push(r); continue; }
     const at = ringAt(r);
     const rDay = r.snoozedUntil ? toDateKey(new Date(at)) : r.date;
@@ -160,5 +179,5 @@ export async function restoreReminder(r: Reminder): Promise<void> { await put('r
 /** The reminders that still matter, soonest first (what the widgets and the Home card show). */
 export async function upcomingReminders(nowMs: number = Date.now(), horizonDays = 14): Promise<Reminder[]> {
   const limit = nowMs + horizonDays * 86_400_000;
-  return (await listReminders()).filter((r) => !(r.done && r.repeat === 'none') && ringAt(r) < limit).sort(byTime);
+  return (await listReminders()).filter((r) => !(r.done && r.repeat === 'none')).map((r) => rolledForward(r, nowMs)).filter((r) => ringAt(r) < limit).sort(byTime);
 }

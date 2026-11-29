@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { boot } from '../../src/lib/db/defaults';
 import { closeDB, getAll } from '../../src/lib/db/idb';
-import { addReminder, atLocal, completed, deleteReminder, groupReminders, listReminders, nextDate, occurrences, restoreReminder, ringAt, saveReminder, snoozed, snoozedToTomorrow, updateReminder, upcomingReminders, validate, whenLabel } from '../../src/lib/domain/reminders';
+import { addReminder, atLocal, rolledForward, completed, deleteReminder, groupReminders, listReminders, nextDate, occurrences, restoreReminder, ringAt, saveReminder, snoozed, snoozedToTomorrow, updateReminder, upcomingReminders, validate, whenLabel } from '../../src/lib/domain/reminders';
 import type { Reminder } from '../../src/lib/db/schema';
 import type { DateKey } from '../../src/lib/util/dates';
 
@@ -90,6 +90,21 @@ describe('completing and snoozing', () => {
     const s = snoozed(rem(), 10, Date.parse('2026-11-30T10:00:00.000Z'));
     expect(s.snoozedUntil).toBe('2026-11-30T10:10:00.000Z');
     expect(snoozedToTomorrow(rem(), D('2026-11-30'))).toMatchObject({ date: '2026-12-01', time: '09:00', snoozedUntil: null });
+  });
+});
+
+describe('a repeating reminder that was missed', () => {
+  const now = atLocal(D('2026-11-30'), '12:00');
+  it('shows its next ring instead of an old date, once it is more than a day and a half late', () => {
+    expect(rolledForward(rem({ repeat: 'daily', date: D('2026-11-01'), anchor: D('2026-11-01') }), now).date).toBe('2026-11-29');   // yesterday 15:00 is within a day and a half: still shown as waiting
+    expect(rolledForward(rem({ repeat: 'daily', date: D('2026-11-29') }), now).date).toBe('2026-11-29');   // only yesterday: still "needs you"
+    expect(rolledForward(rem({ repeat: 'weekly', date: D('2026-10-05'), anchor: D('2026-10-05') }), now).date).toBe('2026-11-30');
+    expect(rolledForward(rem({ repeat: 'monthly', date: D('2026-08-31'), anchor: D('2026-08-31') }), now).date).toBe('2026-11-30');   // 30 Nov (the 31st, clamped) is still ahead today
+  });
+  it('leaves one-offs and snoozed ones alone, and groups the rolled date correctly', () => {
+    expect(rolledForward(rem({ date: D('2026-10-01') }), now).date).toBe('2026-10-01');
+    const g = groupReminders([rem({ repeat: 'daily', date: D('2026-11-01'), anchor: D('2026-11-01') })], D('2026-11-30'), now);
+    expect(g.overdue).toHaveLength(1); expect(g.overdue[0]!.date).toBe('2026-11-29');   // yesterday's ring, not a date from last month
   });
 });
 

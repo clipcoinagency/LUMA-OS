@@ -13,7 +13,7 @@ import type { NotifyPrefs } from './db/schema';
 import { buildHeadline, loadHomeSnapshot, timeLabel } from './domain/home';
 import { listTasks } from './domain/tasks';
 import { listHabits } from './domain/habits';
-import { listReminders, ringAt } from './domain/reminders';
+import { listReminders, ringAt, rolledForward } from './domain/reminders';
 import { addDays } from './util/dates';
 import { loadDebtViews } from './domain/debts';
 import { loadBillViews } from './domain/bills';
@@ -72,7 +72,7 @@ async function gather(fromMs: number, toMs: number): Promise<PlanInput | null> {
     now, fromMs, toMs, prefs: notifyPrefs(), tasksOn: taskNotificationsOn(), weekStartsOn: st.weekStartsOn, name: st.displayName,
     tasks, events: snap.events, reminders,
     habitReminders: habitRows.filter((h) => !h.archived && h.reminderTime).map((h) => ({ id: h.id, name: h.name, frequency: h.frequency, reminderTime: h.reminderTime!, doneToday: doneToday.get(h.id) ?? false })),
-    planning: { todayTotal: planned(todayKey), tomorrowTotal: planned(tomorrowKey), overdueReminders: reminders.filter((r) => !(r.done && r.repeat === 'none') && ringAt(r) < nowMs).length },
+    planning: { todayTotal: planned(todayKey), tomorrowTotal: planned(tomorrowKey), overdueReminders: reminders.filter((r) => !(r.done && r.repeat === 'none') && ringAt(rolledForward(r, nowMs)) < nowMs).length },
     habitsActive: snap.habits.length > 0,
     habitsOpenToday: snap.habits.filter((h) => h.dueToday && !h.doneToday).map((h) => h.name),
     headlineToday: buildHeadline(snap),

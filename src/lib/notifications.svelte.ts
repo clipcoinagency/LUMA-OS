@@ -13,7 +13,7 @@ import type { NotifyPrefs } from './db/schema';
 import { buildHeadline, loadHomeSnapshot, timeLabel } from './domain/home';
 import { listTasks } from './domain/tasks';
 import { listHabits } from './domain/habits';
-import { listReminders, ringAt, rolledForward } from './domain/reminders';
+import { listReminders, ringAt, rolledForward, saveReminder, snoozed } from './domain/reminders';
 import { addDays } from './util/dates';
 import { loadDebtViews } from './domain/debts';
 import { loadBillViews } from './domain/bills';
@@ -110,11 +110,23 @@ async function tellWorker(key: string) {
   } catch { /* storage unavailable: worst case the worker rings it once more */ }
 }
 
+async function snoozeReminder(id: string, minutes: number) {
+  const cur = await get('reminders', id);
+  if (cur) { await saveReminder(snoozed(cur, minutes)); replanSoon(300); }
+}
+
 async function ring(n: Planned) {
   markFired(n.key);
   void tellWorker(n.key);
   if (n.key.startsWith('rem|')) playChime();
-  if (!document.hidden) { toast(`${n.title} — ${n.body}`, { ms: 8000 }); return; }
+  if (!document.hidden) {
+    // a reminder stays up long enough to read, with a one-tap snooze
+    const id = n.key.startsWith('rem|') ? n.key.split('|')[1] : '';
+    toast(`${n.title} — ${n.body}`, id
+      ? { ms: 20_000, action: { label: 'Snooze 10 min', run: () => void snoozeReminder(id, 10) } }
+      : { ms: 8000 });
+    return;
+  }
   await showNotification({ key: n.key, title: n.title, body: n.body, route: n.route }, idFor(n.key));
 }
 

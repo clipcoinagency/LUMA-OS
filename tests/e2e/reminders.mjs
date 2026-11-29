@@ -101,6 +101,21 @@ try {
   await cap.press('Enter');
   check(await poll(async () => (await reminders()).some((r) => r.title === 'call mum' && r.repeat === 'daily' && r.time === '16:07')), 'Quick capture: "remind me to … every day 4:07pm" creates a daily reminder at 16:07', JSON.stringify((await reminders()).map((r) => r.title + '@' + r.time)));
 
+  // ---------------------------------------------------------------- a reminder that comes due while the app is open
+  await page.evaluate(() => new Promise((res) => {
+    const d = new Date(Date.now() - 2 * 60_000), p = (n) => String(n).padStart(2, '0');
+    const key = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    const r = indexedDB.open('lifeos');
+    r.onsuccess = () => {
+      const tx = r.result.transaction('reminders', 'readwrite');
+      tx.objectStore('reminders').put({ id: 'rem_due', title: 'Water the garden', notes: '', date: key, time: `${p(d.getHours())}:${p(d.getMinutes())}`, repeat: 'none', anchor: key, done: false, doneOn: null, snoozedUntil: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      tx.oncomplete = () => { r.result.close(); res(1); };
+    };
+  }));
+  check(await poll(async () => (await page.getByRole('button', { name: 'Snooze 10 min' }).count()) > 0, 50000), 'A reminder that comes due while the app is open shows a toast with a snooze button');
+  await page.getByRole('button', { name: 'Snooze 10 min' }).click();
+  check(await poll(async () => !!(await reminders()).find((x) => x.id === 'rem_due')?.snoozedUntil), 'Snoozing from the toast moves the reminder 10 minutes on');
+
   // ---------------------------------------------------------------- keyboard shortcut R
   await page.goto(`${base}#/dashboard`);
   await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor();

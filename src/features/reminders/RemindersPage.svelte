@@ -36,7 +36,7 @@
 
   async function turnOn() {
     perm = await requestNotifyPermission();
-    if (perm === 'granted') { await enableDefaultNotifications(); toast('Notifications are on.', { tone: 'success' }); replanSoon(300); }
+    if (perm === 'granted') { await enableDefaultNotifications(true); toast('Notifications are on.', { tone: 'success' }); replanSoon(300); }
     else if (perm === 'denied') toast('Notifications are blocked — allow them for Life OS in your device settings.', { tone: 'danger' });
   }
   async function test() {
@@ -158,9 +158,9 @@
   .dn li { min-height: 44px; box-shadow: none; opacity: .8; }
   .strike { flex: 1; min-width: 0; text-decoration: line-through; color: var(--text-2); overflow-wrap: anywhere; }
   @media (max-width: 560px) {
-    li { flex-wrap: wrap; }
-    .body { flex-basis: calc(100% - 52px); }
-    .sn { flex-basis: 100%; padding-left: 38px; }
+    .list:not(.dn) li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: var(--space-3); row-gap: 2px; }
+    .list:not(.dn) li :global(.cb) { margin-top: 4px; }
+    .sn { grid-column: 2; padding-bottom: 4px; }
   }
   :global(:root[data-style='almanac']) li { border-radius: 0; box-shadow: none; }
 </style>

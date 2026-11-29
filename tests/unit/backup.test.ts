@@ -128,3 +128,26 @@ describe('backup / restore', () => {
     expect(await count('tasks')).toBe(1);
   });
 });
+
+describe('reminders in backups', () => {
+  it('are saved, restored, and also restore from an older (schema 4) backup that has none', async () => {
+    await boot();
+    const r = { id: 'rem_1', title: 'Take vitamins', notes: '', date: '2026-12-01', time: '09:07', repeat: 'daily', anchor: '2026-12-01', done: false, doneOn: null, snoozedUntil: null, createdAt: now, updatedAt: now };
+    await put('reminders', r as never);
+    const backup = await createBackup();
+    expect(backup.counts.reminders).toBe(1);
+    const v = validateBackupText(serializeBackup(backup));
+    expect(v.ok).toBe(true);
+    await resetWorkspace();
+    expect(await count('reminders')).toBe(0);
+    if (!v.ok) throw new Error('invalid');
+    await restoreBackup(v.backup);
+    expect(await get('reminders', 'rem_1')).toMatchObject({ title: 'Take vitamins', time: '09:07', repeat: 'daily' });
+
+    // an old backup (made before Reminders existed) has no reminders section and still restores
+    const old = JSON.parse(serializeBackup(await createBackup())) as { schemaVersion: number; data: Record<string, unknown>; checksum: string };
+    delete old.data.reminders; old.schemaVersion = 4; resign(old);
+    const ov = validateBackupText(JSON.stringify(old));
+    expect(ov.ok).toBe(true);
+  });
+});

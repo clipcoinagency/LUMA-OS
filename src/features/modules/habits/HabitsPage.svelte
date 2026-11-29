@@ -16,6 +16,7 @@
   import { startOfMonth, type DateKey } from '../../../lib/util/dates';
   import type { Habit } from '../../../lib/db/schema';
 
+  const reminderLabel = (hm: string) => { const [hh = 0, mm = 0] = hm.split(':').map(Number); return new Intl.DateTimeFormat(app.settings?.locale ?? undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, hh, mm)); };
   interface Row { habit: Habit; stats: HabitStats; done: Set<string> }
   let rows = $state.raw<Row[] | null>(null);
   let showArchived = $state(false);
@@ -69,7 +70,7 @@
             <Checkbox label="{h.name} done today" checked={r.stats.doneToday} color={h.color} onchange={(v) => setHabitDone(h.id, clock.today, v)} />
             <button type="button" class="name" onclick={() => openDetail(h.id)}>
               <span class="n">{h.name}</span>
-              <span class="meta">{frequencyLabel(h.frequency)}{!r.stats.dueToday ? ' · not due today' : ''}</span>
+              <span class="meta">{frequencyLabel(h.frequency)}{h.reminderTime ? ' · reminds ' + reminderLabel(h.reminderTime) : ''}{!r.stats.dueToday ? ' · not due today' : ''}</span>
             </button>
             <button type="button" class="edit" aria-label="Edit {h.name}" onclick={() => openQuick('habit', { habit: $state.snapshot(h) })}><Pencil size={16} /></button>
           </div>

@@ -31,10 +31,12 @@ const NATIVE_DAYS = 14;       // two weeks ahead, so the "before the day ends" n
 const NATIVE_MAX = 150;
 
 /** The first time the device says yes to notifications, switch the useful ones on (reminders, the morning briefing, the
- *  before-midnight check-in …). Never touches a choice the person already made in Settings. */
-export async function enableDefaultNotifications(): Promise<void> {
-  if (app.settings?.notify) return;
-  await app.updateSettings({ notify: { ...DEFAULT_NOTIFY, enabled: true } });
+ *  before-midnight check-in …). Without `force`, never touches a choice already made in Settings; the explicit "Turn on" buttons pass `force`. */
+export async function enableDefaultNotifications(force = false): Promise<void> {
+  const cur = app.settings?.notify;
+  if (cur && !force) return;          // already chosen in Settings: leave it
+  if (cur?.enabled) return;
+  await app.updateSettings({ notify: { ...DEFAULT_NOTIFY, ...(cur ?? {}), enabled: true } });
   replanSoon(300);
 }
 
@@ -141,17 +143,18 @@ async function persistPlan() {
 
 // A one-off alert a minute from now, to prove the phone rings with the app closed (Settings → "Test a closed-app alert").
 let testAt = 0;
+let lastScheduleError = '';
 export async function scheduleClosedAppTest(): Promise<void> { testAt = Date.now() + 60_000; await replanNative(); }
 
 /** Android: what the phone has actually been given — permission, exact alarms, and the alerts waiting. */
-export interface NativeStatus { permission: string; exact: string; pending: number; nextAt: number | null; nextTitle: string }
+export interface NativeStatus { permission: string; exact: string; pending: number; nextAt: number | null; nextTitle: string; error: string }
 export async function nativeStatus(): Promise<NativeStatus | null> {
   if ((await notifyChannel()) !== 'native') return null;
   const n = (await nativeBridge())?.notifications;
   if (!n) return null;
   const list = (await n.pending?.().catch(() => [])) ?? [];
   const next = list.filter((x) => x.at && x.at > Date.now()).sort((a, b) => (a.at ?? 0) - (b.at ?? 0))[0];
-  return { permission: await n.permission(), exact: (await n.exactAlarm?.().catch(() => 'unsupported')) ?? 'unsupported', pending: list.length, nextAt: next?.at ?? null, nextTitle: next?.title ?? '' };
+  return { permission: await n.permission(), exact: (await n.exactAlarm?.().catch(() => 'unsupported')) ?? 'unsupported', pending: list.length, nextAt: next?.at ?? null, nextTitle: next?.title ?? '', error: lastScheduleError };
 }
 
 async function replanNative() {
@@ -168,7 +171,8 @@ async function replanNative() {
   const items = planNotifications(input).slice(0, NATIVE_MAX);
   const list = items.map((n) => ({ id: idFor(n.key), title: n.title, body: n.body, at: n.at, route: n.route }));
   if (testAt > Date.now()) list.push({ id: idFor('test|closed-app'), title: 'Test alert', body: 'Life OS can ring while it is closed. Tap to go back.', at: testAt, route: '#/settings' });
-  await scheduleNative(list);
+  try { await scheduleNative(list); lastScheduleError = ''; }
+  catch (e) { lastScheduleError = e instanceof Error ? e.message : String(e); }
 }
 
 let started = false;

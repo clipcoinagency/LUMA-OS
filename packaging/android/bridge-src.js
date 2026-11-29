@@ -43,7 +43,15 @@ window.LifeOSNative = {
     async replaceAll(items) {
       const pending = await LocalNotifications.getPending();
       if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
-      if (items.length) await LocalNotifications.schedule({ notifications: items.map(toNative) });
+      if (!items.length) return;
+      try {
+        await LocalNotifications.schedule({ notifications: items.map(toNative) });
+      } catch (e) {
+        // one bad item must not lose every alert: schedule them one by one and keep the good ones
+        let failed = 0;
+        for (const i of items) { try { await LocalNotifications.schedule({ notifications: [toNative(i)] }); } catch (e2) { failed++; } }
+        if (failed === items.length) throw e;
+      }
     },
     async showNow(item) { await LocalNotifications.schedule({ notifications: [toNative({ ...item, at: null })] }); },
     async pending() { const p = await LocalNotifications.getPending(); return p.notifications.map((n) => ({ id: n.id, title: n.title || '', at: n.schedule && n.schedule.at ? new Date(n.schedule.at).getTime() : null })); },

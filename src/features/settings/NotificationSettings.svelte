@@ -83,6 +83,7 @@
           <li class:bad={health.permission !== 'granted'}><span>Notifications</span><strong>{health.permission === 'granted' ? 'Allowed' : 'Not allowed'}</strong></li>
           <li class:bad={health.exact === 'denied' || health.exact === 'prompt'}><span>Exact alarms</span><strong>{health.exact === 'granted' || health.exact === 'unsupported' ? 'Allowed' : 'Not allowed — may be late'}</strong></li>
           <li><span>Alerts waiting</span><strong>{health.pending}</strong></li>
+          {#if health.error}<li class="bad"><span>Last problem</span><strong>{health.error}</strong></li>{/if}
           <li><span>Next one</span><strong>{health.pending ? `${when(health.nextAt)} — ${health.nextTitle}` : 'none yet'}</strong></li>
         </ul>
         <p class="meta">If a reminder doesn’t ring on time, also set Life OS to <em>Unrestricted</em> battery use in Android Settings → Apps → Life OS → Battery.</p>

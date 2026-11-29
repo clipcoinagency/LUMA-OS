@@ -29,7 +29,7 @@
   async function allow() {
     perm = await requestNotifyPermission();
     if (perm === 'granted') {
-      await enableDefaultNotifications();
+      await enableDefaultNotifications(true);
       toast('Notifications are on — reminders, a morning briefing and an evening check-in.', { tone: 'success' });
     }
   }

@@ -22,6 +22,7 @@
   import { openTriage } from '../modules/tasks/triage.svelte';
   import { ListChecks, BellRing } from '@lucide/svelte';
   import { openQuick } from '../quick/quick.svelte';
+  import { listReminders } from '../../lib/domain/reminders';
 
   interface Cmd { id: string; label: string; hint: string; icon: Component; color: string; run: () => void }
 
@@ -48,7 +49,6 @@
     });
     if (ws.enabledModules.includes('tasks')) out.push({ id: 'a-plan', label: 'Plan my day', hint: 'Plan', icon: CalendarClock, color: 'var(--mod-tasks)', run: openPlanDay });
     if (ws.enabledModules.includes('tasks')) out.push({ id: 'a-triage', label: 'Triage tasks', hint: 'Plan', icon: ListChecks, color: 'var(--mod-tasks)', run: openTriage });
-    out.push({ id: 'a-reminder', label: 'New reminder', hint: 'Create', icon: BellRing, color: 'var(--mod-reset)', run: () => openQuick('reminder') });
     out.push({ id: 'a-keys', label: 'Keyboard shortcuts', hint: 'Help', icon: Keyboard, color: 'var(--text-2)', run: () => { shortcuts.open = true; } });
     return out;
   });
@@ -86,6 +86,7 @@
       if (ws.enabledModules.includes('goals')) for (const g of (await listGoals()).filter((x) => hit(x.title)).slice(0, 3)) out.push({ id: `g-${g.id}`, label: g.title, hint: 'Goal', icon: Target, color: 'var(--mod-goals)', run: go({ name: 'module', module: 'goals' }) });
       if (ws.enabledModules.includes('habits')) for (const h of (await listHabits()).filter((x) => hit(x.name)).slice(0, 3)) out.push({ id: `h-${h.id}`, label: h.name, hint: 'Habit', icon: Repeat, color: 'var(--mod-habits)', run: go({ name: 'module', module: 'habits' }) });
       if (ws.enabledModules.includes('notes')) for (const n of (await getAll('notes')).filter((x) => hit(x.title || x.content.slice(0, 60))).slice(0, 3)) out.push({ id: `n-${n.id}`, label: n.title || n.content.slice(0, 60), hint: 'Note', icon: NotebookPen, color: 'var(--mod-notes)', run: go({ name: 'module', module: 'notes' }) });
+      for (const r of (await listReminders()).filter((x) => hit(x.title)).slice(0, 3)) out.push({ id: `r-${r.id}`, label: r.title, hint: r.done && r.repeat === 'none' ? 'Reminder · done' : 'Reminder', icon: BellRing, color: 'var(--mod-reset)', run: () => openQuick('reminder', { reminder: r }) });
       if (mine === seq) found = out;
     })();
   });

@@ -101,6 +101,14 @@ try {
   await cap.press('Enter');
   check(await poll(async () => (await reminders()).some((r) => r.title === 'call mum' && r.repeat === 'daily' && r.time === '16:07')), 'Quick capture: "remind me to … every day 4:07pm" creates a daily reminder at 16:07', JSON.stringify((await reminders()).map((r) => r.title + '@' + r.time)));
 
+  // ---------------------------------------------------------------- search finds reminders
+  await page.keyboard.press('Control+k');
+  const pal = page.locator('dialog[aria-label="Command palette"]');
+  await pal.locator('input').first().fill('call mum');
+  check(await poll(async () => (await pal.getByText('Reminder', { exact: true }).count()) > 0), 'Search (Ctrl+K) finds reminders');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 });
+
   // ---------------------------------------------------------------- Settings
   await page.goto(`${base}#/settings`);
   await page.locator('main h1').first().waitFor();

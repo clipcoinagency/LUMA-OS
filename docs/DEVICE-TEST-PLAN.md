@@ -134,3 +134,31 @@ download simulation (`tests/e2e/file-launch.mjs`). Two manual confirmations rema
 2. Try the Tauri installer from CI artifact `LifeOS-desktop-Windows` on a PC with
    **Smart App Control ON** and on one with it off. Record exactly what happens (expected: blocked
    or heavily warned on SAC-on machines, since it's unsigned — this is why it isn't shipped yet).
+
+---
+
+## Z. Reminders, notifications and widgets (Android app + Windows) — needs the real device
+
+The Android app is published at
+<https://github.com/clipcoinagency/LUMA-OS/releases/download/android-latest/LifeOS.apk> (signed; each build installs over the last).
+
+**Reminders ring with the app closed (Android)**
+1. Open the app → **Turn on** on the Home card (or Reminders → *Allow notifications*) → Allow.
+2. Settings → *Reminders & notifications* → **Health check**: Notifications *Allowed*, Exact alarms *Allowed*
+   (if not: *Allow exact alarms*, and Android Settings → Apps → Life OS → Battery → **Unrestricted**).
+3. Tap **Test a closed-app alert**, swipe the app away, wait one minute → a "Test alert" notification appears. Tap it → Settings opens.
+4. Reminders → **New reminder** at a time that is *not* a multiple of five (type it under "Or enter it") → close the app → it rings at that exact minute; tapping opens Reminders.
+5. A repeating reminder (Every day) rings again the next day; +10m / +1h / Tmrw snooze moves it.
+6. Leave habits unticked and nothing planned for tomorrow → the "Before the day ends" notification arrives at the check-in time (default 21:30).
+
+**Widgets (Android)**
+7. Long-press the home screen → Widgets → Life OS → add *Today*, *Reminders*, *Habits*, *Agenda*, *Money*, *Quick add*.
+8. Use the app (add a task, tick a habit) → each widget updates within a few seconds of leaving the app.
+9. Tap a widget → the right page opens; the **+** on *Reminders* / *Today* opens the new-reminder / new-task form.
+10. Rotate the phone and set the system font size to *Largest* → no screen needs to be dragged sideways; forms and buttons fit.
+
+**Windows 11 (Edge, app installed from the browser)**
+11. Win + W → **+** → *Life OS — Today* and *Life OS — Reminders*; they show what the app last saved.
+12. Settings → Widgets & quick access → **Open the Today window** floats above other windows; ticking a task there updates the app.
+
+Record each step's result in `validation/device-results.md`.

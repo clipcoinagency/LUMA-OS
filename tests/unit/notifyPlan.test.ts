@@ -166,6 +166,19 @@ describe('the evening check-in (before midnight)', () => {
   });
 });
 
+describe('habit streaks in the evening nudge', () => {
+  it('names the streak that is about to break', () => {
+    const plan = planNotifications(input({ habitsActive: true, habitsOpenToday: ['Read', 'Water'], streakAtRisk: [{ name: 'Read', streak: 12 }] }));
+    const n = plan.find((p) => p.key === 'habits|2026-11-25')!;
+    expect(n.body).toBe("Your 12-day “Read” streak needs today's check-in.");
+    expect(n.title).toBe('2 habits still open');
+  });
+  it('keeps the plain wording when no streak is at risk', () => {
+    const plan = planNotifications(input({ habitsActive: true, habitsOpenToday: ['Read'] }));
+    expect(plan.find((p) => p.key === 'habits|2026-11-25')!.body).toMatch(/still time today/);
+  });
+});
+
 describe('habit reminder times', () => {
   const h = (over = {}) => ({ id: 'h1', name: 'Read 20 minutes', frequency: { kind: 'daily' as const }, reminderTime: '07:45', doneToday: false, ...over });
   const got = (over: Partial<PlanInput>) => planNotifications(input(over)).filter((p) => p.key.startsWith('habit|'));

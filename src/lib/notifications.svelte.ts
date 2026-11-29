@@ -75,6 +75,7 @@ async function gather(fromMs: number, toMs: number): Promise<PlanInput | null> {
     planning: { todayTotal: planned(todayKey), tomorrowTotal: planned(tomorrowKey), overdueReminders: reminders.filter((r) => !(r.done && r.repeat === 'none') && ringAt(rolledForward(r, nowMs)) < nowMs).length },
     habitsActive: snap.habits.length > 0,
     habitsOpenToday: snap.habits.filter((h) => h.dueToday && !h.doneToday).map((h) => h.name),
+    streakAtRisk: snap.habits.filter((h) => h.dueToday && !h.doneToday && h.current >= 3 && h.unit === 'day').sort((a, b) => b.current - a.current).map((h) => ({ name: h.name, streak: h.current })),
     headlineToday: buildHeadline(snap),
     resetDoneThisWeek: inResetSeason(keyOf(now), st.weekStartsOn) && snap.reset === null,
     focus: active && !active.pausedAt ? { endsAt: nowMs + remainingMs(active, nowMs), label: active.label, key: `focus|${active.startedAt}` } : null,

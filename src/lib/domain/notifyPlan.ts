@@ -28,6 +28,8 @@ export interface PlanInput {
   events: Pick<CalendarEvent, 'id' | 'title' | 'date' | 'startTime' | 'allDay'>[];
   habitsActive: boolean;          // the user tracks at least one habit
   habitsOpenToday: string[];      // names due today and not yet done
+  /** open habits with a daily streak of 3+ days (the longest first): the nudge names the one most worth saving */
+  streakAtRisk?: { name: string; streak: number }[];
   headlineToday: string;          // home.ts buildHeadline — the same sentence Home shows
   resetDoneThisWeek: boolean;
   focus: { endsAt: number; label: string; key: string } | null;
@@ -122,7 +124,7 @@ export function planNotifications(i: PlanInput): Planned[] {
       else if (i.habitsOpenToday.length) {
         const n2 = i.habitsOpenToday.length;
         push({ key: `habits|${day}`, at: atLocal(day, p.habitTime), title: `${n2} habit${n2 === 1 ? '' : 's'} still open`,
-          body: `${listNames(i.habitsOpenToday)} — still time today.`, route: '#/habits' });
+          body: i.streakAtRisk?.length ? `Your ${i.streakAtRisk[0]!.streak}-day “${i.streakAtRisk[0]!.name}” streak needs today's check-in.` : `${listNames(i.habitsOpenToday)} — still time today.`, route: '#/habits' });
       }
     }
     if (p.habits !== false) {

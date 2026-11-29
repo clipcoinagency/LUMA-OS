@@ -133,7 +133,11 @@ try {
   check(await poll(async () => (await page.locator('.wk .blk', { hasText: 'Team sync' }).count()) > 0), 'Week view: the event is a block on the grid');
   check((await page.locator('.wk [role=columnheader]').count()) === 7, 'Week view: seven day columns');
   const col = page.locator('.wk .col').first(); const box = await col.boundingBox();
-  await page.mouse.click(box.x + 12, box.y + box.height * 0.6);
+  // click an empty slot: scheduled tasks and events sit on the grid at times that depend on the clock, so pick a spot no block covers
+  const taken = await page.locator('.wk .blk').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.top - 8, r.bottom + 8]; }));
+  let clickY = box.y + box.height * 0.6;
+  for (let f = 0.15; f <= 0.95; f += 0.02) { const y = box.y + box.height * f; if (!taken.some(([a, b]) => y >= a && y <= b)) { clickY = y; break; } }
+  await page.mouse.click(box.x + 12, clickY);
   await page.locator('dialog[open]').waitFor();
   check(await page.locator('dialog[open]').getByLabel('Event', { exact: true }).isVisible(), 'Week view: clicking an empty slot opens a new event');
   await page.keyboard.press('Escape'); await closed();

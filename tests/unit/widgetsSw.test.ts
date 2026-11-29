@@ -208,6 +208,11 @@ describe('manifest', () => {
       JSON.parse(fs.readFileSync(path.join(ROOT, 'packaging/pwa', w.ms_ac_template), 'utf8'));
     }
   });
+  it('every file the manifest points at exists (icons, widget screenshots, shortcut icons)', () => {
+    const files: string[] = [...m.icons.map((i: { src: string }) => i.src), ...m.shortcuts.flatMap((s: { icons: { src: string }[] }) => s.icons.map((i) => i.src))];
+    for (const w of m.widgets) files.push(...w.icons.map((i: { src: string }) => i.src), ...w.screenshots.map((s: { src: string }) => s.src), w.ms_ac_template, w.data);
+    for (const f of files) expect(fs.existsSync(path.join(ROOT, 'packaging/pwa', f)), f).toBe(true);
+  });
   it('has shortcuts and a share target that the app understands', () => {
     expect(m.shortcuts.length).toBeLessThanOrEqual(4);
     for (const s of m.shortcuts) expect(s.url).toMatch(/^\.\/#\/(do\/(add-task|add-reminder|plan|focus)|reset)$/);

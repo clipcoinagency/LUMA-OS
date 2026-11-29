@@ -101,6 +101,12 @@ try {
   await cap.press('Enter');
   check(await poll(async () => (await reminders()).some((r) => r.title === 'call mum' && r.repeat === 'daily' && r.time === '16:07')), 'Quick capture: "remind me to … every day 4:07pm" creates a daily reminder at 16:07', JSON.stringify((await reminders()).map((r) => r.title + '@' + r.time)));
 
+  // ---------------------------------------------------------------- Calendar shows reminders on the days they ring
+  await page.goto(`${base}#/calendar`);
+  await page.locator('main h1').first().waitFor();
+  await page.getByRole('button', { name: 'Next day' }).click();   // a daily reminder rings tomorrow whatever today is
+  check(await poll(async () => (await page.locator('ul[aria-label="Reminders"]').getByText('call mum').count()) > 0), 'Calendar: the selected day lists the reminders that ring on it');
+
   // ---------------------------------------------------------------- search finds reminders
   await page.keyboard.press('Control+k');
   const pal = page.locator('dialog[aria-label="Command palette"]');

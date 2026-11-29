@@ -20,7 +20,9 @@
   import { getAll } from '../../../lib/db/idb';
   import { activityDays, dayFromAggregate, loadMonthAggregate, type DeepAggregate } from '../../../lib/domain/history';
   import { addDays, endOfMonth, formatDateKey, fromDateKey, startOfMonth, type DateKey } from '../../../lib/util/dates';
-  import type { FinanceCategory } from '../../../lib/db/schema';
+  import { atLocal, listReminders, occurrences } from '../../../lib/domain/reminders';
+  import { toDateKey } from '../../../lib/util/dates';
+  import type { FinanceCategory, Reminder } from '../../../lib/db/schema';
 
   let view = $state('month');
   let month = $state(startOfMonth(clock.today));
@@ -40,6 +42,19 @@
     void loadMonthAggregate(from, to, mods).then((a) => { agg = a; });
   });
   $effect(() => { void changes.version; void getAll('finance_categories').then((c) => { categories = new Map(c.map((x) => [x.id, x])); }); });
+
+  // reminders on the visible days (a repeating one lands on every day it rings)
+  let rems = $state.raw<Reminder[]>([]);
+  $effect(() => { void changes.version; void listReminders().then((x) => { rems = x; }); });
+  const remByDay = $derived.by(() => {
+    const m = new Map<string, { r: Reminder; at: number }[]>();
+    const from = atLocal(addDays(startOfMonth(month), -7), '00:00'), to = atLocal(addDays(endOfMonth(month), 14), '23:59');
+    for (const r of rems) for (const at of occurrences(r, from, to)) { const k = toDateKey(new Date(at)); const l = m.get(k) ?? []; l.push({ r, at }); m.set(k, l); }
+    for (const l of m.values()) l.sort((a, b) => a.at - b.at);
+    return m;
+  });
+  const dayRems = $derived(remByDay.get(selected) ?? []);
+  const remTime = (ms: number) => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
 
   const dots = $derived(agg ? activityDays(agg) : new Set<DateKey>());
   const eventsByDay = $derived.by(() => {
@@ -84,14 +99,16 @@
       {#snippet cell(d)}
         {@const n = eventsByDay.get(d) ?? 0}
         {@const hasHistory = dots.has(d)}
+        {@const nr = remByDay.get(d)?.length ?? 0}
         {#if n > 0}<span class="chip" aria-hidden="true">{n} event{n === 1 ? '' : 's'}</span>{/if}
-        {#if n > 0 || hasHistory}
+        {#if n > 0 || hasHistory || nr > 0}
           <span class="dotrow" aria-hidden="true">
             {#if n > 0}<span class="dotm event"></span>{/if}
+            {#if nr > 0}<span class="dotm rem"></span>{/if}
             {#if hasHistory}<span class="dotm history"></span>{/if}
           </span>
         {/if}
-        {#if n > 0 || hasHistory}<span class="sr-only">{n > 0 ? `${n} event${n === 1 ? '' : 's'}. ` : ''}{hasHistory ? 'Has recorded history.' : ''}</span>{/if}
+        {#if n > 0 || hasHistory || nr > 0}<span class="sr-only">{n > 0 ? `${n} event${n === 1 ? '' : 's'}. ` : ''}{nr > 0 ? `${nr} reminder${nr === 1 ? '' : 's'}. ` : ''}{hasHistory ? 'Has recorded history.' : ''}</span>{/if}
       {/snippet}
     </MonthGrid>
   </section>
@@ -106,7 +123,7 @@
       <IconButton label="Next day" onclick={() => shiftDay(1)}><ChevronRight /></IconButton>
     </header>
 
-    {#if dayEvents.length === 0 && history?.isFuture}
+    {#if dayEvents.length === 0 && dayRems.length === 0 && history?.isFuture}
       <EmptyState compact title="Nothing planned" body="Add an event for this day.">{#snippet icon()}<CalendarDays />{/snippet}</EmptyState>
     {:else}
       {#if dayEvents.length > 0}
@@ -122,11 +139,18 @@
           {/each}
         </ul>
       {/if}
+      {#if dayRems.length > 0}
+        <ul class="agenda rems" aria-label="Reminders">
+          {#each dayRems as x (x.r.id + x.at)}
+            <li><button type="button" onclick={() => openQuick('reminder', { reminder: $state.snapshot(x.r) })}><span class="when">{remTime(x.at)} · Reminder{x.r.repeat !== 'none' ? ' · repeats' : ''}</span><span class="title">{x.r.title}</span></button></li>
+          {/each}
+        </ul>
+      {/if}
       {#if history && !history.isFuture}
-        <div class="hist" class:pad={dayEvents.length > 0}>
+        <div class="hist" class:pad={dayEvents.length > 0 || dayRems.length > 0}>
           <DayHistoryPanel {history} {enabledModules} {currency} {categories} />
         </div>
-      {:else if dayEvents.length === 0}
+      {:else if dayEvents.length === 0 && dayRems.length === 0}
         <EmptyState compact title="Nothing planned yet" body="Add an event for this day.">{#snippet icon()}<CalendarDays />{/snippet}</EmptyState>
       {/if}
     {/if}
@@ -145,6 +169,8 @@
   .dotm { width: 6px; height: 6px; border-radius: 50%; }
   .dotm.event { background: var(--mod-calendar); }
   .dotm.history { background: var(--text-3); }
+  .dotm.rem { background: var(--mod-reset); }
+  .agenda.rems button { border-left-color: var(--mod-reset); }
   @media (max-width: 640px) { .chip { display: none; } .dotrow { display: flex; } }
   .day header { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-4); }
   .dtitle { flex: 1; text-align: center; min-width: 0; }

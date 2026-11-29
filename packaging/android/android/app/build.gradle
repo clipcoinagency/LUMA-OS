@@ -7,7 +7,8 @@ android {
         applicationId "com.lifeos.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 20
+        // CI builds count upwards so every downloaded APK installs over the previous one as an update
+        versionCode System.getenv("GITHUB_RUN_NUMBER") ? 1000 + System.getenv("GITHUB_RUN_NUMBER").toInteger() : 20
         versionName "2.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

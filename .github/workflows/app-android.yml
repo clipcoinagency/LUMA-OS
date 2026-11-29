@@ -5,6 +5,9 @@ on:
     paths: ["src/**", "index.html", "vite.config.ts", "svelte.config.js", "packaging/android/**", "packaging/assets/**", ".github/workflows/app-android.yml"]
   workflow_dispatch:
 
+permissions:
+  contents: write   # lets the last step attach the APK to a public GitHub Release
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -59,3 +62,19 @@ jobs:
         with:
           name: LifeOS-android-release-apk
           path: packaging/android/android/app/build/outputs/apk/release/app-release.apk
+      # A public download page that needs no login: https://github.com/<owner>/<repo>/releases/tag/android-latest
+      # (one rolling release, replaced on every successful build of main). The signed release APK is used when the
+      # signing secrets exist, so a newer APK installs over an older one; otherwise the debug APK.
+      - name: Publish the APK as the "android-latest" release
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=packaging/android/android/app/build/outputs/apk/release/app-release.apk
+          KIND="signed release build"
+          if [ ! -f "$APK" ]; then APK=packaging/android/android/app/build/outputs/apk/debug/app-debug.apk; KIND="debug build"; fi
+          cp "$APK" LifeOS.apk
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest LifeOS.apk --target "$GITHUB_SHA" --latest=false \
+            --title "Life OS for Android (latest)" \
+            --notes "Install LifeOS.apk on an Android phone (allow installs from your browser when asked). Built from commit ${GITHUB_SHA::7} — $KIND. Open the app once, then add its widgets from the home screen."

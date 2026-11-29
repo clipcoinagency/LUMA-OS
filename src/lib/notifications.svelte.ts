@@ -7,7 +7,7 @@
 // briefing, the Weekly Reset and focus-finished, and puts task reminders on the Android schedule.
 import { app } from './app.svelte';
 import { changes } from './db/changes.svelte';
-import { put } from './db/idb';
+import { get, put } from './db/idb';
 import { registerPeriodic } from './pwa.svelte';
 import type { NotifyPrefs } from './db/schema';
 import { buildHeadline, loadHomeSnapshot, timeLabel } from './domain/home';
@@ -101,8 +101,18 @@ function markFired(key: string) {
   try { localStorage.setItem(FIRED, JSON.stringify(all)); } catch { /* private mode: in-memory only */ }
 }
 
+/** Let the service worker know this one already rang, so a background wake-up never shows it a second time. */
+async function tellWorker(key: string) {
+  try {
+    const row = await get('meta', 'reminderShown');
+    const shown = { ...((row?.value as Record<string, number> | undefined) ?? {}), [key]: Date.now() };
+    await put('meta', { key: 'reminderShown', value: shown });
+  } catch { /* storage unavailable: worst case the worker rings it once more */ }
+}
+
 async function ring(n: Planned) {
   markFired(n.key);
+  void tellWorker(n.key);
   if (n.key.startsWith('rem|')) playChime();
   if (!document.hidden) { toast(`${n.title} — ${n.body}`, { ms: 8000 }); return; }
   await showNotification({ key: n.key, title: n.title, body: n.body, route: n.route }, idFor(n.key));

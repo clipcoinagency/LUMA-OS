@@ -46,11 +46,14 @@ export function parseCapture(input: string, today: DateKey): Capture {
   take(/\s(?:remind me|remind)(?=\s)/i, () => { out.reminder = true; });
 
   // repeat ("every monday" repeats weekly and also sets the first Monday through the date rules below)
-  take(/\s(?:every\s+day|daily|everyday)(?=\s)/i, () => { out.repeat = 'daily'; }) ||
-    take(/\s(?:every\s+weekday|weekdays)(?=\s)/i, () => { out.repeat = 'weekdays'; }) ||
-    take(/\s(?:every\s+week|weekly)(?=\s)/i, () => { out.repeat = 'weekly'; }) ||
-    take(/\s(?:every\s+month|monthly)(?=\s)/i, () => { out.repeat = 'monthly'; }) ||
-    take(new RegExp('\\severy\\s+(?=' + DAY_RE + '(?:\\s|$))', 'i'), () => { out.repeat = 'weekly'; });
+  // (only for reminders: in a task title "weekly report" or "daily standup" are just words and must stay)
+  if (out.kind === 'reminder') {
+    take(/\s(?:every\s+day|daily|everyday)(?=\s)/i, () => { out.repeat = 'daily'; }) ||
+      take(/\s(?:every\s+weekday|weekdays)(?=\s)/i, () => { out.repeat = 'weekdays'; }) ||
+      take(/\s(?:every\s+week|weekly)(?=\s)/i, () => { out.repeat = 'weekly'; }) ||
+      take(/\s(?:every\s+month|monthly)(?=\s)/i, () => { out.repeat = 'monthly'; }) ||
+      take(new RegExp('\\severy\\s+(?=' + DAY_RE + '(?:\\s|$))', 'i'), () => { out.repeat = 'weekly'; });
+  }
 
   // time
   const setTime = (h: number, min: number) => { if (h >= 0 && h < 24 && min >= 0 && min < 60) out.dueTime = `${pad(h)}:${pad(min)}`; };

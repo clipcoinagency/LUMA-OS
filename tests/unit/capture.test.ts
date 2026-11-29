@@ -57,6 +57,11 @@ describe('reminders from quick capture', () => {
     expect(parseCapture('remind me to water plants every monday 7pm', TODAY)).toMatchObject({ repeat: 'weekly', title: 'water plants', dueTime: '19:00' });
     expect(parseCapture('remind me to pay rent monthly 1 dec', TODAY)).toMatchObject({ repeat: 'monthly', dueDate: '2026-12-01' });
   });
+  it('keeps repeat words in task titles', () => {
+    expect(parseCapture('Review weekly report friday', TODAY)).toMatchObject({ kind: 'task', repeat: null, title: 'Review weekly report' });
+    expect(parseCapture('Daily standup notes', TODAY).title).toBe('Daily standup notes');
+    expect(parseCapture('Pay monthly rent', TODAY).title).toBe('Pay monthly rent');
+  });
   it('plain tasks stay tasks, even with "remind me" without "to"', () => {
     expect(parseCapture('Buy oat milk', TODAY)).toMatchObject({ kind: 'task', repeat: null });
     expect(parseCapture('remind me Water plants', TODAY)).toMatchObject({ kind: 'task', reminder: true });

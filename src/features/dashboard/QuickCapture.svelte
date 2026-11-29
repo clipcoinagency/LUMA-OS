@@ -30,7 +30,7 @@
         const now = new Date();
         const pad = (n: number) => String(n).padStart(2, '0');
         let day = p.dueDate ?? clock.today;
-        let time = p.dueTime ?? `${pad((now.getHours() + 1) % 24)}:${pad(now.getMinutes())}`;
+        let time = p.dueTime ?? (day !== clock.today ? '09:00' : `${pad((now.getHours() + 1) % 24)}:${pad(now.getMinutes())}`);
         // a time that has already passed today would never ring: use the same time tomorrow
         if (day === clock.today && time <= `${pad(now.getHours())}:${pad(now.getMinutes())}`) day = addDays(clock.today, 1);
         if (!p.dueDate && !p.dueTime && now.getHours() === 23) day = addDays(clock.today, 1);

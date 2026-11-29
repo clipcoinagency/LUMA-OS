@@ -33,8 +33,9 @@
     error = '';
     if (reminder) { title = reminder.title; date = reminder.date; time = reminder.time; repeat = reminder.repeat; return; }
     title = draft?.title ?? '';
-    date = draft?.date ?? today();
-    time = draft?.time ?? hm(new Date(Date.now() + 60 * 60_000));   // an hour from now, to the minute
+    const soon = new Date(Date.now() + 60 * 60_000);          // an hour from now, to the minute — date and time from the same instant, so after 23:00 it is tomorrow
+    date = draft?.date ?? toDateKey(soon);
+    time = draft?.time ?? hm(soon);
     repeat = 'none';
   });
 

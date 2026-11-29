@@ -143,7 +143,7 @@
 {/if}
 {#if app.status === 'ready' && app.workspace?.onboarded}<FocusMode /><FocusPill /><ResetFlow />{/if}
 <Toaster />
-<ReminderAlert />
+{#if route.name !== 'widget'}<ReminderAlert />{/if}
 
 <style>
   .boot { min-height: 100dvh; display: grid; place-items: center; }

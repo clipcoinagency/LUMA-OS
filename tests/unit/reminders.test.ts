@@ -80,11 +80,17 @@ describe('grouping', () => {
 
 describe('completing and snoozing', () => {
   it('finishes a one-off and moves a repeating one to its next date', () => {
-    expect(completed(rem(), D('2026-11-30'))).toMatchObject({ done: true, doneOn: '2026-11-30', snoozedUntil: null });
-    expect(completed(rem({ repeat: 'daily' }), D('2026-11-30'))).toMatchObject({ done: false, date: '2026-12-01', doneOn: '2026-11-30' });
+    expect(completed(rem(), D('2026-11-30'), atLocal(D('2026-11-30'), '12:00'))).toMatchObject({ done: true, doneOn: '2026-11-30', snoozedUntil: null });
+    expect(completed(rem({ repeat: 'daily' }), D('2026-11-30'), atLocal(D('2026-11-30'), '12:00'))).toMatchObject({ done: false, date: '2026-12-01', doneOn: '2026-11-30' });
   });
   it('completing a repeating reminder early does not ring it again today', () => {
-    expect(completed(rem({ repeat: 'daily', date: D('2026-12-05') }), D('2026-11-30')).date).toBe('2026-12-06');
+    expect(completed(rem({ repeat: 'daily', date: D('2026-12-05') }), D('2026-11-30'), atLocal(D('2026-11-30'), '12:00')).date).toBe('2026-12-06');
+  });
+  it('ticking off a missed repeating reminder keeps the ring that is still ahead today', () => {
+    const at = atLocal(D('2026-11-30'), '09:00');
+    expect(completed(rem({ repeat: 'daily', date: D('2026-11-29') }), D('2026-11-30'), at).date).toBe('2026-11-30');   // yesterday ticked at 09:00: today 15:00 still rings
+    expect(completed(rem({ repeat: 'daily', date: D('2026-11-30') }), D('2026-11-30'), at).date).toBe('2026-12-01');   // today's own ring ticked early: next is tomorrow
+    expect(completed(rem({ repeat: 'daily', date: D('2026-11-20') }), D('2026-11-30'), at).date).toBe('2026-11-30');   // many days late: skips the ones that passed
   });
   it('snoozes by minutes, or to tomorrow morning', () => {
     const s = snoozed(rem(), 10, Date.parse('2026-11-30T10:00:00.000Z'));
@@ -132,12 +138,20 @@ describe('storage', () => {
     expect(await listReminders()).toHaveLength(1);
     const e = await updateReminder(r.id, { title: 'Take vitamins', date: D('2026-12-02'), time: '08:30', repeat: 'weekly' });
     expect(e).toMatchObject({ title: 'Take vitamins', date: '2026-12-02', repeat: 'weekly', anchor: '2026-12-02' });
-    await saveReminder(completed(e!, D('2026-12-02')));
+    await saveReminder(completed(e!, D('2026-12-02'), atLocal(D('2026-12-02'), '12:00')));
     expect((await getAll('reminders'))[0]).toMatchObject({ date: '2026-12-09', doneOn: '2026-12-02' });
     const gone = await deleteReminder(r.id);
     expect(await listReminders()).toHaveLength(0);
     await restoreReminder(gone!);
     expect(await listReminders()).toHaveLength(1);
+  });
+  it('editing only the title keeps a monthly reminder on its original day', async () => {
+    const r = await addReminder({ title: 'Rent', date: D('2026-01-31'), time: '09:00', repeat: 'monthly' });
+    await saveReminder({ ...r, date: D('2026-02-28') });   // it moved forward after a short month
+    const e = await updateReminder(r.id, { title: 'Rent (flat)', date: D('2026-02-28'), time: '09:00', repeat: 'monthly' });
+    expect(e!.anchor).toBe('2026-01-31');
+    const moved = await updateReminder(r.id, { title: 'Rent', date: D('2026-03-15'), time: '09:00', repeat: 'monthly' });
+    expect(moved!.anchor).toBe('2026-03-15');
   });
   it('lists what still matters, soonest first, and drops finished one-offs', async () => {
     const a = await addReminder({ title: 'later', date: D('2026-12-05'), time: '10:00' });

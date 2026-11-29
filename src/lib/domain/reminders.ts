@@ -106,12 +106,14 @@ export function groupReminders(list: Reminder[], day: DateKey, nowMs: number): R
 }
 
 /** What to do when the person ticks a reminder off. */
-export function completed(r: Reminder, on: DateKey = today()): Reminder {
+export function completed(r: Reminder, on: DateKey = today(), nowMs: number = Date.now()): Reminder {
   const base = { ...r, snoozedUntil: null, doneOn: on, updatedAt: nowIso() };
   if (r.repeat === 'none') return { ...base, done: true };
-  // a repeating reminder jumps to its next occurrence after today (and after its own date, if that is later)
-  const from = r.date > on ? r.date : on;
-  return { ...base, done: false, date: nextDate(r, from) };
+  // a repeating reminder moves to the occurrence after the one being ticked off — skipping any that have already passed,
+  // but not one that is still ahead today (a missed 15:00 ticked at 09:00 still rings at 15:00)
+  let d = nextDate(r, r.date);
+  for (let i = 0; i < 800 && atLocal(d, r.time) <= nowMs; i++) d = nextDate(r, d);
+  return { ...base, done: false, date: d };
 }
 
 /** Ring again later: `minutes` from now. */
@@ -159,7 +161,7 @@ export async function addReminder(i: ReminderInput): Promise<Reminder> {
 export async function updateReminder(id: string, i: ReminderInput): Promise<Reminder | undefined> {
   const cur = await get('reminders', id);
   if (!cur) return undefined;
-  const r: Reminder = { ...cur, title: i.title.trim().slice(0, 200), notes: (i.notes ?? '').slice(0, 2000), date: i.date, time: i.time, repeat: i.repeat ?? 'none', anchor: i.date, done: false, snoozedUntil: null, updatedAt: nowIso() };
+  const r: Reminder = { ...cur, title: i.title.trim().slice(0, 200), notes: (i.notes ?? '').slice(0, 2000), date: i.date, time: i.time, repeat: i.repeat ?? 'none', anchor: i.date !== cur.date || (i.repeat ?? 'none') !== cur.repeat ? i.date : cur.anchor, done: false, snoozedUntil: null, updatedAt: nowIso() };
   await put('reminders', r); bump();
   return r;
 }

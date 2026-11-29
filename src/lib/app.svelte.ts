@@ -40,8 +40,11 @@ class AppState {
       if (this.platform !== 'file') void requestPersistentStorage();
       void this.refreshBackupReminder();
       void focus.restore(); // a session that was running when the page closed picks up where it left off
-      initReminders(); // harmless pre-onboarding (no tasks exist yet); idempotent, so reload()/retry can't double it up
-      initNotifications(); // events, habits, morning briefing, Weekly Reset; Android schedules them natively
+      // (the small Today window only looks — the main window rings and notifies, so two windows never both do)
+      if (!location.hash.startsWith('#/widget')) {
+        initReminders(); // harmless pre-onboarding (no tasks exist yet); idempotent, so reload()/retry can't double it up
+        initNotifications(); // events, habits, morning briefing, Weekly Reset; Android schedules them natively
+      }
     } catch (e) {
       this.error = toStorageError(e);
       this.status = 'error';

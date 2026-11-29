@@ -1,0 +1,25 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    { "type": "TextBlock", "text": "${eyebrow}", "size": "Small", "weight": "Bolder", "isSubtle": true, "spacing": "None", "isVisible": "${!empty}" },
+    { "type": "TextBlock", "text": "${headline}", "size": "Medium", "weight": "Bolder", "wrap": true, "spacing": "Small" },
+    { "type": "TextBlock", "text": "${sub}", "isSubtle": true, "wrap": true, "spacing": "None", "size": "Small" },
+    { "type": "TextBlock", "text": "${summary}", "weight": "Bolder", "spacing": "Medium", "size": "Small", "isVisible": "${!empty}" },
+    {
+      "type": "Container", "spacing": "Small", "isVisible": "${hasTasks}",
+      "items": [ { "type": "TextBlock", "$data": "${tasks}", "text": "${text}", "wrap": true, "spacing": "Small", "maxLines": 2 } ]
+    },
+    {
+      "type": "Container", "spacing": "Small", "isVisible": "${hasEvents}",
+      "items": [ { "type": "TextBlock", "$data": "${events}", "text": "${text}", "wrap": true, "spacing": "Small", "isSubtle": true, "size": "Small" } ]
+    },
+    { "type": "TextBlock", "text": "${extras}", "isSubtle": true, "size": "Small", "wrap": true, "spacing": "Medium" },
+    { "type": "TextBlock", "text": "${staleNote}", "color": "Warning", "size": "Small", "isVisible": "${stale}" }
+  ],
+  "actions": [
+    { "type": "Action.Execute", "title": "Open", "verb": "open" },
+    { "type": "Action.Execute", "title": "Add task", "verb": "add" }
+  ]
+}

@@ -29,6 +29,10 @@ const stubBridge = `window.LifeOSNative = {
     window.__bridgeCalls.push({ name, text });
     return { ok: true, via: 'stub-android-share-sheet', where: 'test' };
   },
+  widget: {
+    update: async (json) => { window.__widgetUpdates = window.__widgetUpdates || []; window.__widgetUpdates.push(json); },
+    takeRoute: async () => '',
+  },
 };`;
 
 console.log(`▶ ${channel}`);
@@ -49,7 +53,11 @@ await page.getByRole('button', { name: /Open my workspace/ }).click();
 await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor();
 
 check(await page.evaluate(() => window.Capacitor?.getPlatform?.() === 'android'), 'window.Capacitor is present (simulating the Android WebView)');
-check(!(await page.evaluate(() => 'LifeOSNative' in window)), 'window.LifeOSNative is NOT yet defined (bridge not loaded until a save is attempted)');
+// the bridge now also feeds the home-screen widgets, so it loads in the background shortly after the app opens (once)
+await page.waitForFunction(() => 'LifeOSNative' in window, null, { timeout: 15000 }).catch(() => {});
+await page.waitForFunction(() => (window.__widgetUpdates?.length ?? 0) > 0, null, { timeout: 15000 }).catch(() => {});
+const upd = await page.evaluate(() => window.__widgetUpdates ?? []);
+check(upd.length > 0 && JSON.parse(upd[0]).v === 1 && Array.isArray(JSON.parse(upd[0]).tasks), 'The app hands the day’s summary to the Android widgets through the bridge', String(upd[0]).slice(0, 120));
 
 await page.goto(url.split('#')[0] + '#/settings');
 await page.reload();

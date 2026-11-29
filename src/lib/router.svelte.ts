@@ -8,6 +8,7 @@ export type Route =
   | { name: 'reset' }
   | { name: 'close' }               // new looks: Close the day
   | { name: 'seals' }               // new looks: Seals
+  | { name: 'widget' }              // the small always-on-top "Today" window (pop-out)
   | { name: 'settings'; section?: string }
   | { name: 'dev'; page: 'design' | 'data' };
 
@@ -22,6 +23,7 @@ export function parse(hash: string): Route {
   if (a === 'reset') return { name: 'reset' };
   if (a === 'close') return { name: 'close' };
   if (a === 'seals') return { name: 'seals' };
+  if (a === 'widget') return { name: 'widget' };
   if (a === 'settings') return { name: 'settings', section: b };
   if (a === 'dev') return { name: 'dev', page: b === 'data' ? 'data' : 'design' };
   return { name: 'dashboard' };
@@ -35,6 +37,7 @@ export function href(r: Route): string {
     case 'reset': return '#/reset';
     case 'close': return '#/close';
     case 'seals': return '#/seals';
+    case 'widget': return '#/widget';
     case 'settings': return r.section ? `#/settings/${r.section}` : '#/settings';
     case 'dev': return `#/dev/${r.page}`;
   }

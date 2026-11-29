@@ -24,7 +24,7 @@
   const set = (k: QuickKind) => (v: boolean) => { if (!v && quick.kind === k) quick.kind = null; };
 </script>
 
-<TaskForm bind:open={is('task'), set('task')} task={pre<Task>('task')} projectId={(quick.preset.projectId as string | undefined) ?? null} />
+<TaskForm bind:open={is('task'), set('task')} task={pre<Task>('task')} projectId={(quick.preset.projectId as string | undefined) ?? null} draft={quick.preset.draft as { title?: string; notes?: string } | undefined ?? null} />
 <TransactionForm bind:open={is('transaction'), set('transaction')} type={(quick.preset.type as TransactionType) ?? 'expense'} transaction={pre<Transaction>('transaction')} />
 <HabitForm bind:open={is('habit'), set('habit')} habit={pre<Habit>('habit')} />
 <GoalForm bind:open={is('goal'), set('goal')} goal={pre<Goal>('goal')} />

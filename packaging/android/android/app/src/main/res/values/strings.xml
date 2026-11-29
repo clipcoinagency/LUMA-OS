@@ -4,4 +4,6 @@
     <string name="title_activity_main">Life OS</string>
     <string name="package_name">com.lifeos.app</string>
     <string name="custom_url_scheme">com.lifeos.app</string>
+    <string name="widget_today_desc">What is next, your first tasks and a button to add one.</string>
+    <string name="widget_quick_desc">Add a task or start a focus session in one tap.</string>
 </resources>

@@ -9,12 +9,14 @@ class Prefs {
   density = $state<Density>('comfortable');
   workStart = $state(9 * 60);     // the day Plan-my-day schedules into, in minutes since midnight
   workEnd = $state(18 * 60);
+  badge = $state(true);           // show the number of open tasks on the app icon (where the platform allows)
 
   init() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { rail?: unknown; density?: unknown };
       this.rail = v.rail === true;
       this.density = v.density === 'compact' ? 'compact' : 'comfortable';
+      this.badge = (v as { badge?: unknown }).badge !== false;
       const w = v as { workStart?: unknown; workEnd?: unknown };
       if (typeof w.workStart === 'number' && typeof w.workEnd === 'number' && w.workStart >= 0 && w.workEnd <= 24 * 60 && w.workEnd - w.workStart >= 60) { this.workStart = w.workStart; this.workEnd = w.workEnd; }
     } catch { /* private mode or damaged value: defaults */ }
@@ -27,11 +29,12 @@ class Prefs {
   }
   private save() {
     this.apply();
-    try { localStorage.setItem(KEY, JSON.stringify({ rail: this.rail, density: this.density, workStart: this.workStart, workEnd: this.workEnd })); } catch { /* ignore */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ rail: this.rail, density: this.density, workStart: this.workStart, workEnd: this.workEnd, badge: this.badge })); } catch { /* ignore */ }
   }
   setRail(on: boolean) { this.rail = on; this.save(); }
   toggleRail() { this.setRail(!this.rail); }
   setDensity(d: Density) { this.density = d; this.save(); }
+  setBadge(on: boolean) { this.badge = on; this.save(); }
   /** At least an hour apart, within one day. */
   setWorkHours(start: number, end: number) {
     if (start < 0 || end > 24 * 60) return;

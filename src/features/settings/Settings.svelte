@@ -15,6 +15,7 @@
   import ThemePicker from '../workspace/ThemePicker.svelte';
   import LayoutPicker from '../workspace/LayoutPicker.svelte';
   import NotificationSettings from './NotificationSettings.svelte';
+  import WidgetSettings from './WidgetSettings.svelte';
   import ExportCsv from './ExportCsv.svelte';
   import { shortcuts } from '../../lib/shortcuts.svelte';
   import { Keyboard } from '@lucide/svelte';
@@ -120,6 +121,10 @@
 
   <Card title="Reminders & notifications" subtitle="Choose what Life OS reminds you about.">
     <NotificationSettings />
+  </Card>
+
+  <Card title="Widgets & quick access" subtitle="Keep your day in view without opening the app.">
+    <WidgetSettings />
   </Card>
 
   <Card title="Modules" subtitle="Turn areas on or off. Turning a module off hides it — your data is kept.">

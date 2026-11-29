@@ -2,8 +2,9 @@
 // Strategy: the app is one HTML file, so the shell is cached on install and served instantly
 // (stale-while-revalidate: you get the cached copy now, and a fresh copy is fetched in the background
 // for next launch). Nothing the user types ever touches the network: their data lives in IndexedDB.
-const CACHE = 'lifeos-shell-v3';
-const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+importScripts('widgets-sw.js');   // Windows widgets board + closed-app reminders (see that file)
+const CACHE = 'lifeos-shell-v4';
+const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './widgets/today.template.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

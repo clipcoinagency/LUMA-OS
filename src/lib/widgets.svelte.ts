@@ -1,0 +1,131 @@
+// Publishes "your day" to everything outside the app window: the Android home-screen widget, the Windows widgets
+// board (via the service worker), the app-icon badge, and the desktop pop-out. The snapshot is rebuilt a moment
+// after anything changes, and when the app is hidden — never sent anywhere, only stored on this device.
+import { app } from './app.svelte';
+import { changes } from './db/changes.svelte';
+import { getAll, put } from './db/idb';
+import { loadHomeSnapshot } from './domain/home';
+import { buildForecast } from './domain/forecast';
+import { transactionsInRange } from './domain/finance';
+import { badgeCount, buildWidgetSnapshot, nowInputOf, orderTasks, type WidgetSnapshot } from './domain/widgetData';
+import type { HomeSnapshot } from './domain/home';
+import type { Task } from './db/schema';
+import { endOfMonth, startOfMonth } from './util/dates';
+import { formatMoney } from './util/money';
+import { nativeBridge, detectPlatform } from './platform/platform';
+import { prefs } from './ui/prefs.svelte';
+import { registerPeriodic } from './pwa.svelte';
+
+export const SNAPSHOT_KEY = 'widgetSnapshot';
+
+async function loadParts(): Promise<{ home: HomeSnapshot; safe: string | null; now: Date } | null> {
+  const st = app.settings, ws = app.workspace;
+  if (!st || !ws || !ws.onboarded) return null;
+  const now = new Date();
+  const home = await loadHomeSnapshot({ enabled: ws.enabledModules, name: st.displayName, currency: st.currency, weekStartsOn: st.weekStartsOn, focusTargetMin: st.focusTargetMin, now });
+  let safe: string | null = null;
+  if (ws.enabledModules.includes('finance')) {
+    const [txns, bills] = await Promise.all([transactionsInRange(startOfMonth(home.day), endOfMonth(home.day)), getAll('bills')]);
+    const f = buildForecast({ day: home.day, currency: st.currency, txns, bills });
+    if (f.safeDailyMinor !== null) safe = `${formatMoney(f.safeDailyMinor, st.currency)} safe to spend a day`;
+  }
+  return { home, safe, now };
+}
+
+/** Build the snapshot from the user's records (null until the workspace is ready). */
+export async function loadWidgetSnapshot(): Promise<WidgetSnapshot | null> {
+  const p = await loadParts();
+  return p ? buildWidgetSnapshot(p.home, { safeDaily: p.safe, now: p.now }) : null;
+}
+
+/** Everything the pop-out window shows: the snapshot, plus the open tasks themselves (so they can be ticked off). */
+export async function loadWidgetView(): Promise<{ snap: WidgetSnapshot; tasks: Task[] } | null> {
+  const p = await loadParts();
+  if (!p) return null;
+  const input = nowInputOf(p.home);
+  return { snap: buildWidgetSnapshot(p.home, { safeDaily: p.safe, now: p.now }), tasks: p.home.enabled.includes('tasks') ? orderTasks(input).slice(0, 8) : [] };
+}
+
+async function setBadge(n: number) {
+  const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+  try { if (n > 0) await nav.setAppBadge?.(n); else await nav.clearAppBadge?.(); } catch { /* not supported here, or not installed */ }
+}
+
+let last = '';
+/** Build, store and publish. Safe to call often: an unchanged snapshot is not re-sent. */
+export async function publishWidgets(force = false): Promise<WidgetSnapshot | null> {
+  const snap = await loadWidgetSnapshot();
+  if (!snap) return null;
+  const fingerprint = JSON.stringify({ ...snap, updatedAt: '' });
+  if (!force && fingerprint === last) return snap;
+  last = fingerprint;
+  try { await put('meta', { key: SNAPSHOT_KEY, value: snap }); } catch { /* storage unavailable: nothing to publish to */ }
+  // 1. the service worker (Windows widgets board, periodic refresh)
+  try { const reg = await navigator.serviceWorker?.getRegistration?.(); reg?.active?.postMessage({ type: 'widgets:refresh' }); } catch { /* no service worker (file/desktop/Android shell) */ }
+  // 2. the app-icon badge: what is still open today
+  if (prefs.badge) void setBadge(badgeCount(snap)); else void setBadge(0);
+  // 3. the Android home-screen widget
+  if (detectPlatform() === 'capacitor') { try { await (await nativeBridge())?.widget?.update(JSON.stringify(snap)); } catch { /* bridge without widgets */ } }
+  return snap;
+}
+
+// ---------------------------------------------------------------- the pop-out window
+
+interface DocPip { requestWindow(o?: { width?: number; height?: number }): Promise<Window> }
+export const canFloat = (): boolean => typeof window !== 'undefined' && 'documentPictureInPicture' in window;
+
+/**
+ * Open the small Today window. Chromium desktop (Edge/Chrome) can keep it floating above every other window
+ * (Document Picture-in-Picture); anywhere else it opens as a small separate window. Resolves to which one.
+ */
+export async function popOut(): Promise<'floating' | 'window' | 'blocked'> {
+  const pip = (window as unknown as { documentPictureInPicture?: DocPip }).documentPictureInPicture;
+  if (pip) {
+    try {
+      const w = await pip.requestWindow({ width: 340, height: 500 });
+      // the floating window starts empty: give it the app's styles and look, then draw the widget in it
+      const root = document.documentElement;
+      for (const a of ['data-theme', 'data-style', 'data-reduce-motion', 'class', 'style', 'lang']) { const v = root.getAttribute(a); if (v !== null) w.document.documentElement.setAttribute(a, v); }
+      for (const n of document.head.querySelectorAll('style, link[rel="stylesheet"]')) w.document.head.appendChild(n.cloneNode(true));
+      w.document.title = 'Life OS — Today';
+      const [{ mount, unmount }, { default: WidgetView }] = await Promise.all([import('svelte'), import('../features/widget/WidgetView.svelte')]);
+      const host = w.document.createElement('div');
+      w.document.body.style.margin = '0';
+      w.document.body.appendChild(host);
+      const c = mount(WidgetView, { target: host, props: { inline: true } });
+      w.addEventListener('pagehide', () => { try { void unmount(c); } catch { /* already gone */ } });
+      return 'floating';
+    } catch { /* needs a click, or the browser said no: fall back to a normal small window */ }
+  }
+  const url = location.href.replace(/#.*$/, '') + '#/widget';
+  const w = window.open(url, 'lifeos-today', 'popup=yes,width=360,height=540');
+  return w ? 'window' : 'blocked';
+}
+
+/** Android: a widget tap opened the app — go where it asked (e.g. "#/do/add-task"). Only app routes are accepted. */
+async function followWidgetTap() {
+  if (detectPlatform() !== 'capacitor') return;
+  try {
+    const route = await (await nativeBridge())?.widget?.takeRoute();
+    if (route && /^#\/[a-z/-]{1,40}$/.test(route)) location.hash = route;
+  } catch { /* bridge without widgets */ }
+}
+
+let started = false;
+let timer: ReturnType<typeof setTimeout> | null = null;
+const soon = (ms = 1200) => { if (timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; void publishWidgets(); }, ms); };
+
+/** Start once from the app shell. */
+export function initWidgets() {
+  if (started || typeof window === 'undefined') return;
+  started = true;
+  soon(2500);
+  void followWidgetTap();
+  window.addEventListener('lifeosroute', () => void followWidgetTap());
+  void registerPeriodic('lifeos-widgets', 60 * 60_000);
+  let seen = changes.version;
+  setInterval(() => { if (changes.version !== seen) { seen = changes.version; soon(); } }, 1500);   // anything changed
+  setInterval(() => soon(100), 5 * 60_000);                                                        // the clock moves on ("next up" changes)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) soon(50); else void followWidgetTap(); });
+  window.addEventListener('pagehide', () => void publishWidgets(true));
+}

@@ -19,7 +19,7 @@
   import type { Priority, Project, Task } from '../../lib/db/schema';
   import { durationLabel, ESTIMATE_CHOICES } from '../../lib/domain/dayplan';
 
-  let { open = $bindable(false), task = null, projectId = null }: { open?: boolean; task?: Task | null; projectId?: string | null } = $props();
+  let { open = $bindable(false), task = null, projectId = null, draft = null }: { open?: boolean; task?: Task | null; projectId?: string | null; draft?: { title?: string; notes?: string } | null } = $props();
   let project = $state('');
   let projects = $state<Project[]>([]);
   const hasProjectAreas = $derived(!!app.workspace?.enabledModules.some((m) => m === 'work' || m === 'study'));
@@ -48,7 +48,7 @@
       when = task.dueDate === null ? 'none' : task.dueDate === t ? 'today' : task.dueDate === addDays(t, 1) ? 'tomorrow' : 'date';
       date = task.dueDate ?? addDays(t, 2);
     } else {
-      title = ''; notes = ''; tags = ''; when = 'today'; priority = 'none'; date = addDays(today(), 2); time = ''; reminder = false; estimate = '';
+      title = draft?.title ?? ''; notes = draft?.notes ?? ''; tags = ''; when = 'today'; priority = 'none'; date = addDays(today(), 2); time = ''; reminder = false; estimate = '';
     }
   });
 

@@ -16,8 +16,29 @@
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Start focus", "short_name": "Focus", "url": "./#/focus", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "Weekly Reset", "short_name": "Reset", "url": "./#/reset", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "Today", "short_name": "Today", "url": "./#/dashboard", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    { "name": "Add a task", "short_name": "Add task", "url": "./#/do/add-task", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Start focus", "short_name": "Focus", "url": "./#/do/focus", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Plan my day", "short_name": "Plan", "url": "./#/do/plan", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Weekly Reset", "short_name": "Reset", "url": "./#/reset", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
+  "widgets": [
+    {
+      "name": "Life OS — Today",
+      "short_name": "Today",
+      "tag": "lifeos-today",
+      "description": "What is next, today's tasks and your next events",
+      "ms_ac_template": "widgets/today.template.json",
+      "data": "widgets/today.data.json",
+      "type": "application/json",
+      "auth": false,
+      "update": 3600,
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }],
+      "screenshots": [{ "src": "widgets/today-preview.png", "sizes": "387x387", "label": "The Today widget" }]
+    }
   ]
 }

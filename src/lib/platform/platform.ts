@@ -18,6 +18,8 @@ export interface NativeNotifications {
 interface NativeBridge {
   saveTextFile(name: string, text: string): Promise<SaveResult>;
   notifications?: NativeNotifications;
+  /** Android home-screen widgets: hand them the day's snapshot (JSON). */
+  widget?: { update(json: string): Promise<void>; takeRoute(): Promise<string> };
 }
 declare global {
   interface Window {

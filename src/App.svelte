@@ -21,6 +21,10 @@
   import FocusPill from './features/focus/FocusPill.svelte';
   import ResetFlow from './features/reset/ResetFlow.svelte';
   import { focus } from './lib/focus.svelte';
+  import WidgetView from './features/widget/WidgetView.svelte';
+  import { parseAction, parseShare, withoutShare } from './lib/domain/deeplink';
+  import { openQuick } from './features/quick/quick.svelte';
+  import { openPlanDay } from './features/dashboard/plan.svelte';
   import ModulePage from './features/modules/ModulePage.svelte';
   import Settings from './features/settings/Settings.svelte';
   import DesignSystem from './dev/DesignSystem.svelte';
@@ -45,13 +49,26 @@
   });
 
   onMount(() => { void app.start(); });
-  // the PWA "Start focus" shortcut points at #/focus: open the focus room, then settle on Home
-  $effect(() => {
-    if (app.status === 'ready' && app.workspace?.onboarded && location.hash === '#/focus') {
+  // Things that start something from outside the app: the icon's shortcuts (#/do/add-task, #/do/plan, #/do/focus; the old
+  // #/focus too), widget buttons, and "Share to Life OS" from another app (?title=&text=&url= → a task, ready to save).
+  function handleLaunch() {
+    if (app.status !== 'ready' || !app.workspace?.onboarded) return;
+    const tasksOn = app.workspace.enabledModules.includes('tasks');
+    const act = location.hash === '#/focus' ? 'focus' : parseAction(location.hash);
+    if (act) {
       location.hash = '#/dashboard';
-      focus.openFor();
+      if (act === 'focus') focus.openFor();
+      else if (act === 'plan' && tasksOn) openPlanDay();
+      else if (act === 'add-task' && tasksOn) openQuick('task');
     }
-  });
+    const shared = tasksOn ? parseShare(location.search) : null;
+    if (shared) {
+      try { history.replaceState(null, '', withoutShare(location.href)); } catch { /* file:// or sandboxed: the draft is still used */ }
+      openQuick('task', { draft: shared });
+    }
+  }
+  $effect(() => { void app.status; void app.workspace?.onboarded; handleLaunch(); });
+  onMount(() => { window.addEventListener('hashchange', handleLaunch); return () => window.removeEventListener('hashchange', handleLaunch); });
 
   const route = $derived(router.route);
   const routeKey = $derived(route.name === 'module' ? `m-${route.module}` : route.name === 'dev' ? `dev-${route.page}` : route.name);
@@ -74,7 +91,7 @@
   });
 </script>
 
-<Aurora />
+{#if route.name !== 'widget'}<Aurora />{/if}
 {#if app.status === 'loading'}
   <div class="boot" aria-busy="true" aria-label="Opening Life OS"><div class="logo"><Logo size={72} /></div></div>
 {:else if app.status === 'error'}
@@ -89,6 +106,8 @@
   </main>
 {:else if !app.workspace?.onboarded}
   <div in:fade={{ duration: dur(250) }}><Onboarding /></div>
+{:else if route.name === 'widget'}
+  <WidgetView />
 {:else}
   {#if app.staleWindow}
     <div class="stale" role="alert">Life OS was updated in another window. <button onclick={() => location.reload()}>Reload</button></div>

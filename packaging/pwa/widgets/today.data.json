@@ -1,0 +1,14 @@
+{
+  "empty": false,
+  "eyebrow": "NEXT UP",
+  "headline": "Plan your day",
+  "sub": "Open Life OS to see what is next",
+  "summary": "3 to do · 1 done",
+  "tasks": [ { "text": "• Reply to the landlord" }, { "text": "• 3:00 PM  Dentist" }, { "text": "• Weekly review" } ],
+  "hasTasks": true,
+  "events": [ { "text": "4:30 PM  Team call" } ],
+  "hasEvents": true,
+  "extras": "Habits 2/4  ·  Focus 45m",
+  "stale": false,
+  "staleNote": ""
+}

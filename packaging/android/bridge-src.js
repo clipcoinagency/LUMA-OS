@@ -7,6 +7,11 @@
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { registerPlugin } from '@capacitor/core';
+
+// Home-screen widgets (TodayWidgetProvider / QuickAddWidgetProvider): the app hands over today's summary,
+// and asks where a widget tap wants it to go.
+const LifeOSWidget = registerPlugin('LifeOSWidget');
 
 const toNative = (i) => ({
   id: i.id, title: i.title, body: i.body, largeBody: i.body,
@@ -24,6 +29,11 @@ window.LifeOSNative = {
       throw e;
     }
     return { ok: true, via: 'android-share-sheet', where: 'the place you chose' };
+  },
+
+  widget: {
+    async update(json) { await LifeOSWidget.update({ json }); },
+    async takeRoute() { return ((await LifeOSWidget.takeRoute()) || {}).route || ''; },
   },
 
   notifications: {

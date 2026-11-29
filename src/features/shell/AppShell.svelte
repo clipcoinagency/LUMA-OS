@@ -18,11 +18,12 @@
   import { themeName, nextTheme } from '../../lib/theme';
   import ShortcutsSheet from './ShortcutsSheet.svelte';
   import { initShortcuts } from '../../lib/shortcuts.svelte';
+  import { initWidgets } from '../../lib/widgets.svelte';
   import { prefs } from '../../lib/ui/prefs.svelte';
   import PlanDay from '../dashboard/PlanDay.svelte';
   import TriageDialog from '../modules/tasks/TriageDialog.svelte';
   import { ChevronsLeft } from '@lucide/svelte';
-  $effect(() => { initShortcuts(); });
+  $effect(() => { initShortcuts(); initWidgets(); });
 
   let { children }: { children: Snippet } = $props();
   let more = $state(false);

@@ -34,6 +34,17 @@ class PwaState {
 
 export const pwa = new PwaState();
 
+/** Ask the browser to wake the service worker now and then (installed apps in Chromium only; the browser sets the pace,
+ *  usually every few hours at best). Quietly does nothing anywhere else. */
+export async function registerPeriodic(tag: string, minIntervalMs: number): Promise<boolean> {
+  try {
+    const reg = (await navigator.serviceWorker?.getRegistration?.()) as (ServiceWorkerRegistration & { periodicSync?: { register(tag: string, o: { minInterval: number }): Promise<void> } }) | undefined;
+    if (!reg?.periodicSync) return false;
+    await reg.periodicSync.register(tag, { minInterval: minIntervalMs });
+    return true;
+  } catch { return false; }
+}
+
 export function initPwa() {
   if (typeof window === 'undefined' || !pwa.hosted) return;
   window.addEventListener('beforeinstallprompt', (e) => pwa._capture(e));

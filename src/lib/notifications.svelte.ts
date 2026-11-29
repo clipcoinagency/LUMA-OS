@@ -7,6 +7,8 @@
 // briefing, the Weekly Reset and focus-finished, and puts task reminders on the Android schedule.
 import { app } from './app.svelte';
 import { changes } from './db/changes.svelte';
+import { put } from './db/idb';
+import { registerPeriodic } from './pwa.svelte';
 import type { NotifyPrefs } from './db/schema';
 import { buildHeadline, loadHomeSnapshot, timeLabel } from './domain/home';
 import { listTasks } from './domain/tasks';
@@ -98,7 +100,24 @@ export function replanSoon(ms = 1500) {
   replanTimer = setTimeout(() => { replanTimer = null; void replanNative(); }, ms);
 }
 
+/** Browsers: keep the next 3 days of the plan in IndexedDB so the service worker can ring them when the app is
+ *  closed (Periodic Background Sync, where the browser grants it — it decides when, so it is best-effort). */
+export const PLAN_KEY = 'reminderPlan';
+async function persistPlan() {
+  try {
+    const n = app.settings?.notify;
+    if (!n || !n.enabled || (await notifyChannel()) === 'native' || (await notifyPermission()) !== 'granted') { await put('meta', { key: PLAN_KEY, value: { v: 1, at: Date.now(), items: [] } }); return; }
+    const now = Date.now();
+    const input = await gather(now - 60_000, now + 3 * 86_400_000);
+    if (!input) return;
+    void registerPeriodic('lifeos-reminders', 15 * 60_000);
+    const items = planNotifications(input).filter((p) => !p.key.startsWith('focus|')).slice(0, 40).map((p) => ({ key: p.key, at: p.at, title: p.title, body: p.body, route: p.route }));
+    await put('meta', { key: PLAN_KEY, value: { v: 1, at: now, items } });
+  } catch { /* storage unavailable: the in-page engine still works */ }
+}
+
 async function replanNative() {
+  void persistPlan();
   // Only once the user has set reminders up (Settings → Reminders & notifications, in the new looks):
   // until then the Android bridge stays unloaded, exactly as before (it loads on the first backup save).
   const n = app.settings?.notify;

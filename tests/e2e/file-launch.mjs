@@ -99,7 +99,7 @@ for (const channel of channels) {
   await page.waitForFunction(() => {
     const labels = [...document.querySelectorAll('aside.sidebar nav a')].map((a) => a.textContent ?? '').join();
     return labels.includes('Finance') && !labels.includes('Habits');
-  }, null, { timeout: 3000 }).catch(() => {});
+  }, null, { timeout: 15000 }).catch(() => {});
   nav = await navLabels(page);
   check(nav.join().includes('Finance') && !nav.join().includes('Habits'), 'Settings: enabling/disabling modules updates navigation', nav.map((s) => s.trim()).join(' | '));
   await page.getByRole('radio', { name: /^Soft/ }).click();

@@ -4,6 +4,9 @@
   import { CornerDownLeft, CalendarDays, Clock, Hash, Flag, BellRing } from '@lucide/svelte';
   import { parseCapture } from '../../lib/domain/capture';
   import { createTask } from '../../lib/domain/tasks';
+  import { addReminder, REPEAT_LABEL } from '../../lib/domain/reminders';
+  import { enableDefaultNotifications, replanSoon } from '../../lib/notifications.svelte';
+  import { notifyPermission, requestNotifyPermission } from '../../lib/notify';
   import { timeLabel } from '../../lib/domain/home';
   import { clock } from '../../lib/clock.svelte';
   import { addDays, formatDateKey } from '../../lib/util/dates';
@@ -22,6 +25,23 @@
     if (!p || !p.title || busy) return;
     busy = true;
     try {
+      if (p.kind === 'reminder') {
+        // a reminder needs a minute: use the one typed, otherwise an hour from now (and tomorrow if today's time has gone)
+        const now = new Date();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        let day = p.dueDate ?? clock.today;
+        let time = p.dueTime ?? `${pad((now.getHours() + 1) % 24)}:${pad(now.getMinutes())}`;
+        // a time that has already passed today would never ring: use the same time tomorrow
+        if (day === clock.today && time <= `${pad(now.getHours())}:${pad(now.getMinutes())}`) day = addDays(clock.today, 1);
+        if (!p.dueDate && !p.dueTime && now.getHours() === 23) day = addDays(clock.today, 1);
+        await addReminder({ title: p.title, date: day, time, repeat: p.repeat ?? 'none' });
+        if ((await notifyPermission()) === 'default') await requestNotifyPermission();
+        if ((await notifyPermission()) === 'granted') await enableDefaultNotifications();
+        replanSoon(300);
+        toast(`Reminder set — ${dayLabel(day)}, ${timeLabel(time)}${p.repeat ? ` · ${REPEAT_LABEL[p.repeat].toLowerCase()}` : ''}`, { tone: 'success' });
+        text = '';
+        return;
+      }
       await createTask({ title: p.title, dueDate: p.dueDate ?? clock.today, dueTime: p.dueTime, reminder: p.reminder, priority: p.priority ?? 'none', tags: p.tags });
       if (p.reminder) requestNotificationPermission();
       toast(`Added “${p.title}” — ${dayLabel(p.dueDate ?? clock.today)}${p.dueTime ? `, ${timeLabel(p.dueTime)}` : ''}`);
@@ -33,15 +53,16 @@
 <form class="qc" onsubmit={add} aria-label="Quick capture">
   <label class="field">
     <span class="sr-only">Add anything</span>
-    <input bind:value={text} maxlength="200" autocomplete="off" placeholder="Add anything — “Call mom tomorrow 6pm #family !high”" />
-    <button type="submit" class="go" disabled={!parsed?.title || busy} aria-label="Add task"><CornerDownLeft size={16} aria-hidden="true" /></button>
+    <input bind:value={text} maxlength="200" autocomplete="off" placeholder="Add anything — “Call mom tomorrow 6pm” or “remind me to …”" />
+    <button type="submit" class="go" disabled={!parsed?.title || busy} aria-label={parsed?.kind === 'reminder' ? 'Add reminder' : 'Add task'}><CornerDownLeft size={16} aria-hidden="true" /></button>
   </label>
-  {#if parsed && (parsed.dueDate || parsed.dueTime || parsed.tags.length || parsed.priority)}
+  {#if parsed && (parsed.dueDate || parsed.dueTime || parsed.tags.length || parsed.priority || parsed.kind === 'reminder')}
     <div class="chips" aria-live="polite">
       <span class="what">“{parsed.title || '…'}”</span>
       {#if parsed.dueDate}<span class="chip"><CalendarDays size={13} aria-hidden="true" />{dayLabel(parsed.dueDate)}</span>{/if}
       {#if parsed.dueTime}<span class="chip"><Clock size={13} aria-hidden="true" />{timeLabel(parsed.dueTime)}</span>{/if}
-      {#if parsed.reminder}<span class="chip"><BellRing size={13} aria-hidden="true" />Reminder</span>{/if}
+      {#if parsed.kind === 'reminder'}<span class="chip"><BellRing size={13} aria-hidden="true" />Reminder{#if parsed.repeat}{' · ' + REPEAT_LABEL[parsed.repeat]}{/if}</span>
+      {:else if parsed.reminder}<span class="chip"><BellRing size={13} aria-hidden="true" />Reminder</span>{/if}
       {#if parsed.priority}<span class="chip"><Flag size={13} aria-hidden="true" />{PRIO[parsed.priority]}</span>{/if}
       {#each parsed.tags as t (t)}<span class="chip"><Hash size={13} aria-hidden="true" />{t}</span>{/each}
     </div>

@@ -17,6 +17,8 @@ export interface NativeNotifications {
   /** Android 12+: may this app ring at the exact minute? 'prompt' = the person has to allow "Alarms & reminders". */
   exactAlarm?(): Promise<'granted' | 'denied' | 'prompt' | 'unsupported'>;
   openExactAlarmSettings?(): Promise<void>;
+  /** What is waiting in Android's scheduler (for the Settings health check). */
+  pending?(): Promise<{ id: number; title: string; at: number | null }[]>;
 }
 interface NativeBridge {
   saveTextFile(name: string, text: string): Promise<SaveResult>;

@@ -92,6 +92,15 @@ try {
   check(await poll(async () => (await reminders()).find((x) => x.title === 'Call the bank')?.done === true), 'Completing a one-off reminder marks it done');
   check(await poll(async () => (await page.getByRole('button', { name: /^Done 1/ }).count()) > 0), 'It moves to the Done list');
 
+  // ---------------------------------------------------------------- Home quick capture: "remind me to …"
+  await page.goto(`${base}#/dashboard`);
+  await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor();
+  const cap = page.getByPlaceholder(/Add anything/);
+  await cap.fill('remind me to call mum every day 4:07pm');
+  check(await poll(async () => (await page.getByText('Reminder · Every day').count()) > 0), 'Quick capture: shows that it understood a repeating reminder');
+  await cap.press('Enter');
+  check(await poll(async () => (await reminders()).some((r) => r.title === 'call mum' && r.repeat === 'daily' && r.time === '16:07')), 'Quick capture: "remind me to … every day 4:07pm" creates a daily reminder at 16:07', JSON.stringify((await reminders()).map((r) => r.title + '@' + r.time)));
+
   // ---------------------------------------------------------------- Settings
   await page.goto(`${base}#/settings`);
   await page.locator('main h1').first().waitFor();

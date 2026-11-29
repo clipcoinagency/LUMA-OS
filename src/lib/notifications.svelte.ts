@@ -12,6 +12,7 @@ import { registerPeriodic } from './pwa.svelte';
 import type { NotifyPrefs } from './db/schema';
 import { buildHeadline, loadHomeSnapshot, timeLabel } from './domain/home';
 import { listTasks } from './domain/tasks';
+import { listHabits } from './domain/habits';
 import { listReminders, ringAt } from './domain/reminders';
 import { addDays } from './util/dates';
 import { loadDebtViews } from './domain/debts';
@@ -23,7 +24,7 @@ import { DEFAULT_NOTIFY, idFor, keyOf, planNotifications, type PlanInput, type P
 import { notifyChannel, notifyPermission, scheduleNative, showNotification, wireNativeTaps } from './notify';
 import { toast } from './ui/toast.svelte';
 import { playChime } from './sound';
-import { detectPlatform } from './platform/platform';
+import { detectPlatform, nativeBridge } from './platform/platform';
 
 const LOOKBACK_MS = 15 * 60_000;     // a background tab may be throttled; still ring if we're a little late
 const NATIVE_DAYS = 14;       // two weeks ahead, so the "before the day ends" nudges keep coming if you stay away
@@ -52,20 +53,23 @@ async function gather(fromMs: number, toMs: number): Promise<PlanInput | null> {
   const st = app.settings, ws = app.workspace;
   if (!st || !ws) return null;
   const now = new Date();
-  const [snap, tasks, active, debts, bills, reminders] = await Promise.all([
+  const [snap, tasks, active, debts, bills, reminders, habitRows] = await Promise.all([
     loadHomeSnapshot({ enabled: ws.enabledModules, name: st.displayName, currency: st.currency, weekStartsOn: st.weekStartsOn, focusTargetMin: st.focusTargetMin }),
     listTasks(),
     loadActive(),
     ws.enabledModules.includes('finance') ? loadDebtViews(keyOf(now)) : Promise.resolve([]),
     ws.enabledModules.includes('finance') ? loadBillViews(keyOf(now)) : Promise.resolve([]),
     listReminders(),
+    ws.enabledModules.includes('habits') ? listHabits() : Promise.resolve([]),
   ]);
+  const doneToday = new Map(snap.habits.map((h) => [h.id, h.doneToday]));
   const todayKey = keyOf(now), tomorrowKey = addDays(todayKey, 1);
   const planned = (day: string) => tasks.filter((t) => t.dueDate === day).length + snap.events.filter((e) => e.date === day).length;
   const nowMs = now.getTime();
   return {
     now, fromMs, toMs, prefs: notifyPrefs(), tasksOn: taskNotificationsOn(), weekStartsOn: st.weekStartsOn, name: st.displayName,
     tasks, events: snap.events, reminders,
+    habitReminders: habitRows.filter((h) => !h.archived && h.reminderTime).map((h) => ({ id: h.id, name: h.name, frequency: h.frequency, reminderTime: h.reminderTime!, doneToday: doneToday.get(h.id) ?? false })),
     planning: { todayTotal: planned(todayKey), tomorrowTotal: planned(tomorrowKey), overdueReminders: reminders.filter((r) => !(r.done && r.repeat === 'none') && ringAt(r) < nowMs).length },
     habitsActive: snap.habits.length > 0,
     habitsOpenToday: snap.habits.filter((h) => h.dueToday && !h.doneToday).map((h) => h.name),
@@ -135,6 +139,21 @@ async function persistPlan() {
   } catch { /* storage unavailable: the in-page engine still works */ }
 }
 
+// A one-off alert a minute from now, to prove the phone rings with the app closed (Settings → "Test a closed-app alert").
+let testAt = 0;
+export async function scheduleClosedAppTest(): Promise<void> { testAt = Date.now() + 60_000; await replanNative(); }
+
+/** Android: what the phone has actually been given — permission, exact alarms, and the alerts waiting. */
+export interface NativeStatus { permission: string; exact: string; pending: number; nextAt: number | null; nextTitle: string }
+export async function nativeStatus(): Promise<NativeStatus | null> {
+  if ((await notifyChannel()) !== 'native') return null;
+  const n = (await nativeBridge())?.notifications;
+  if (!n) return null;
+  const list = (await n.pending?.().catch(() => [])) ?? [];
+  const next = list.filter((x) => x.at && x.at > Date.now()).sort((a, b) => (a.at ?? 0) - (b.at ?? 0))[0];
+  return { permission: await n.permission(), exact: (await n.exactAlarm?.().catch(() => 'unsupported')) ?? 'unsupported', pending: list.length, nextAt: next?.at ?? null, nextTitle: next?.title ?? '' };
+}
+
 async function replanNative() {
   void persistPlan();
   // No Settings switch is needed first: once Android allows notifications, task and reminder alerts are scheduled
@@ -147,7 +166,9 @@ async function replanNative() {
   const input = await gather(now + 5_000, now + NATIVE_DAYS * 86_400_000);
   if (!input) return;
   const items = planNotifications(input).slice(0, NATIVE_MAX);
-  await scheduleNative(items.map((n) => ({ id: idFor(n.key), title: n.title, body: n.body, at: n.at, route: n.route })));
+  const list = items.map((n) => ({ id: idFor(n.key), title: n.title, body: n.body, at: n.at, route: n.route }));
+  if (testAt > Date.now()) list.push({ id: idFor('test|closed-app'), title: 'Test alert', body: 'Life OS can ring while it is closed. Tap to go back.', at: testAt, route: '#/settings' });
+  await scheduleNative(list);
 }
 
 let started = false;

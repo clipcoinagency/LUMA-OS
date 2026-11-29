@@ -3,6 +3,9 @@
   import Button from '../../lib/ui/Button.svelte';
   import TextField from '../../lib/ui/TextField.svelte';
   import Segmented from '../../lib/ui/Segmented.svelte';
+  import TimeField from '../../lib/ui/TimeField.svelte';
+  import { enableDefaultNotifications, replanSoon } from '../../lib/notifications.svelte';
+  import { notifyPermission, requestNotifyPermission } from '../../lib/notify';
   import { toast } from '../../lib/ui/toast.svelte';
   import ConfirmDialog from '../../lib/ui/ConfirmDialog.svelte';
   import { roveRadiogroup } from '../../lib/ui/roveRadiogroup';
@@ -18,6 +21,7 @@
   let days = $state<number[]>([1, 3, 5]);
   let times = $state(3);
   let color = $state(COLORS[0]!);
+  let remindAt = $state('');
   let error = $state('');
   let saving = $state(false);
 
@@ -25,12 +29,12 @@
     if (!open) return;
     error = '';
     if (habit) {
-      name = habit.name; color = habit.color || COLORS[0]!;
+      name = habit.name; color = habit.color || COLORS[0]!; remindAt = habit.reminderTime ?? '';
       const f = habit.frequency;
       kind = f.kind === 'daily' ? 'daily' : f.kind === 'weekdays' ? 'weekdays' : 'times';
       if (f.kind === 'weekdays') days = [...f.days];
       if (f.kind === 'times-per-week') times = f.times;
-    } else { name = ''; kind = 'daily'; days = [1, 3, 5]; times = 3; color = COLORS[0]!; }
+    } else { name = ''; kind = 'daily'; days = [1, 3, 5]; times = 3; color = COLORS[0]!; remindAt = ''; }
   });
 
   async function archive() {
@@ -56,7 +60,12 @@
     const frequency: HabitFrequency = kind === 'daily' ? { kind: 'daily' } : kind === 'weekdays' ? { kind: 'weekdays', days: [...days].sort() } : { kind: 'times-per-week', times };
     saving = true;
     try {
-      await saveHabit({ ...(habit ?? {}), name: name.trim(), frequency, color });
+      await saveHabit({ ...(habit ?? {}), name: name.trim(), frequency, color, reminderTime: remindAt || null });
+      if (remindAt) {
+        if ((await notifyPermission()) === 'default') await requestNotifyPermission();
+        if ((await notifyPermission()) === 'granted') await enableDefaultNotifications();
+        replanSoon(300);
+      }
       toast(habit ? 'Habit updated' : 'Habit created', { tone: 'success' });
       open = false;
     } finally { saving = false; }
@@ -82,6 +91,7 @@
         <button type="button" aria-label="More" disabled={times >= 7} onclick={() => (times += 1)}>+</button>
       </div>
     {/if}
+    <TimeField label="Remind me at (optional)" optional bind:value={remindAt} hint="A nudge at this time on the days it is due, until you tick it off." />
     <div class="field"><span class="lbl">Colour</span>
       <div class="swatches" role="radiogroup" aria-label="Colour" use:roveRadiogroup>
         {#each COLORS as c (c)}

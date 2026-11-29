@@ -7,7 +7,7 @@ const TODAY = '2026-11-23' as DateKey; // a Monday
 describe('quick capture', () => {
   it('reads a date, a time, a tag and a priority', () => {
     expect(parseCapture('Call mom tomorrow 6pm #family !high', TODAY)).toEqual({
-      title: 'Call mom', dueDate: '2026-11-24', dueTime: '18:00', reminder: true, priority: 'high', tags: ['family'],
+      title: 'Call mom', dueDate: '2026-11-24', dueTime: '18:00', reminder: true, priority: 'high', tags: ['family'], kind: 'task', repeat: null,
     });
   });
   it('keeps a plain line as the title with no date', () => {
@@ -43,5 +43,23 @@ describe('quick capture', () => {
   it('reads day words as dates (the preview chips show it), but leaves names that only start like one', () => {
     expect(parseCapture('Read Monday Morning Leadership', TODAY).title).toBe('Read Leadership');
     expect(parseCapture('Email Sunita', TODAY).title).toBe('Email Sunita');
+  });
+});
+
+describe('reminders from quick capture', () => {
+  it('"remind me to …" makes a reminder, with the time and day understood', () => {
+    expect(parseCapture('remind me to call the bank tomorrow 3:07pm', TODAY)).toMatchObject({ kind: 'reminder', title: 'call the bank', dueDate: '2026-11-24', dueTime: '15:07', reminder: true });
+    expect(parseCapture('Reminder: pay rent friday 9am', TODAY)).toMatchObject({ kind: 'reminder', title: 'pay rent', dueTime: '09:00' });
+  });
+  it('understands repeats', () => {
+    expect(parseCapture('remind me to take vitamins every day 8am', TODAY)).toMatchObject({ kind: 'reminder', repeat: 'daily', title: 'take vitamins', dueTime: '08:00' });
+    expect(parseCapture('remind me to stretch weekdays 10:15', TODAY)).toMatchObject({ repeat: 'weekdays', dueTime: '10:15' });
+    expect(parseCapture('remind me to water plants every monday 7pm', TODAY)).toMatchObject({ repeat: 'weekly', title: 'water plants', dueTime: '19:00' });
+    expect(parseCapture('remind me to pay rent monthly 1 dec', TODAY)).toMatchObject({ repeat: 'monthly', dueDate: '2026-12-01' });
+  });
+  it('plain tasks stay tasks, even with "remind me" without "to"', () => {
+    expect(parseCapture('Buy oat milk', TODAY)).toMatchObject({ kind: 'task', repeat: null });
+    expect(parseCapture('remind me Water plants', TODAY)).toMatchObject({ kind: 'task', reminder: true });
+    expect(parseCapture('Call mom next week', TODAY).repeat).toBeNull();
   });
 });

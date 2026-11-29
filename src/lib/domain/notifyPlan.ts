@@ -4,6 +4,8 @@
 // Facts only: a reminder's text comes from the user's own data, never invented.
 import type { CalendarEvent, NotifyPrefs, Reminder, Task } from '../db/schema';
 import { occurrences } from './reminders';
+import { isDueOn } from './habits';
+import type { Habit } from '../db/schema';
 import type { DateKey } from '../util/dates';
 
 export const DEFAULT_NOTIFY: NotifyPrefs = {
@@ -33,6 +35,8 @@ export interface PlanInput {
   debts?: { id: string; person: string; direction: 'owe' | 'owed'; dueDate: DateKey; amount: string }[];
   /** active bills; `amount` is already formatted */
   bills?: { id: string; name: string; dueDate: DateKey; amount: string }[];
+  /** habits with their own reminder time; `doneToday` silences today's nudge once it is ticked */
+  habitReminders?: (Pick<Habit, 'id' | 'name' | 'frequency'> & { reminderTime: string; doneToday: boolean })[];
   /** stand-alone reminders (the Reminders tab) */
   reminders?: Reminder[];
   /** what the evening check-in looks at: tasks dated today / tomorrow (done or not), and reminders already past due */
@@ -119,6 +123,12 @@ export function planNotifications(i: PlanInput): Planned[] {
         const n2 = i.habitsOpenToday.length;
         push({ key: `habits|${day}`, at: atLocal(day, p.habitTime), title: `${n2} habit${n2 === 1 ? '' : 's'} still open`,
           body: `${listNames(i.habitsOpenToday)} — still time today.`, route: '#/habits' });
+      }
+    }
+    if (p.habits !== false) {
+      for (const h of i.habitReminders ?? []) {
+        if (!isDueOn(h.frequency, day) || (isToday && h.doneToday)) continue;
+        push({ key: `habit|${h.id}|${day}|${h.reminderTime}`, at: atLocal(day, h.reminderTime), title: h.name, body: 'Time for your habit — tap to tick it off.', route: '#/habits' });
       }
     }
     // before midnight: what is still undone today (accurate for today), or a gentle generic nudge for days not seen yet

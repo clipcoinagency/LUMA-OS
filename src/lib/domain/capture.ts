@@ -1,7 +1,7 @@
 // Quick capture: one line of plain English → a task. "Call mom tomorrow 6pm #family !high" becomes
 // "Call mom", due tomorrow at 18:00 with a reminder, tagged #family, high priority. Pure and offline;
 // anything it doesn't recognise simply stays in the title. English words only (dates/times/tags).
-import type { Priority } from '../db/schema';
+import type { Priority, ReminderRepeat } from '../db/schema';
 import { addDays, type DateKey } from '../util/dates';
 
 export interface Capture {
@@ -11,6 +11,9 @@ export interface Capture {
   reminder: boolean;              // a time was given (or the word "remind")
   priority: Priority | null;
   tags: string[];
+  /** "remind me to …" / "reminder: …" make a stand-alone reminder (Reminders tab) instead of a task */
+  kind: 'task' | 'reminder';
+  repeat: ReminderRepeat | null;   // "every day", "weekdays", "every monday", "monthly" …
 }
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -24,7 +27,9 @@ const dayIndex = (w: string) => DAYS.findIndex((d) => d.startsWith(w.slice(0, 3)
 
 export function parseCapture(input: string, today: DateKey): Capture {
   let s = ` ${input.trim()} `;
-  const out: Capture = { title: '', dueDate: null, dueTime: null, reminder: false, priority: null, tags: [] };
+  const out: Capture = { title: '', dueDate: null, dueTime: null, reminder: false, priority: null, tags: [], kind: 'task', repeat: null };
+  const LEAD = /^\s*(?:remind me to|reminder:?)\s+/i;
+  if (LEAD.test(s)) { out.kind = 'reminder'; out.reminder = true; s = s.replace(LEAD, ' '); }
   const take = (re: RegExp, fn: (m: RegExpMatchArray) => void) => {
     const m = s.match(re);
     if (!m) return false;
@@ -39,6 +44,13 @@ export function parseCapture(input: string, today: DateKey): Capture {
     take(/\s(!!|!2|!med(?:ium)?)(?=\s)/i, () => { out.priority = 'medium'; }) ||
     take(/\s(!3|!low)(?=\s)/i, () => { out.priority = 'low'; });
   take(/\s(?:remind me|remind)(?=\s)/i, () => { out.reminder = true; });
+
+  // repeat ("every monday" repeats weekly and also sets the first Monday through the date rules below)
+  take(/\s(?:every\s+day|daily|everyday)(?=\s)/i, () => { out.repeat = 'daily'; }) ||
+    take(/\s(?:every\s+weekday|weekdays)(?=\s)/i, () => { out.repeat = 'weekdays'; }) ||
+    take(/\s(?:every\s+week|weekly)(?=\s)/i, () => { out.repeat = 'weekly'; }) ||
+    take(/\s(?:every\s+month|monthly)(?=\s)/i, () => { out.repeat = 'monthly'; }) ||
+    take(new RegExp('\\severy\\s+(?=' + DAY_RE + '(?:\\s|$))', 'i'), () => { out.repeat = 'weekly'; });
 
   // time
   const setTime = (h: number, min: number) => { if (h >= 0 && h < 24 && min >= 0 && min < 60) out.dueTime = `${pad(h)}:${pad(min)}`; };

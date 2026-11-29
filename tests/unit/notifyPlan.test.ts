@@ -165,3 +165,21 @@ describe('the evening check-in (before midnight)', () => {
     expect(evening({ prefs: { ...DEFAULT_NOTIFY, enabled: true, eveningTime: '23:15' } })[0]!.at).toBe(atLocal(D('2026-11-26'), '23:15'));
   });
 });
+
+describe('habit reminder times', () => {
+  const h = (over = {}) => ({ id: 'h1', name: 'Read 20 minutes', frequency: { kind: 'daily' as const }, reminderTime: '07:45', doneToday: false, ...over });
+  const got = (over: Partial<PlanInput>) => planNotifications(input(over)).filter((p) => p.key.startsWith('habit|'));
+  it('rings at the habit’s own minute on each due day, and not today once it is ticked', () => {
+    const all = got({ habitReminders: [h()] });
+    expect(all[0]).toMatchObject({ at: atLocal(D('2026-11-25'), '07:45'), title: 'Read 20 minutes', route: '#/habits' });   // today's 07:45 is still ahead of 07:00
+    expect(got({ habitReminders: [h()] })).toHaveLength(7);
+    expect(got({ habitReminders: [h({ doneToday: true })] }).some((p) => p.key.includes('2026-11-25'))).toBe(false);
+  });
+  it('only on the chosen weekdays', () => {
+    const monWed = got({ habitReminders: [h({ frequency: { kind: 'weekdays' as const, days: [1, 3] } })] });
+    expect(monWed.map((p) => new Date(p.at).getDay()).every((d) => d === 1 || d === 3)).toBe(true);
+  });
+  it('can be switched off with the habit switch', () => {
+    expect(got({ prefs: { ...DEFAULT_NOTIFY, enabled: true, habits: false }, habitReminders: [h()] })).toEqual([]);
+  });
+});

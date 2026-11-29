@@ -10,7 +10,7 @@
   import { app } from '../../lib/app.svelte';
   import { toast } from '../../lib/ui/toast.svelte';
   import { notifyChannel, notifyPermission, requestNotifyPermission, showNotification, type NotifyChannel, type NotifyPermission } from '../../lib/notify';
-  import { notifyPrefs, replanSoon } from '../../lib/notifications.svelte';
+  import { nativeStatus, notifyPrefs, replanSoon, scheduleClosedAppTest, type NativeStatus } from '../../lib/notifications.svelte';
   import { idFor } from '../../lib/domain/notifyPlan';
   import { isIOS, nativeBridge } from '../../lib/platform/platform';
   import type { NotifyPrefs } from '../../lib/db/schema';
@@ -18,13 +18,22 @@
   let channel = $state<NotifyChannel>('web');
   let perm = $state<NotifyPermission>('default');
   let exact = $state<'granted' | 'denied' | 'prompt' | 'unsupported'>('granted');
+  let health = $state<NativeStatus | null>(null);
+  let testing = $state(false);
   const p = $derived.by(() => { void app.settings; return notifyPrefs(); });
   const habitsOn = $derived(!!app.workspace?.enabledModules.includes('habits'));
 
   async function refresh() {
     channel = await notifyChannel(); perm = await notifyPermission();
+    if (channel === 'native') { health = await nativeStatus().catch(() => null); }
     if (channel === 'native') { try { exact = (await (await nativeBridge())?.notifications?.exactAlarm?.()) ?? 'unsupported'; } catch { exact = 'unsupported'; } }
   }
+  async function closedTest() {
+    testing = true;
+    try { await scheduleClosedAppTest(); toast('Test set for one minute from now. Close Life OS (swipe it away) and wait.', { tone: 'success', ms: 9000 }); }
+    finally { testing = false; setTimeout(() => void refresh(), 1500); }
+  }
+  const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '—');
   async function allowExact() { await (await nativeBridge())?.notifications?.openExactAlarmSettings?.(); setTimeout(() => void refresh(), 1500); }
   $effect(() => { void refresh(); });
 
@@ -65,6 +74,19 @@
       <div class="warn" role="status">
         <p>For reminders to ring at the exact minute, allow <strong>Alarms &amp; reminders</strong> for Life OS. Without it, Android may delay them by several minutes.</p>
         <div class="row"><Button size="sm" onclick={() => void allowExact()}>Allow exact alarms</Button></div>
+      </div>
+    {/if}
+    {#if channel === 'native' && health}
+      <div class="health" role="group" aria-label="Notification health check">
+        <p class="hh">Health check</p>
+        <ul>
+          <li class:bad={health.permission !== 'granted'}><span>Notifications</span><strong>{health.permission === 'granted' ? 'Allowed' : 'Not allowed'}</strong></li>
+          <li class:bad={health.exact === 'denied' || health.exact === 'prompt'}><span>Exact alarms</span><strong>{health.exact === 'granted' || health.exact === 'unsupported' ? 'Allowed' : 'Not allowed — may be late'}</strong></li>
+          <li><span>Alerts waiting</span><strong>{health.pending}</strong></li>
+          <li><span>Next one</span><strong>{health.pending ? `${when(health.nextAt)} — ${health.nextTitle}` : 'none yet'}</strong></li>
+        </ul>
+        <p class="meta">If a reminder doesn’t ring on time, also set Life OS to <em>Unrestricted</em> battery use in Android Settings → Apps → Life OS → Battery.</p>
+        <div class="row"><Button size="sm" onclick={() => void closedTest()} disabled={testing || health.permission !== 'granted'}>Test a closed-app alert</Button></div>
       </div>
     {/if}
     <Switch label="Reminders tab" description="Your stand-alone reminders ring at their exact time — even with the switch above off." checked={p.reminders !== false} onchange={(v) => void save({ reminders: v })} />
@@ -115,4 +137,11 @@
   .pair { display: grid; gap: var(--space-2); }
   .pair :global(.field) { max-width: 260px; margin: 0 0 var(--space-2); }
   .row { display: flex; gap: var(--space-2); }
+  .health { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); }
+  .hh { margin: 0; font-weight: 700; font-size: var(--text-sm); }
+  .health ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .health li { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); color: var(--text-2); }
+  .health li strong { color: var(--text); text-align: right; overflow-wrap: anywhere; }
+  .health li.bad strong { color: var(--danger); }
+  .meta { margin: 0; font-size: var(--text-xs); color: var(--text-2); }
 </style>

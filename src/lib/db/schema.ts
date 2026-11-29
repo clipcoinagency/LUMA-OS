@@ -143,6 +143,7 @@ export interface Habit extends Stamped {
   archived: boolean;
   order: number;
   createdOn: DateKey;
+  reminderTime?: string | null;   // "HH:MM": nudge me at this time on the days it is due (until it is done)
 }
 
 /** One row per habit per completed day. id = `${habitId}|${date}` so a day can't be double-logged. */

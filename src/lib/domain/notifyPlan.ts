@@ -2,12 +2,14 @@
 // lib/notifications.svelte.ts: the in-page one (fires what just came due while the app is open) and
 // the Android one (hands the next few days to the OS alarm scheduler so they fire with the app closed).
 // Facts only: a reminder's text comes from the user's own data, never invented.
-import type { CalendarEvent, NotifyPrefs, Task } from '../db/schema';
+import type { CalendarEvent, NotifyPrefs, Reminder, Task } from '../db/schema';
+import { occurrences } from './reminders';
 import type { DateKey } from '../util/dates';
 
 export const DEFAULT_NOTIFY: NotifyPrefs = {
   enabled: false, tasks: true, events: true, eventLeadMin: 10,
   habits: true, habitTime: '20:00', morning: true, morningTime: '08:00', reset: true, focus: true, debts: true,
+  reminders: true, evening: true, eveningTime: '21:30',
 };
 
 export interface Planned { key: string; at: number; title: string; body: string; route: string }
@@ -31,6 +33,10 @@ export interface PlanInput {
   debts?: { id: string; person: string; direction: 'owe' | 'owed'; dueDate: DateKey; amount: string }[];
   /** active bills; `amount` is already formatted */
   bills?: { id: string; name: string; dueDate: DateKey; amount: string }[];
+  /** stand-alone reminders (the Reminders tab) */
+  reminders?: Reminder[];
+  /** what the evening check-in looks at: tasks dated today / tomorrow (done or not), and reminders already past due */
+  planning?: { todayTotal: number; tomorrowTotal: number; overdueReminders: number };
   timeLabel: (hm: string) => string;
 }
 
@@ -66,6 +72,13 @@ export function planNotifications(i: PlanInput): Planned[] {
     for (const t of i.tasks) {
       if (!t.reminder || t.done || !t.dueDate || !t.dueTime || t.remindedOn === t.dueDate) continue;
       push({ key: `task|${t.id}|${t.dueDate}|${t.dueTime}`, at: atLocal(t.dueDate, t.dueTime), title: 'Reminder', body: t.title, route: '#/tasks' });
+    }
+  }
+  if (p.reminders !== false) {
+    for (const r of i.reminders ?? []) {
+      for (const at of occurrences(r, i.fromMs, i.toMs)) {
+        push({ key: `rem|${r.id}|${at}`, at, title: 'Reminder', body: r.title, route: '#/reminders' });
+      }
     }
   }
   if (!p.enabled) return out.sort((a, b) => a.at - b.at);
@@ -106,6 +119,23 @@ export function planNotifications(i: PlanInput): Planned[] {
         const n2 = i.habitsOpenToday.length;
         push({ key: `habits|${day}`, at: atLocal(day, p.habitTime), title: `${n2} habit${n2 === 1 ? '' : 's'} still open`,
           body: `${listNames(i.habitsOpenToday)} — still time today.`, route: '#/habits' });
+      }
+    }
+    // before midnight: what is still undone today (accurate for today), or a gentle generic nudge for days not seen yet
+    if (p.evening !== false) {
+      const at = atLocal(day, p.eveningTime ?? '21:30');
+      if (isToday) {
+        const parts: string[] = [];
+        if (!p.habits && i.habitsActive && i.habitsOpenToday.length) parts.push(`${i.habitsOpenToday.length} habit${i.habitsOpenToday.length === 1 ? '' : 's'} still open (${listNames(i.habitsOpenToday)})`);
+        if (i.planning) {
+          if (i.planning.todayTotal === 0) parts.push('nothing was planned for today');
+          if (i.planning.tomorrowTotal === 0) parts.push('tomorrow is still empty');
+          if (i.planning.overdueReminders > 0) parts.push(`${i.planning.overdueReminders} reminder${i.planning.overdueReminders === 1 ? ' is' : 's are'} still waiting`);
+        }
+        if (parts.length) push({ key: `evening|${day}`, at, title: 'Before the day ends', body: `${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()) + ' Take a minute in Life OS.', route: '#/dashboard' });
+      } else {
+        const todo = ['plan tomorrow', i.habitsActive && !p.habits ? 'tick off your habits' : '', 'check your reminders'].filter(Boolean);
+        push({ key: `evening|${day}`, at, title: 'Before the day ends', body: `A minute to ${todo.slice(0, -1).join(', ')}${todo.length > 1 ? ' and ' : ''}${todo[todo.length - 1]}.`, route: '#/dashboard' });
       }
     }
     // the evening before the week starts (Sunday for Monday-first weeks, Saturday for Sunday-first)

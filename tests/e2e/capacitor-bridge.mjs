@@ -29,6 +29,15 @@ const stubBridge = `window.LifeOSNative = {
     window.__bridgeCalls.push({ name, text });
     return { ok: true, via: 'stub-android-share-sheet', where: 'test' };
   },
+  notifications: {
+    permission: async () => 'granted',
+    request: async () => 'granted',
+    replaceAll: async (items) => { window.__scheduled = items; },
+    showNow: async () => {},
+    onTap: () => {},
+    exactAlarm: async () => 'granted',
+    openExactAlarmSettings: async () => {},
+  },
   widget: {
     update: async (json) => { window.__widgetUpdates = window.__widgetUpdates || []; window.__widgetUpdates.push(json); },
     takeRoute: async () => '',
@@ -77,6 +86,28 @@ await page.getByRole('button', { name: 'Back up now' }).click();
 await page.waitForFunction(() => (window.__bridgeCalls?.length ?? 0) > 1, null, { timeout: 5000 }).catch(() => {});
 const scriptTags = await page.evaluate(() => document.querySelectorAll('script[src="native-capacitor.js"]').length);
 check(scriptTags === 1, 'The bridge script is only injected once across repeated saves, not re-loaded each time', String(scriptTags));
+
+// Reminders must reach Android's alarm scheduler as soon as the phone allows notifications — with NO Settings switch
+// flipped first (that missing step is why reminders never rang on the Android app).
+await page.goto(url.split('#')[0] + '#/reminders');
+await page.getByRole('heading', { level: 1, name: 'Reminders' }).waitFor();
+await page.getByRole('button', { name: 'New reminder' }).first().click();
+const dlg = page.locator('dialog[open]');
+await dlg.getByLabel('Remind me to…').fill('Pay the electricity bill');
+await dlg.getByRole('button', { name: 'Tomorrow 9:00' }).click();
+await dlg.getByRole('button', { name: 'Open time picker' }).click();
+const tp = page.locator('[aria-label="Time picker"]:visible');
+await tp.getByLabel('Or enter it').fill('9:23 am');
+await tp.getByRole('button', { name: 'Set', exact: true }).click();
+await dlg.getByRole('button', { name: 'Set reminder' }).click();
+await page.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 });
+await page.waitForFunction(() => (window.__scheduled ?? []).some((i) => /electricity/.test(i.body)), null, { timeout: 15000 }).catch(() => {});
+const sched = await page.evaluate(() => window.__scheduled ?? []);
+const rem = sched.find((i) => /electricity/.test(i.body));
+const t = rem ? new Date(rem.at) : null;
+check(!!rem && t.getHours() === 9 && t.getMinutes() === 23, 'A reminder is handed to the Android alarm scheduler at its exact minute (9:23), with no Settings switch needed', JSON.stringify(rem));
+check(!!rem && rem.route === '#/reminders', 'Tapping that notification opens the Reminders tab', rem?.route);
+check(sched.some((i) => i.title === 'Before the day ends'), 'The before-midnight check-in is on the Android schedule for the coming days', JSON.stringify(sched.map((i) => i.title)).slice(0, 200));
 
 await browser.close();
 await fs.rm(bridgePath, { force: true });

@@ -73,6 +73,12 @@
       </form>
     {/if}
 
+    {#if snap.reminders.length}
+      <ul class="rem" aria-label="Reminders">
+        {#each snap.reminders.slice(0, 3) as r}<li class:late={r.late}><span class="rw">{r.when}</span> {r.title}</li>{/each}
+      </ul>
+    {/if}
+
     {#if snap.events.length}
       <ul class="ev" aria-label="Next events">
         {#each snap.events as e}<li><span>{e.at}</span> {e.title}</li>{/each}
@@ -104,6 +110,10 @@
   h1 { margin: 2px 0 0; font-size: var(--text-lg); line-height: 1.15; overflow-wrap: anywhere; }
   .sub { margin: 2px 0 0; font-size: var(--text-sm); color: var(--text-2); }
   .sum { margin: var(--space-2) 0 0; font-size: var(--text-xs); font-weight: 650; color: var(--text-2); }
+  .rem { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .rem li { font-size: var(--text-xs); color: var(--text-2); overflow-wrap: anywhere; }
+  .rem .rw { font-weight: 700; color: var(--text); }
+  .rem li.late .rw { color: var(--danger); }
   .list, .ev { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .list li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-2); align-items: center; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); }
   .box { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-strong); background: transparent; color: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; }

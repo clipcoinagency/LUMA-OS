@@ -54,7 +54,8 @@ check(/Tomorrow/.test(await dlg().getByRole('button', { name: 'Open calendar' })
 // day grid + month paging + keyboard
 await dlg().getByRole('button', { name: 'Open calendar' }).click();
 await popOpen().getByRole('button', { name: 'Next month' }).click();
-const next = new Date(); next.setMonth(next.getMonth() + 1, 15);
+// the grid opens on the month of the chosen date (tomorrow can already be next month on the last day of a month)
+const next = new Date(tomorrow.getFullYear(), tomorrow.getMonth() + 1, 15);
 await popOpen().locator(`[data-day="${key(next)}"]`).click();
 check((await dlg().getByLabel('Due date').inputValue()) === key(next), 'Paging to next month and tapping a day selects it', await dlg().getByLabel('Due date').inputValue());
 // typing still works through the native input
@@ -81,11 +82,11 @@ await hour.focus();
 await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');   // 3 → 5
 const minute = popOpen().getByRole('spinbutton', { name: 'Minute' });
 await minute.focus();
-await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');   // 00 → 10
-check((await dlg().getByLabel('Time (optional)').inputValue()) === '17:10', 'The hour and minute wheels move with the arrow keys', await dlg().getByLabel('Time (optional)').inputValue());
+await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');   // 00 → 02 (every minute is available now, so each step is one minute)
+check((await dlg().getByLabel('Time (optional)').inputValue()) === '17:02', 'The hour and minute wheels move with the arrow keys', await dlg().getByLabel('Time (optional)').inputValue());
 await popOpen().getByRole('spinbutton', { name: 'AM or PM' }).focus();
 await page.keyboard.press('ArrowUp');
-check((await dlg().getByLabel('Time (optional)').inputValue()) === '05:10', 'The AM/PM wheel flips the period', await dlg().getByLabel('Time (optional)').inputValue());
+check((await dlg().getByLabel('Time (optional)').inputValue()) === '05:02', 'The AM/PM wheel flips the period', await dlg().getByLabel('Time (optional)').inputValue());
 await popOpen().getByRole('button', { name: 'Done' }).click();
 await dlg().getByLabel('Time (optional)').fill('18:45');
 check(/6:45\s?pm/i.test(await dlg().getByRole('button', { name: 'Open time picker' }).innerText()), 'Typing a time into the underlying input updates the field');

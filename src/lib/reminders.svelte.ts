@@ -9,7 +9,7 @@ import { playChime } from './sound';
 import type { Task } from './db/schema';
 import { requestNotifyPermission, showNotification } from './notify';
 import { idFor } from './domain/notifyPlan';
-import { nativeSchedules, taskNotificationsOn } from './notifications.svelte';
+import { enableDefaultNotifications, nativeSchedules, taskNotificationsOn } from './notifications.svelte';
 
 export const dueReminders = $state<Task[]>([]);
 const queuedIds = new Set<string>();
@@ -59,5 +59,5 @@ export function initReminders() {
 /** Requests OS notification permission — call only from a deliberate user action (e.g. turning the
  *  reminder toggle on), never automatically, per browser policy and good practice alike. */
 export function requestNotificationPermission() {
-  void requestNotifyPermission();
+  void requestNotifyPermission().then((p) => { if (p === 'granted') void enableDefaultNotifications(); });
 }

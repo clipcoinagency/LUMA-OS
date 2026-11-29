@@ -7,6 +7,7 @@
   import { Settings2 } from '@lucide/svelte';
   import CommandCenter from './CommandCenter.svelte';
   import NowCard from './NowCard.svelte';
+  import RemindersStrip from './RemindersStrip.svelte';
   import ActivityFeed from './ActivityFeed.svelte';
   import { ChevronDown } from '@lucide/svelte';
   import CustomizeHome from './CustomizeHome.svelte';
@@ -78,6 +79,7 @@
 <div class="dash {ws.dashboardLayout}" bind:clientWidth={width}>
   <CommandCenter />
   <NowCard />
+  <RemindersStrip />
   <QuickCapture /><GettingStarted />
   <PulseRow />
   <RitualsRow /><DayTimeline />

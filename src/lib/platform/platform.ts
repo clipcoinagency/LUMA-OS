@@ -14,6 +14,9 @@ export interface NativeNotifications {
   replaceAll(items: NativeNote[]): Promise<void>;
   showNow(item: NativeNote): Promise<void>;
   onTap(cb: (route: string) => void): void;
+  /** Android 12+: may this app ring at the exact minute? 'prompt' = the person has to allow "Alarms & reminders". */
+  exactAlarm?(): Promise<'granted' | 'denied' | 'prompt' | 'unsupported'>;
+  openExactAlarmSettings?(): Promise<void>;
 }
 interface NativeBridge {
   saveTextFile(name: string, text: string): Promise<SaveResult>;

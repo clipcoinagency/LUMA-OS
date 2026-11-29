@@ -42,7 +42,7 @@ try {
   check(await poll(async () => { const s = await meta('widgetSnapshot'); return !!s && s.counts?.open === 3; }, 25000), 'The app publishes today’s summary for widgets (3 to do)', JSON.stringify(await meta('widgetSnapshot')).slice(0, 200));
   const snap = await meta('widgetSnapshot');
   check(snap?.v === 1 && Array.isArray(snap?.tasks) && snap.tasks[0]?.title === 'Write report', 'The summary lists the high-priority task first', JSON.stringify(snap?.tasks));
-  check(JSON.stringify(snap).length < 4000, 'The summary is small (no copy of the user’s data)', String(JSON.stringify(snap).length));
+  check(JSON.stringify(snap).length < 8000, 'The summary is small (no copy of the user’s data)', String(JSON.stringify(snap).length));
 
   // ---------------------------------------------------------------- the Today window
   await page.goto(`${base}#/widget`);

@@ -40,5 +40,10 @@ final class WidgetStore {
         if (today.length > 0) mgr.updateAppWidget(today, TodayWidgetProvider.build(ctx));
         int[] quick = mgr.getAppWidgetIds(new ComponentName(ctx, QuickAddWidgetProvider.class));
         if (quick.length > 0) mgr.updateAppWidget(quick, QuickAddWidgetProvider.build(ctx));
+        ListWidgetProvider[] lists = { new RemindersWidgetProvider(), new HabitsWidgetProvider(), new AgendaWidgetProvider(), new MoneyWidgetProvider() };
+        for (ListWidgetProvider p : lists) {
+            int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, p.getClass()));
+            if (ids.length > 0) mgr.updateAppWidget(ids, p.build(ctx));
+        }
     }
 }

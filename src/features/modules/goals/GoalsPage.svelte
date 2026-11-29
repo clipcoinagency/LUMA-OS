@@ -167,10 +167,10 @@
   .tabs { max-width: 460px; margin-bottom: var(--space-5); }
   .card { background: var(--surface); border: var(--card-border); border-radius: var(--radius-lg); }
   .goals { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
-  .goal { background: var(--surface); border: var(--card-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: var(--space-4); display: grid; gap: var(--space-3); }
+  .goal { min-width: 0; background: var(--surface); border: var(--card-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: var(--space-4); display: grid; gap: var(--space-3); }
   .top { display: flex; gap: var(--space-3); align-items: flex-start; }
   .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
-  .title { text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: var(--text); font-weight: 700; font-size: var(--text-md); }
+  .title { overflow-wrap: anywhere; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: var(--text); font-weight: 700; font-size: var(--text-md); }
   .title:hover { color: var(--accent-ink); }
   .desc { color: var(--text-2); font-size: var(--text-sm); }
   .ms { list-style: none; margin: 0; padding: 0; display: grid; }

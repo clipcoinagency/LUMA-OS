@@ -32,11 +32,11 @@
     <h3><MonitorSmartphone size={16} aria-hidden="true" /> On your home screen or desktop</h3>
     <p class="meta">Widgets show your next task and task names right on the screen, so anyone looking at it can read them. They are built on this device and never sent anywhere.</p>
     {#if android}
-      <p class="meta"><strong>Android:</strong> touch and hold an empty spot on your home screen → <em>Widgets</em> → <em>Life OS</em>. Choose <em>Today</em> to see your next task and list, or <em>Quick add</em> for a one-tap button. They update whenever you use Life OS.</p>
+      <p class="meta"><strong>Android:</strong> touch and hold an empty spot on your home screen → <em>Widgets</em> → <em>Life OS</em>. There are six: <em>Today</em> (next task and list), <em>Reminders</em>, <em>Habits</em>, <em>Agenda</em>, <em>Money</em> (safe to spend and bills due) and <em>Quick add</em> (one-tap add and Focus). They update whenever you use Life OS.</p>
     {:else if ios}
       <p class="meta"><strong>iPhone and iPad:</strong> Apple doesn't allow web apps to make home-screen widgets. Share → <em>Add to Home Screen</em> gives you the app icon; the Android app has real widgets.</p>
     {:else}
-      <p class="meta"><strong>Windows 11:</strong> install Life OS from the browser ({pwa.installed ? 'it is installed here' : 'Install in the address bar or menu'}), then open the Widgets board (Win + W) → <em>+</em> → <em>Life OS — Today</em>. Windows decides when it refreshes, and it shows what Life OS last saved.</p>
+      <p class="meta"><strong>Windows 11:</strong> install Life OS from the browser ({pwa.installed ? 'it is installed here' : 'Install in the address bar or menu'}), then open the Widgets board (Win + W) → <em>+</em> → <em>Life OS — Today</em> or <em>Life OS — Reminders</em>. Windows decides when it refreshes, and it shows what Life OS last saved.</p>
       <p class="meta"><strong>Other computers and Android browsers:</strong> they don't offer widgets to web apps. Use the Today window above, or install the Android app for real home-screen widgets.</p>
     {/if}
   </section>

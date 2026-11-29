@@ -6,7 +6,7 @@ import { Layers, HeartPulse, Orbit, LineChart as ChartLine, RefreshCcw } from '.
 import { MODULES } from './modules';
 import type { ModuleId, Workspace } from './db/schema';
 import type { Route } from './router.svelte';
-import { MoonStar, Award } from '@lucide/svelte';
+import { MoonStar, Award, BellRing } from '@lucide/svelte';
 
 export type GroupId = 'plan' | 'life' | 'reflect';
 
@@ -41,6 +41,8 @@ const GROUP_META: Record<GroupId, { label: string; icon: Component }> = {
 
 const moduleItem = (m: ModuleId): NavItem => ({ id: m, label: MODULES[m].name, icon: MODULES[m].icon, color: MODULES[m].color, route: { name: 'module', module: m }, module: m });
 
+// a core page, not a module: always there (it works on its own and feeds notifications and widgets)
+const REMINDERS: NavItem = { id: 'reminders', label: 'Reminders', icon: BellRing, color: 'var(--mod-reset)', route: { name: 'reminders' } };
 const INSIGHTS: NavItem = { id: 'insights', label: 'Insights', icon: ChartLine, color: 'var(--mod-insights)', route: { name: 'insights' } };
 const RESET: NavItem = { id: 'reset', label: 'Weekly Reset', icon: RefreshCcw, color: 'var(--mod-reset)', route: { name: 'reset' } };
 // new looks only (Paper, Night Ink, Nebula)
@@ -53,6 +55,7 @@ export function navGroups(ws: Pick<Workspace, 'enabledModules' | 'moduleOrder'>,
   const ordered = [...ws.moduleOrder.filter((m) => ws.enabledModules.includes(m)), ...ws.enabledModules.filter((m) => !ws.moduleOrder.includes(m))];
   return (['plan', 'life', 'reflect'] as GroupId[]).map((g) => {
     const items = ordered.filter((m) => GROUP_OF[m] === g).map(moduleItem);
+    if (g === 'plan') { const at = items.findIndex((x) => x.module === 'tasks'); items.splice(at < 0 ? 0 : at + 1, 0, REMINDERS); }
     if (g === 'reflect') items.push(INSIGHTS, RESET);
     if (g === 'reflect' && extras) items.push(CLOSE, SEALS);
     return { id: g, label: GROUP_META[g].label, icon: GROUP_META[g].icon, items };
@@ -69,6 +72,7 @@ export function tocNumbers(groups: NavGroup[]): Record<string, { no: string; gro
 
 export function groupOfRoute(r: Route): GroupId | 'home' | 'settings' | 'dev' {
   if (r.name === 'module') return GROUP_OF[r.module];
+  if (r.name === 'reminders') return 'plan';
   if (r.name === 'insights' || r.name === 'reset' || r.name === 'close' || r.name === 'seals') return 'reflect';
   if (r.name === 'dashboard') return 'home';
   return r.name === 'settings' ? 'settings' : 'dev';

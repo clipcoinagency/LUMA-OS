@@ -12,6 +12,8 @@ import { registerPeriodic } from './pwa.svelte';
 import type { NotifyPrefs } from './db/schema';
 import { buildHeadline, loadHomeSnapshot, timeLabel } from './domain/home';
 import { listTasks } from './domain/tasks';
+import { listReminders, ringAt } from './domain/reminders';
+import { addDays } from './util/dates';
 import { loadDebtViews } from './domain/debts';
 import { loadBillViews } from './domain/bills';
 import { formatMoney } from './util/money';
@@ -20,35 +22,51 @@ import { inResetSeason } from './domain/review';
 import { DEFAULT_NOTIFY, idFor, keyOf, planNotifications, type PlanInput, type Planned } from './domain/notifyPlan';
 import { notifyChannel, notifyPermission, scheduleNative, showNotification, wireNativeTaps } from './notify';
 import { toast } from './ui/toast.svelte';
+import { playChime } from './sound';
 import { detectPlatform } from './platform/platform';
 
 const LOOKBACK_MS = 15 * 60_000;     // a background tab may be throttled; still ring if we're a little late
-const NATIVE_DAYS = 7;
-const NATIVE_MAX = 60;
+const NATIVE_DAYS = 14;       // two weeks ahead, so the "before the day ends" nudges keep coming if you stay away
+const NATIVE_MAX = 150;
+
+/** The first time the device says yes to notifications, switch the useful ones on (reminders, the morning briefing, the
+ *  before-midnight check-in …). Never touches a choice the person already made in Settings. */
+export async function enableDefaultNotifications(): Promise<void> {
+  if (app.settings?.notify) return;
+  await app.updateSettings({ notify: { ...DEFAULT_NOTIFY, enabled: true } });
+  replanSoon(300);
+}
 
 export function notifyPrefs(): NotifyPrefs { return { ...DEFAULT_NOTIFY, ...(app.settings?.notify ?? {}) }; }
 /** Task reminders were system notifications before this page existed — keep that for anyone who
  *  never opened it; once they have, their switch decides. */
 export function taskNotificationsOn(): boolean { const n = app.settings?.notify; return n ? n.enabled && n.tasks : true; }
 export function focusNotificationsOn(): boolean { const n = app.settings?.notify; return n ? n.enabled && n.focus : true; }
-/** Android app with reminders set up: task and focus alerts are already on Android's own schedule. */
-export function nativeSchedules(): boolean { return detectPlatform() === 'capacitor' && !!app.settings?.notify?.enabled; }
+// Android: set when the OS has said yes to notifications (updated each time the plan is handed over). Task, reminder and
+// focus alerts are on Android's own schedule from then on — no switch in Settings is needed first.
+let nativeGranted = false;
+/** Android app with notifications allowed: alerts are already on Android's own schedule. */
+export function nativeSchedules(): boolean { return detectPlatform() === 'capacitor' && nativeGranted; }
 
 async function gather(fromMs: number, toMs: number): Promise<PlanInput | null> {
   const st = app.settings, ws = app.workspace;
   if (!st || !ws) return null;
   const now = new Date();
-  const [snap, tasks, active, debts, bills] = await Promise.all([
+  const [snap, tasks, active, debts, bills, reminders] = await Promise.all([
     loadHomeSnapshot({ enabled: ws.enabledModules, name: st.displayName, currency: st.currency, weekStartsOn: st.weekStartsOn, focusTargetMin: st.focusTargetMin }),
     listTasks(),
     loadActive(),
     ws.enabledModules.includes('finance') ? loadDebtViews(keyOf(now)) : Promise.resolve([]),
     ws.enabledModules.includes('finance') ? loadBillViews(keyOf(now)) : Promise.resolve([]),
+    listReminders(),
   ]);
+  const todayKey = keyOf(now), tomorrowKey = addDays(todayKey, 1);
+  const planned = (day: string) => tasks.filter((t) => t.dueDate === day).length + snap.events.filter((e) => e.date === day).length;
   const nowMs = now.getTime();
   return {
     now, fromMs, toMs, prefs: notifyPrefs(), tasksOn: taskNotificationsOn(), weekStartsOn: st.weekStartsOn, name: st.displayName,
-    tasks, events: snap.events,
+    tasks, events: snap.events, reminders,
+    planning: { todayTotal: planned(todayKey), tomorrowTotal: planned(tomorrowKey), overdueReminders: reminders.filter((r) => !(r.done && r.repeat === 'none') && ringAt(r) < nowMs).length },
     habitsActive: snap.habits.length > 0,
     habitsOpenToday: snap.habits.filter((h) => h.dueToday && !h.doneToday).map((h) => h.name),
     headlineToday: buildHeadline(snap),
@@ -78,12 +96,14 @@ function markFired(key: string) {
 
 async function ring(n: Planned) {
   markFired(n.key);
+  if (n.key.startsWith('rem|')) playChime();
   if (!document.hidden) { toast(`${n.title} — ${n.body}`, { ms: 8000 }); return; }
   await showNotification({ key: n.key, title: n.title, body: n.body, route: n.route }, idFor(n.key));
 }
 
 async function tick() {
-  if (!notifyPrefs().enabled || (await notifyChannel()) === 'native') return;
+  // (stand-alone reminders ring here even when the master switch is off — the planner only returns those and the user's own switches)
+  if ((await notifyChannel()) === 'native') return;
   const now = Date.now();
   const input = await gather(now - LOOKBACK_MS, now + 1);
   if (!input) return;
@@ -105,8 +125,7 @@ export function replanSoon(ms = 1500) {
 export const PLAN_KEY = 'reminderPlan';
 async function persistPlan() {
   try {
-    const n = app.settings?.notify;
-    if (!n || !n.enabled || (await notifyChannel()) === 'native' || (await notifyPermission()) !== 'granted') { await put('meta', { key: PLAN_KEY, value: { v: 1, at: Date.now(), items: [] } }); return; }
+    if ((await notifyChannel()) === 'native' || (await notifyPermission()) !== 'granted') { await put('meta', { key: PLAN_KEY, value: { v: 1, at: Date.now(), items: [] } }); return; }
     const now = Date.now();
     const input = await gather(now - 60_000, now + 3 * 86_400_000);
     if (!input) return;
@@ -118,13 +137,12 @@ async function persistPlan() {
 
 async function replanNative() {
   void persistPlan();
-  // Only once the user has set reminders up (Settings → Reminders & notifications, in the new looks):
-  // until then the Android bridge stays unloaded, exactly as before (it loads on the first backup save).
-  const n = app.settings?.notify;
-  if (!n) return;
+  // No Settings switch is needed first: once Android allows notifications, task and reminder alerts are scheduled
+  // (the planner adds the rest only when the master switch is on).
   if ((await notifyChannel()) !== 'native') return;
   void wireNativeTaps();
-  if (!n.enabled || (await notifyPermission()) !== 'granted') { await scheduleNative([]); return; }
+  nativeGranted = (await notifyPermission()) === 'granted';
+  if (!nativeGranted) { await scheduleNative([]); return; }
   const now = Date.now();
   const input = await gather(now + 5_000, now + NATIVE_DAYS * 86_400_000);
   if (!input) return;

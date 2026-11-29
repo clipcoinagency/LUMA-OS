@@ -7,6 +7,8 @@ import type { HomeSnapshot } from './home';
 import { buildNowCard, pickTask, toMin, untilLabel, type NowInput, type NowKind } from './nowcard';
 
 export interface WidgetTask { title: string; when?: string; late?: boolean; priority: 'high' | 'medium' | 'low' | 'none' }
+export interface WidgetReminder { title: string; when: string; late?: boolean }
+export interface WidgetMoney { safe: string | null; bills: { name: string; due: string; amount: string }[] }
 export interface WidgetSnapshot {
   v: 1;
   updatedAt: string;
@@ -18,11 +20,27 @@ export interface WidgetSnapshot {
   habits: { done: number; total: number } | null;
   focus: { minutes: number; target: number };
   safe: string | null;
+  /** next reminders (soonest first) and how many are open */
+  reminders: WidgetReminder[];
+  remindersOpen: number;
+  /** today's habits, for the Habits widget */
+  habitList: { name: string; done: boolean }[];
+  /** the next few events across the coming days, for the Agenda widget */
+  agenda: { day: string; at: string; title: string }[];
+  /** money, for the Money widget (null when Finance is off) */
+  money: WidgetMoney | null;
 }
 
 const RANK: Record<Task['priority'], number> = { high: 0, medium: 1, low: 2, none: 3 };
 export const MAX_TASKS = 5;
 export const MAX_EVENTS = 3;
+export const MAX_LIST = 6;          // lines on the Reminders / Habits / Agenda widgets
+const dayWord = (day: DateKey, ref: DateKey): string => {
+  if (day === ref) return 'Today';
+  const d = new Date(`${day}T12:00:00`), r = new Date(`${ref}T12:00:00`);
+  const diff = Math.round((d.getTime() - r.getTime()) / 86_400_000);
+  return diff === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+};
 
 function clock(hm: string): string {
   const [h = 0, m = 0] = hm.split(':').map(Number);
@@ -41,7 +59,7 @@ export function orderTasks(i: NowInput): Task[] {
   return first ? [first, ...rest] : rest;
 }
 
-export interface WidgetExtras { safeDaily: string | null; now?: Date }
+export interface WidgetExtras { safeDaily: string | null; now?: Date; reminders?: WidgetReminder[]; remindersOpen?: number; money?: WidgetMoney | null }
 
 /** What the "right now" card works from, taken from the Home snapshot. */
 export function nowInputOf(s: HomeSnapshot): NowInput {
@@ -70,6 +88,15 @@ export function buildWidgetSnapshot(s: HomeSnapshot, x: WidgetExtras): WidgetSna
     habits: due.total > 0 ? due : null,
     focus: { minutes: Math.round(s.focus.minutes), target: s.focus.target },
     safe: x.safeDaily,
+    reminders: (x.reminders ?? []).slice(0, MAX_LIST),
+    remindersOpen: x.remindersOpen ?? (x.reminders ?? []).length,
+    habitList: s.habits.filter((h) => h.dueToday).slice(0, MAX_LIST).map((h) => ({ name: h.name, done: h.doneToday })),
+    agenda: s.events
+      .filter((e) => e.date > s.day || (e.date === s.day && (e.allDay || !e.startTime || toMin(e.startTime) >= s.minutes)))
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '00:00').localeCompare(b.startTime ?? '00:00'))
+      .slice(0, MAX_LIST)
+      .map((e) => ({ day: dayWord(e.date, s.day), at: e.allDay || !e.startTime ? 'All day' : clock(e.startTime), title: e.title })),
+    money: x.money ?? null,
   };
 }
 

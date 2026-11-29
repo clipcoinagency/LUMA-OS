@@ -22,6 +22,7 @@
   import ResetFlow from './features/reset/ResetFlow.svelte';
   import { focus } from './lib/focus.svelte';
   import WidgetView from './features/widget/WidgetView.svelte';
+  import RemindersPage from './features/reminders/RemindersPage.svelte';
   import { parseAction, parseShare, withoutShare } from './lib/domain/deeplink';
   import { openQuick } from './features/quick/quick.svelte';
   import { openPlanDay } from './features/dashboard/plan.svelte';
@@ -60,6 +61,7 @@
       if (act === 'focus') focus.openFor();
       else if (act === 'plan' && tasksOn) openPlanDay();
       else if (act === 'add-task' && tasksOn) openQuick('task');
+      else if (act === 'add-reminder') openQuick('reminder');
     }
     const shared = tasksOn ? parseShare(location.search) : null;
     if (shared) {
@@ -126,6 +128,7 @@
         <div class="page" in:fly={{ y: 10, duration: dur(260), delay: dur(40) }}>
           {#if route.name === 'dashboard'}<Dashboard />
           {:else if route.name === 'module'}<ModulePage module={route.module} />
+          {:else if route.name === 'reminders'}<RemindersPage />
           {:else if route.name === 'insights'}<InsightsPage />
           {:else if route.name === 'reset'}<ResetPage />
           {:else if route.name === 'close'}<ClosePage />

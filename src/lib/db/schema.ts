@@ -12,7 +12,7 @@
 import type { DateKey } from '../util/dates';
 
 export const DB_NAME = 'lifeos';
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const MODULE_IDS = ['tasks', 'goals', 'habits', 'calendar', 'notes', 'wellness', 'finance', 'work', 'study'] as const;
 /** The areas switched on for a brand-new workspace (Work and Study are opt-in). */
@@ -64,6 +64,9 @@ export interface NotifyPrefs {
   reset: boolean;                 // the Weekly Reset, the evening before the week starts
   debts?: boolean;               // a debt's due date, at the morning-briefing time (default on)
   focus: boolean;                 // when a focus session reaches its time
+  reminders?: boolean;            // stand-alone reminders (the Reminders tab), at their time (default on)
+  evening?: boolean;              // a check-in before midnight: nothing planned, habits open, reminders waiting (default on)
+  eveningTime?: string;           // "HH:MM", default 21:30
 }
 
 export type WidgetId =
@@ -262,6 +265,23 @@ export interface Bill extends Stamped {
   paused: boolean;                // cancelled / on hold: kept for history, not counted or reminded
 }
 
+// ---------------------------------------------------------------- v5 records
+
+export type ReminderRepeat = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+
+/** A stand-alone reminder: its date and time are its next ring. Repeating ones move forward when completed; one-off ones are marked done. */
+export interface Reminder extends Stamped {
+  title: string;
+  notes: string;
+  date: DateKey;                  // when it next rings (local date)…
+  time: string;                   // …at this time, 'HH:MM' 24h
+  repeat: ReminderRepeat;
+  anchor: DateKey;                // the first date: keeps "every month on the 31st" from drifting after a short month
+  done: boolean;                  // one-off reminders only; a repeating one never finishes
+  doneOn: DateKey | null;         // the day it was last completed
+  snoozedUntil: string | null;    // ISO instant: rings again then instead of at date/time
+}
+
 // ---------------------------------------------------------------- v2 records
 
 /** A work project or a study subject — the container between a Goal and its Tasks. */
@@ -398,6 +418,7 @@ export interface StoreRecordMap {
   debts: Debt;
   debt_payments: DebtPayment;
   bills: Bill;
+  reminders: Reminder;
   safety: SafetySnapshot;
 }
 export type StoreName = keyof StoreRecordMap;
@@ -439,6 +460,7 @@ export const STORES: Record<StoreName, StoreDef> = {
   debts: { keyPath: 'id', indexes: { by_date: 'date', by_due: 'dueDate' }, dateField: 'date', module: 'finance' },
   debt_payments: { keyPath: 'id', indexes: { by_debt: 'debtId', by_date: 'date' }, dateField: 'date', module: 'finance' },
   bills: { keyPath: 'id', indexes: { by_next: 'nextDue' }, dateField: 'nextDue', module: 'finance' },
+  reminders: { keyPath: 'id', indexes: { by_date: 'date' }, dateField: 'date' },
   safety: { keyPath: 'id', indexes: { by_created: 'createdAt' }, local: true },
 };
 
@@ -449,6 +471,9 @@ export const V3_STORES: StoreName[] = ['books', 'reading_logs', 'decks', 'cards'
 
 /** Stores that exist since schema v4 (Debts, Bills & subscriptions). */
 export const V4_STORES: StoreName[] = ['debts', 'debt_payments', 'bills'];
+
+/** Stores that exist since schema v5 (the Reminders tab). */
+export const V5_STORES: StoreName[] = ['reminders'];
 
 export const STORE_NAMES = Object.keys(STORES) as StoreName[];
 export const BACKUP_STORES = STORE_NAMES.filter((s) => !STORES[s].local);

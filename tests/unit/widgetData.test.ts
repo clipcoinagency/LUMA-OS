@@ -47,6 +47,32 @@ describe('widget snapshot', () => {
   });
 });
 
+describe('lists for the Reminders, Habits, Agenda and Money widgets', () => {
+  it('carries the reminders it is given (capped) and how many are open', () => {
+    const rs = Array.from({ length: 9 }, (_, i) => ({ title: 'R' + i, when: 'Today, 3:00 PM' }));
+    const s = buildWidgetSnapshot(home(), { safeDaily: null, reminders: rs, remindersOpen: 9 });
+    expect(s.reminders).toHaveLength(6); expect(s.remindersOpen).toBe(9);
+    expect(buildWidgetSnapshot(home(), { safeDaily: null }).reminders).toEqual([]);
+  });
+  it('lists today’s habits with what is done', () => {
+    const h = (name: string, dueToday: boolean, doneToday: boolean) => ({ id: name, name, color: '#000', current: 0, unit: 'day' as const, dueToday, doneToday, weekCount: 0 });
+    const s = buildWidgetSnapshot(home({ habits: [h('Read', true, true), h('Water', true, false), h('Gym', false, false)] }), { safeDaily: null });
+    expect(s.habitList).toEqual([{ name: 'Read', done: true }, { name: 'Water', done: false }]);
+  });
+  it('builds an agenda of the next events across days, without the ones already over', () => {
+    const e = (id: string, date: string, startTime: string | null, allDay = false) => ({ id, title: id, date: date as DateKey, startTime, allDay });
+    const s = buildWidgetSnapshot(home({ minutes: 14 * 60, events: [e('past', '2026-11-28', '09:00'), e('soon', '2026-11-28', '15:30'), e('holiday', '2026-11-28', null, true), e('tomorrow', '2026-11-29', '08:00')] }), { safeDaily: null });
+    expect(s.agenda.map((a) => a.title)).toEqual(['holiday', 'soon', 'tomorrow']);
+    expect(s.agenda[0]).toMatchObject({ day: 'Today', at: 'All day' });
+    expect(s.agenda[2]!.day).toBe('Tomorrow');
+  });
+  it('passes the money summary through, or null when Finance is off', () => {
+    const money = { safe: '$20 safe to spend a day', bills: [{ name: 'Rent', due: 'due in 3 days', amount: '$900' }] };
+    expect(buildWidgetSnapshot(home(), { safeDaily: null, money }).money).toEqual(money);
+    expect(buildWidgetSnapshot(home(), { safeDaily: null }).money).toBeNull();
+  });
+});
+
 describe('widget helpers', () => {
   it('orders tasks like the right-now card picks them', () => {
     const i: NowInput = { day: DAY, minutes: 600, tasksOn: true, overdue: [], today: [task('a', { priority: 'low' }), task('b', { priority: 'high' })], doneToday: 0, events: [] };

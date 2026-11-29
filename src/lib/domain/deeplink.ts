@@ -2,8 +2,8 @@
 // another app. Pure parsing only — the app decides what to open. Nothing here is trusted: every value is
 // trimmed and capped before it can reach a form.
 
-export type DoAction = 'add-task' | 'plan' | 'focus';
-const ACTIONS: readonly DoAction[] = ['add-task', 'plan', 'focus'];
+export type DoAction = 'add-task' | 'add-reminder' | 'plan' | 'focus';
+const ACTIONS: readonly DoAction[] = ['add-task', 'add-reminder', 'plan', 'focus'];
 
 /** `#/do/add-task` → 'add-task'. Anything else (or an unknown action) → null. */
 export function parseAction(hash: string): DoAction | null {

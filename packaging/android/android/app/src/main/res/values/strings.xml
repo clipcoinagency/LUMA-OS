@@ -6,4 +6,8 @@
     <string name="custom_url_scheme">com.lifeos.app</string>
     <string name="widget_today_desc">What is next, your first tasks and a button to add one.</string>
     <string name="widget_quick_desc">Add a task or start a focus session in one tap.</string>
+    <string name="widget_reminders_desc">Your next reminders, with a button to add one.</string>
+    <string name="widget_habits_desc">The habits due today and which are done.</string>
+    <string name="widget_agenda_desc">Your next events from the calendar.</string>
+    <string name="widget_money_desc">What is safe to spend today and the next bills due.</string>
 </resources>

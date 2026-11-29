@@ -87,7 +87,7 @@
 <style>
   .tprog { margin: calc(var(--space-1) * -1) 0 var(--space-3); }
   .count { font-size: var(--text-sm); font-weight: 700; color: var(--text-2); background: var(--surface-2); padding: 2px 8px; border-radius: 999px; }
-  .list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
   li { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; border-bottom: 1px solid var(--border); }
   li:last-child { border-bottom: 0; }
   li :global(.cb) { min-width: 36px; }

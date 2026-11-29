@@ -3,8 +3,8 @@
 // (stale-while-revalidate: you get the cached copy now, and a fresh copy is fetched in the background
 // for next launch). Nothing the user types ever touches the network: their data lives in IndexedDB.
 importScripts('widgets-sw.js');   // Windows widgets board + closed-app reminders (see that file)
-const CACHE = 'lifeos-shell-v4';
-const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './widgets/today.template.json'];
+const CACHE = 'lifeos-shell-v5';
+const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './widgets/today.template.json', './widgets/reminders.template.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

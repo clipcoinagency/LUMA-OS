@@ -46,6 +46,8 @@ window.LifeOSNative = {
       if (items.length) await LocalNotifications.schedule({ notifications: items.map(toNative) });
     },
     async showNow(item) { await LocalNotifications.schedule({ notifications: [toNative({ ...item, at: null })] }); },
+    async exactAlarm() { try { const r = await LocalNotifications.checkExactNotificationSetting(); return r.exact_alarm || 'unsupported'; } catch (e) { return 'unsupported'; } },
+    async openExactAlarmSettings() { try { await LocalNotifications.changeExactNotificationSetting(); } catch (e) { /* older Android: nothing to open */ } },
     onTap(cb) { void LocalNotifications.addListener('localNotificationActionPerformed', (a) => cb((a.notification && a.notification.extra && a.notification.extra.route) || '')); },
   },
 };

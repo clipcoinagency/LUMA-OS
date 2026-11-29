@@ -57,6 +57,28 @@
     if (c.overdue) parts.push(c.overdue + ' overdue');
     return parts.join(' · ');
   }
+  /** The Reminders widget: the same card, filled from the reminder list. */
+  function remindersData(snap, now) {
+    if (!snap) return cardData(null, now);
+    var list = snap.reminders || [], open = snap.remindersOpen || list.length;
+    var stale = isStale(snap, now == null ? Date.now() : now);
+    return {
+      empty: false,
+      eyebrow: 'REMINDERS',
+      headline: list.length ? list[0].title : 'Nothing waiting',
+      sub: list.length ? list[0].when : 'All clear',
+      summary: open ? open + (open === 1 ? ' reminder waiting' : ' reminders waiting') : 'All clear',
+      tasks: list.slice(1).map(function (r) { return { text: (r.late ? '⚠ ' : '• ') + r.when + '  ' + r.title }; }),
+      hasTasks: list.length > 1,
+      events: [], hasEvents: false, extras: '',
+      stale: stale, staleNote: stale ? 'Open Life OS to refresh' : ''
+    };
+  }
+  var KINDS = {
+    'lifeos-today': { template: 'widgets/today.template.json', data: function (s, n) { return cardData(s, n); } },
+    'lifeos-reminders-widget': { template: 'widgets/reminders.template.json', data: function (s, n) { return remindersData(s, n); } }
+  };
+
   /** The data the card template binds to. Plain strings only, so the template needs no logic. */
   function cardData(snap, now) {
     if (!snap) {
@@ -85,26 +107,28 @@
 
   // ---------------------------------------------------------------- widgets board
   function api() { return root.widgets || null; }
-  var templateCache = null;
-  function loadTemplate() {
-    if (templateCache) return Promise.resolve(templateCache);
-    var url = new URL('widgets/today.template.json', root.registration ? root.registration.scope : root.location.href).href;
-    return caches.match(url).then(function (hit) { return hit || fetch(url); }).then(function (r) { return r.text(); }).then(function (t) { templateCache = t; return t; });
+  var templateCache = {};
+  function loadTemplate(file) {
+    if (templateCache[file]) return Promise.resolve(templateCache[file]);
+    var url = new URL(file, root.registration ? root.registration.scope : root.location.href).href;
+    return caches.match(url).then(function (hit) { return hit || fetch(url); }).then(function (r) { return r.text(); }).then(function (t) { templateCache[file] = t; return t; });
   }
   function pushTo(widget, snap) {
     var w = api();
     if (!w || !widget) return Promise.resolve(false);
-    return loadTemplate().then(function (template) {
-      var payload = { template: template, data: JSON.stringify(cardData(snap, Date.now())) };
+    var kind = KINDS[widget.definition && widget.definition.tag] || KINDS['lifeos-today'];
+    return loadTemplate(kind.template).then(function (template) {
+      var payload = { template: template, data: JSON.stringify(kind.data(snap, Date.now())) };
       return widget.instanceId && w.updateByInstanceId ? w.updateByInstanceId(widget.instanceId, payload) : w.updateByTag(widget.definition.tag, payload);
     }).then(function () { return true; }).catch(function () { return false; });
   }
   function refreshAll() {
     var w = api();
     if (!w || !w.getByTag) return Promise.resolve(0);
-    return Promise.all([getMeta(SNAP_KEY), w.getByTag('lifeos-today').catch(function () { return null; })]).then(function (r) {
-      var snap = r[0], found = r[1];
-      var list = !found ? [] : (Array.isArray(found) ? found : [found]);
+    var tags = Object.keys(KINDS);
+    return Promise.all([getMeta(SNAP_KEY)].concat(tags.map(function (t) { return w.getByTag(t).catch(function () { return null; }); }))).then(function (r) {
+      var snap = r[0], list = [];
+      for (var i = 1; i < r.length; i++) { var f = r[i]; if (f) list = list.concat(Array.isArray(f) ? f : [f]); }
       return Promise.all(list.map(function (x) { return pushTo(x, snap); })).then(function () { return list.length; });
     });
   }
@@ -139,10 +163,10 @@
       return root.clients.openWindow ? root.clients.openWindow(base + route) : null;
     });
   }
-  var ACTIONS = { open: '#/dashboard', add: '#/do/add-task', plan: '#/do/plan', focus: '#/do/focus' };
+  var ACTIONS = { open: '#/dashboard', add: '#/do/add-task', 'add-reminder': '#/do/add-reminder', reminders: '#/reminders', plan: '#/do/plan', focus: '#/do/focus' };
   function routeFor(verb) { return Object.prototype.hasOwnProperty.call(ACTIONS, verb) ? ACTIONS[verb] : ACTIONS.open; }
 
-  root.LifeOSWidgets = { cardData: cardData, isStale: isStale, summary: summary, dueReminders: dueReminders, routeFor: routeFor, ringDue: ringDue, refreshAll: refreshAll, getMeta: getMeta };
+  root.LifeOSWidgets = { cardData: cardData, remindersData: remindersData, isStale: isStale, summary: summary, dueReminders: dueReminders, routeFor: routeFor, ringDue: ringDue, refreshAll: refreshAll, getMeta: getMeta };
 
   // ---------------------------------------------------------------- events
   if (typeof root.addEventListener === 'function') {

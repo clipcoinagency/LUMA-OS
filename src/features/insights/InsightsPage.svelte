@@ -113,9 +113,9 @@
   .learn h2 { font-size: var(--text-xl); margin-bottom: var(--space-2); }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--space-4); align-items: start; }
-  .card { padding: var(--space-5); border-radius: var(--radius-xl); display: grid; gap: var(--space-3); animation: rise var(--dur-slow) var(--ease-glide) both; animation-delay: calc(var(--n) * 70ms); }
+  .card { min-width: 0; padding: var(--space-5); border-radius: var(--radius-xl); display: grid; gap: var(--space-3); animation: rise var(--dur-slow) var(--ease-glide) both; animation-delay: calc(var(--n) * 70ms); }
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-  .area { display: flex; align-items: center; gap: 8px; font-size: var(--text-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+  .area { min-width: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; font-size: var(--text-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent); }
   .card h2 { font-size: var(--text-xl); line-height: 1.2; }
   .detail { color: var(--text-2); font-size: var(--text-sm); }

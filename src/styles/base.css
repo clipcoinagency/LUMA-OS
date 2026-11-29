@@ -49,6 +49,16 @@ img, svg { display: block; }
    would widen the whole page: park it off-screen instead */
 table.sr-only { left: -10000px; }
 
+/* Long words (a pasted link, a very long task name) must wrap, and text blocks must be allowed to shrink inside grids
+   and flex rows — otherwise one long title widens the whole page on a phone. Low specificity: any component can override. */
+:where(h1, h2, h3, h4, p, li, dt, dd, label, figcaption, td, th) { overflow-wrap: anywhere; }
+:where(article, section, li) { min-width: 0; }
+/* Last line of defence for phones (the Android app's WebView in particular): the page itself never pans sideways.
+   Rows that are meant to scroll sideways (chips, the quick-action strip, the board) are their own scroll containers
+   and keep working. Overflow is still measurable (scrollWidth), so tests keep catching real layout bugs. */
+html, body { overflow-x: clip; }
+html { touch-action: pan-y pinch-zoom; }
+
 .muted { color: var(--text-2); }
 .meta { color: var(--text-3); font-size: var(--text-sm); }
 .num { font-variant-numeric: tabular-nums; }

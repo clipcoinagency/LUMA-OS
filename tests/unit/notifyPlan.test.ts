@@ -70,7 +70,7 @@ describe('notification plan', () => {
   });
 
   it('respects each switch and the window', () => {
-    const off = planNotifications(input({ prefs: { ...DEFAULT_NOTIFY, enabled: true, morning: false, events: false, habits: false, reset: false, focus: false }, habitsActive: true, habitsOpenToday: ['Read'] }));
+    const off = planNotifications(input({ prefs: { ...DEFAULT_NOTIFY, enabled: true, morning: false, events: false, habits: false, reset: false, focus: false, evening: false }, habitsActive: true, habitsOpenToday: ['Read'] }));
     expect(off).toEqual([]);
     const narrow = planNotifications(input({ toMs: NOW.getTime() + 60_000 }));
     expect(narrow).toEqual([]);
@@ -115,5 +115,53 @@ describe('bill reminders', () => {
   it('shares the debts switch, and stays quiet when notifications are off', () => {
     expect(planNotifications(input({ bills, prefs: { ...DEFAULT_NOTIFY, enabled: true, debts: false } })).some((p) => p.key.startsWith('bill|'))).toBe(false);
     expect(planNotifications(input({ bills, prefs: { ...DEFAULT_NOTIFY, enabled: false } })).some((p) => p.key.startsWith('bill|'))).toBe(false);
+  });
+});
+
+describe('stand-alone reminders', () => {
+  const r = (over = {}) => ({ id: 'r1', title: 'Take vitamin', notes: '', date: D('2026-11-25'), time: '09:07', repeat: 'none' as const, anchor: D('2026-11-25'), done: false, doneOn: null, snoozedUntil: null, createdAt: '', updatedAt: '', ...over });
+  it('rings at the exact minute, even with the master switch off', () => {
+    const plan = planNotifications(input({ prefs: { ...DEFAULT_NOTIFY, enabled: false }, reminders: [r()] }));
+    const got = plan.filter((p) => p.key.startsWith('rem|'));
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ at: atLocal(D('2026-11-25'), '09:07'), body: 'Take vitamin', route: '#/reminders' });
+  });
+  it('plans every occurrence of a repeating reminder in the window and skips finished ones', () => {
+    const daily = planNotifications(input({ reminders: [r({ repeat: 'daily' }), r({ id: 'r2', done: true })] })).filter((p) => p.key.startsWith('rem|'));
+    expect(daily).toHaveLength(7);
+    expect(new Set(daily.map((p) => p.key)).size).toBe(7);
+  });
+  it('can be switched off', () => {
+    expect(planNotifications(input({ prefs: { ...DEFAULT_NOTIFY, enabled: true, reminders: false }, reminders: [r()] })).some((p) => p.key.startsWith('rem|'))).toBe(false);
+  });
+});
+
+describe('the evening check-in (before midnight)', () => {
+  const evening = (over: Partial<PlanInput>) => planNotifications(input(over)).filter((p) => p.key.startsWith('evening|'));
+  it('says what is actually missing today', () => {
+    const [today] = evening({ planning: { todayTotal: 0, tomorrowTotal: 0, overdueReminders: 2 } });
+    expect(today!.at).toBe(atLocal(D('2026-11-25'), '21:30'));
+    expect(today!.body).toMatch(/nothing was planned for today/i);
+    expect(today!.body).toMatch(/tomorrow is still empty/i);
+    expect(today!.body).toMatch(/2 reminders are still waiting/i);
+  });
+  it('stays quiet today when everything is in order', () => {
+    const plan = evening({ planning: { todayTotal: 3, tomorrowTotal: 2, overdueReminders: 0 } });
+    expect(plan.some((p) => p.key === 'evening|2026-11-25')).toBe(false);
+  });
+  it('sends a gentle generic one for the days ahead (the app may not be opened on them)', () => {
+    const plan = evening({ planning: { todayTotal: 3, tomorrowTotal: 2, overdueReminders: 0 } });
+    expect(plan.map((p) => p.key)).toEqual(['evening|2026-11-26', 'evening|2026-11-27', 'evening|2026-11-28', 'evening|2026-11-29', 'evening|2026-11-30', 'evening|2026-12-01']);
+    expect(plan[0]!.body).toMatch(/plan tomorrow/i);
+  });
+  it('mentions open habits only when the separate habit nudge is off', () => {
+    const base = { habitsActive: true, habitsOpenToday: ['Read', 'Water'], planning: { todayTotal: 1, tomorrowTotal: 1, overdueReminders: 0 } };
+    expect(evening({ ...base }).some((p) => p.key === 'evening|2026-11-25')).toBe(false);
+    const b = evening({ ...base, prefs: { ...DEFAULT_NOTIFY, enabled: true, habits: false } }).find((p) => p.key === 'evening|2026-11-25');
+    expect(b!.body).toMatch(/2 habits still open/);
+  });
+  it('can be switched off or moved', () => {
+    expect(evening({ prefs: { ...DEFAULT_NOTIFY, enabled: true, evening: false } })).toEqual([]);
+    expect(evening({ prefs: { ...DEFAULT_NOTIFY, enabled: true, eveningTime: '23:15' } })[0]!.at).toBe(atLocal(D('2026-11-26'), '23:15'));
   });
 });

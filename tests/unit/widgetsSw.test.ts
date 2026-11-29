@@ -19,6 +19,7 @@ type Handler = (e: Record<string, unknown>) => void;
 interface Scope {
   LifeOSWidgets: {
     cardData(s: unknown, now?: number): Record<string, unknown>;
+    remindersData(s: unknown, now?: number): Record<string, unknown>;
     dueReminders(plan: unknown, shown: unknown, now: number): { key: string }[];
     routeFor(v: string): string;
     ringDue(now?: number): Promise<number>;
@@ -93,12 +94,27 @@ describe('widget card data', () => {
   });
 });
 
+describe('the Reminders widget card', () => {
+  const at = new Date('2026-11-28T11:00:00Z').getTime();
+  it('shows the first reminder as the headline and the rest as lines', () => {
+    const snap = buildWidgetSnapshot(home(), { safeDaily: null, now: new Date('2026-11-28T10:00:00Z'), reminders: [{ title: 'Call the bank', when: 'Today, 3:07 PM' }, { title: 'Take vitamins', when: 'Tomorrow, 9:00 AM', late: true }], remindersOpen: 5 });
+    const d = load().LifeOSWidgets.remindersData(snap, at);
+    expect(d).toMatchObject({ eyebrow: 'REMINDERS', headline: 'Call the bank', sub: 'Today, 3:07 PM', summary: '5 reminders waiting', hasTasks: true });
+    expect((d.tasks as { text: string }[])[0]!.text).toContain('Take vitamins');
+  });
+  it('says all clear when nothing is waiting', () => {
+    const snap = buildWidgetSnapshot(home(), { safeDaily: null, now: new Date('2026-11-28T10:00:00Z') });
+    expect(load().LifeOSWidgets.remindersData(snap, at)).toMatchObject({ headline: 'Nothing waiting', summary: 'All clear' });
+  });
+});
+
 describe('opening from a widget button', () => {
   it('maps verbs to app routes and ignores anything unknown', () => {
     const w = load().LifeOSWidgets;
     expect(w.routeFor('add')).toBe('#/do/add-task');
     expect(w.routeFor('plan')).toBe('#/do/plan');
     expect(w.routeFor('focus')).toBe('#/do/focus');
+    expect(w.routeFor('add-reminder')).toBe('#/do/add-reminder');
     expect(w.routeFor('nonsense')).toBe('#/dashboard');
     expect(w.routeFor('constructor')).toBe('#/dashboard');
     expect(w.routeFor('__proto__')).toBe('#/dashboard');
@@ -129,11 +145,13 @@ describe('widgets board', () => {
   it('refreshes every placed widget when the app says its data changed', async () => {
     await boot();
     const s = load();
-    s.widgets.getByTag.mockResolvedValue([{ instanceId: 'a', definition: { tag: 'lifeos-today' } }, { instanceId: 'b', definition: { tag: 'lifeos-today' } }]);
+    s.widgets.getByTag.mockImplementation(async (tag: string) => (tag === 'lifeos-today'
+      ? [{ instanceId: 'a', definition: { tag } }, { instanceId: 'b', definition: { tag } }]
+      : [{ instanceId: 'c', definition: { tag } }]));
     let done: Promise<unknown> = Promise.resolve();
     s.handlers.message!({ data: { type: 'widgets:refresh' }, waitUntil: (p: Promise<unknown>) => { done = p; } });
     await done;
-    expect(s.widgets.updateByInstanceId).toHaveBeenCalledTimes(2);
+    expect(s.widgets.updateByInstanceId).toHaveBeenCalledTimes(3);   // two Today widgets and one Reminders widget
   });
   it('never creates the database when the app has not run yet', async () => {
     const s = load();
@@ -183,14 +201,16 @@ describe('reminders while the app is closed', () => {
 
 describe('manifest', () => {
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'packaging/pwa/manifest.webmanifest'), 'utf8'));
-  it('advertises the Today widget with files that exist', () => {
-    const w = m.widgets[0];
-    expect(w.tag).toBe('lifeos-today');
-    for (const f of [w.ms_ac_template, w.data]) expect(fs.existsSync(path.join(ROOT, 'packaging/pwa', f)), f).toBe(true);
+  it('advertises the Today and Reminders widgets with files that exist', () => {
+    expect(m.widgets.map((w: { tag: string }) => w.tag)).toEqual(['lifeos-today', 'lifeos-reminders-widget']);
+    for (const w of m.widgets) {
+      for (const f of [w.ms_ac_template, w.data]) expect(fs.existsSync(path.join(ROOT, 'packaging/pwa', f)), f).toBe(true);
+      JSON.parse(fs.readFileSync(path.join(ROOT, 'packaging/pwa', w.ms_ac_template), 'utf8'));
+    }
   });
   it('has shortcuts and a share target that the app understands', () => {
     expect(m.shortcuts.length).toBeLessThanOrEqual(4);
-    for (const s of m.shortcuts) expect(s.url).toMatch(/^\.\/#\/(do\/(add-task|plan|focus)|reset)$/);
+    for (const s of m.shortcuts) expect(s.url).toMatch(/^\.\/#\/(do\/(add-task|add-reminder|plan|focus)|reset)$/);
     expect(m.share_target).toMatchObject({ method: 'GET', params: { title: 'title', text: 'text', url: 'url' } });
   });
   it('is cached and imported by the main service worker', () => {

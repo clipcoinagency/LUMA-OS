@@ -6,8 +6,11 @@ import { changes } from './db/changes.svelte';
 import { getAll, put } from './db/idb';
 import { loadHomeSnapshot } from './domain/home';
 import { buildForecast } from './domain/forecast';
+import { upcomingReminders, ringAt, whenLabel } from './domain/reminders';
+import { dueText, loadBillViews } from './domain/bills';
 import { transactionsInRange } from './domain/finance';
-import { badgeCount, buildWidgetSnapshot, nowInputOf, orderTasks, type WidgetSnapshot } from './domain/widgetData';
+import { badgeCount, buildWidgetSnapshot, nowInputOf, orderTasks, type WidgetMoney, type WidgetReminder, type WidgetSnapshot } from './domain/widgetData';
+import type { DateKey } from './util/dates';
 import type { HomeSnapshot } from './domain/home';
 import type { Task } from './db/schema';
 import { endOfMonth, startOfMonth } from './util/dates';
@@ -18,24 +21,32 @@ import { registerPeriodic } from './pwa.svelte';
 
 export const SNAPSHOT_KEY = 'widgetSnapshot';
 
-async function loadParts(): Promise<{ home: HomeSnapshot; safe: string | null; now: Date } | null> {
+async function loadParts(): Promise<{ home: HomeSnapshot; safe: string | null; now: Date; reminders: WidgetReminder[]; remindersOpen: number; money: WidgetMoney | null } | null> {
   const st = app.settings, ws = app.workspace;
   if (!st || !ws || !ws.onboarded) return null;
   const now = new Date();
   const home = await loadHomeSnapshot({ enabled: ws.enabledModules, name: st.displayName, currency: st.currency, weekStartsOn: st.weekStartsOn, focusTargetMin: st.focusTargetMin, now });
   let safe: string | null = null;
+  let money: WidgetMoney | null = null;
   if (ws.enabledModules.includes('finance')) {
     const [txns, bills] = await Promise.all([transactionsInRange(startOfMonth(home.day), endOfMonth(home.day)), getAll('bills')]);
     const f = buildForecast({ day: home.day, currency: st.currency, txns, bills });
     if (f.safeDailyMinor !== null) safe = `${formatMoney(f.safeDailyMinor, st.currency)} safe to spend a day`;
+    const views = (await loadBillViews(home.day)).filter((v) => v.status !== 'paused').sort((a, b) => a.bill.nextDue.localeCompare(b.bill.nextDue)).slice(0, 4);
+    money = { safe, bills: views.map((v) => ({ name: v.bill.name, due: dueText(v), amount: formatMoney(v.bill.amountMinor, v.bill.currency) })) };
   }
-  return { home, safe, now };
+  const locale = st.locale ?? undefined;
+  const timeLabel = (hm: string) => { const [h = 0, m = 0] = hm.split(':').map(Number); return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, h, m)); };
+  const dateLabel = (d: DateKey) => new Date(`${d}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const open = await upcomingReminders(now.getTime(), 30);
+  const reminders = open.slice(0, 6).map((r) => ({ title: r.title, when: whenLabel(r, home.day, timeLabel, dateLabel), ...(ringAt(r) < now.getTime() ? { late: true } : {}) }));
+  return { home, safe, now, reminders, remindersOpen: open.length, money };
 }
 
 /** Build the snapshot from the user's records (null until the workspace is ready). */
 export async function loadWidgetSnapshot(): Promise<WidgetSnapshot | null> {
   const p = await loadParts();
-  return p ? buildWidgetSnapshot(p.home, { safeDaily: p.safe, now: p.now }) : null;
+  return p ? buildWidgetSnapshot(p.home, { safeDaily: p.safe, now: p.now, reminders: p.reminders, remindersOpen: p.remindersOpen, money: p.money }) : null;
 }
 
 /** Everything the pop-out window shows: the snapshot, plus the open tasks themselves (so they can be ticked off). */
@@ -43,7 +54,7 @@ export async function loadWidgetView(): Promise<{ snap: WidgetSnapshot; tasks: T
   const p = await loadParts();
   if (!p) return null;
   const input = nowInputOf(p.home);
-  return { snap: buildWidgetSnapshot(p.home, { safeDaily: p.safe, now: p.now }), tasks: p.home.enabled.includes('tasks') ? orderTasks(input).slice(0, 8) : [] };
+  return { snap: buildWidgetSnapshot(p.home, { safeDaily: p.safe, now: p.now, reminders: p.reminders, remindersOpen: p.remindersOpen, money: p.money }), tasks: p.home.enabled.includes('tasks') ? orderTasks(input).slice(0, 8) : [] };
 }
 
 async function setBadge(n: number) {

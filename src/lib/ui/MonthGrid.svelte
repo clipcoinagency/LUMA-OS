@@ -72,7 +72,7 @@
 </div>
 
 <style>
-  .grid { display: grid; gap: 4px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
   .dn { text-align: center; font-size: var(--text-xs); font-weight: 650; color: var(--text-3); padding: 4px 0; text-transform: uppercase; letter-spacing: .04em; }
   .day {

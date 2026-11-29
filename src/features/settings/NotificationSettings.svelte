@@ -12,15 +12,20 @@
   import { notifyChannel, notifyPermission, requestNotifyPermission, showNotification, type NotifyChannel, type NotifyPermission } from '../../lib/notify';
   import { notifyPrefs, replanSoon } from '../../lib/notifications.svelte';
   import { idFor } from '../../lib/domain/notifyPlan';
-  import { isIOS } from '../../lib/platform/platform';
+  import { isIOS, nativeBridge } from '../../lib/platform/platform';
   import type { NotifyPrefs } from '../../lib/db/schema';
 
   let channel = $state<NotifyChannel>('web');
   let perm = $state<NotifyPermission>('default');
+  let exact = $state<'granted' | 'denied' | 'prompt' | 'unsupported'>('granted');
   const p = $derived.by(() => { void app.settings; return notifyPrefs(); });
   const habitsOn = $derived(!!app.workspace?.enabledModules.includes('habits'));
 
-  async function refresh() { channel = await notifyChannel(); perm = await notifyPermission(); }
+  async function refresh() {
+    channel = await notifyChannel(); perm = await notifyPermission();
+    if (channel === 'native') { try { exact = (await (await nativeBridge())?.notifications?.exactAlarm?.()) ?? 'unsupported'; } catch { exact = 'unsupported'; } }
+  }
+  async function allowExact() { await (await nativeBridge())?.notifications?.openExactAlarmSettings?.(); setTimeout(() => void refresh(), 1500); }
   $effect(() => { void refresh(); });
 
   async function save(patch: Partial<NotifyPrefs>) {
@@ -56,6 +61,13 @@
   {#if channel !== 'none'}
     <Switch label="Notifications" description="Let Life OS remind you — you choose which ones below." checked={p.enabled} onchange={(v) => void setEnabled(v)} />
     {#if perm === 'denied'}<p class="warn" role="status">{blocked}</p>{/if}
+    {#if channel === 'native' && exact !== 'granted' && exact !== 'unsupported'}
+      <div class="warn" role="status">
+        <p>For reminders to ring at the exact minute, allow <strong>Alarms &amp; reminders</strong> for Life OS. Without it, Android may delay them by several minutes.</p>
+        <div class="row"><Button size="sm" onclick={() => void allowExact()}>Allow exact alarms</Button></div>
+      </div>
+    {/if}
+    <Switch label="Reminders tab" description="Your stand-alone reminders ring at their exact time — even with the switch above off." checked={p.reminders !== false} onchange={(v) => void save({ reminders: v })} />
 
     <fieldset disabled={!p.enabled}>
       <legend class="sr-only">Which reminders</legend>
@@ -77,6 +89,10 @@
       {#if app.workspace?.enabledModules.includes('finance')}
         <Switch label="Bills & debts coming due" description="On the day a bill or debt is due, at your morning-briefing time." checked={p.debts !== false} disabled={!p.enabled} onchange={(v) => void save({ debts: v })} />
       {/if}
+      <div class="pair">
+        <Switch label="Before-midnight check-in" description="If nothing is planned, habits are still open or reminders are waiting — one nudge before the day ends. Also a gentle one on days you haven’t opened the app." checked={p.evening !== false} disabled={!p.enabled} onchange={(v) => void save({ evening: v })} />
+        {#if p.evening !== false}<TimeField label="At" value={p.eveningTime ?? '21:30'} oninput={(v) => { if (v) void save({ eveningTime: v }); }} />{/if}
+      </div>
       <Switch label="Weekly Reset" description="The evening before your week starts, at 6 pm." checked={p.reset} disabled={!p.enabled} onchange={(v) => void save({ reset: v })} />
       <Switch label="Focus finished" description="When a focus session reaches its time." checked={p.focus} disabled={!p.enabled} onchange={(v) => void save({ focus: v })} />
     </fieldset>

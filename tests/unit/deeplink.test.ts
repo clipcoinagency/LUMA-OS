@@ -5,6 +5,7 @@ describe('deep links', () => {
   it('reads the quick actions and ignores anything else', () => {
     expect(parseAction('#/do/add-task')).toBe('add-task');
     expect(parseAction('#/do/plan/')).toBe('plan');
+    expect(parseAction('#/do/add-reminder')).toBe('add-reminder');
     expect(parseAction('#/do/focus')).toBe('focus');
     expect(parseAction('#/do/format-disk')).toBeNull();
     expect(parseAction('#/do/')).toBeNull();

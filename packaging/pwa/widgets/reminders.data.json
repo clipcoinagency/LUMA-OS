@@ -1,0 +1,21 @@
+{
+  "empty": false,
+  "eyebrow": "REMINDERS",
+  "headline": "Call the bank",
+  "sub": "Today, 3:07 PM",
+  "summary": "3 reminders waiting",
+  "tasks": [
+    {
+      "text": "• Tomorrow, 9:00 AM  Take vitamins"
+    },
+    {
+      "text": "• Mon 2 Dec, 8:30 AM  Renew passport"
+    }
+  ],
+  "hasTasks": true,
+  "events": [],
+  "hasEvents": false,
+  "extras": "",
+  "stale": false,
+  "staleNote": ""
+}

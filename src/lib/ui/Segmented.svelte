@@ -30,7 +30,7 @@
 
 <style>
   .seg {
-    position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 4px;
+    position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 4px;
     border-radius: calc(var(--radius-btn) + 4px); background: var(--surface-2); border: 1px solid var(--border);
   }
   :global([data-theme='dark']) .seg { border-radius: calc(var(--radius-sm) + 2px); }
@@ -43,8 +43,10 @@
   button {
     position: relative; z-index: 1; min-height: 40px; border: 0; background: none; cursor: pointer; font-weight: 600;
     color: var(--text-2); border-radius: var(--radius-btn); padding: 0 var(--space-3); transition: color var(--dur) var(--ease-out);
+    min-width: 0; line-height: 1.15; overflow-wrap: anywhere;   /* long labels wrap instead of pushing the control off the screen */
   }
   .sm button { min-height: 32px; font-size: var(--text-sm); }
+  @media (max-width: 420px) { button { padding: 4px 4px; } }
   button[aria-checked='true'] { color: var(--text); }
 
   /* ---- Almanac ---------------------------------------------------------------- */

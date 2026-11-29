@@ -56,6 +56,8 @@ table.sr-only { left: -10000px; }
 /* Last line of defence for phones (the Android app's WebView in particular): the page itself never pans sideways.
    Rows that are meant to scroll sideways (chips, the quick-action strip, the board) are their own scroll containers
    and keep working. Overflow is still measurable (scrollWidth), so tests keep catching real layout bugs. */
+:where(.form) { grid-template-columns: minmax(0, 1fr); }
+input, select, textarea { min-width: 0; max-width: 100%; }
 html, body { overflow-x: clip; }
 html { touch-action: pan-y pinch-zoom; }
 

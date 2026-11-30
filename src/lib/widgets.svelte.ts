@@ -87,10 +87,13 @@ async function setBadge(n: number) {
 }
 
 let last = '';
+let themeRetries = 0;
 /** Build, store and publish. Safe to call often: an unchanged snapshot is not re-sent. */
 export async function publishWidgets(force = false): Promise<WidgetSnapshot | null> {
   const snap = await loadWidgetSnapshot();
   if (!snap) return null;
+  // the theme could not be read yet (page still starting up): try again shortly, a few times, so widgets never stay un-themed
+  if (!snap.theme && themeRetries < 5) { themeRetries++; soon(2500); } else if (snap.theme) themeRetries = 0;
   const fingerprint = JSON.stringify({ ...snap, updatedAt: '' });
   if (!force && fingerprint === last) return snap;
   last = fingerprint;

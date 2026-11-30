@@ -88,8 +88,10 @@ const scriptTags = await page.evaluate(() => document.querySelectorAll('script[s
 check(scriptTags === 1, 'The bridge script is only injected once across repeated saves, not re-loaded each time', String(scriptTags));
 
 // The widgets follow the app's theme: the summary carries its colours, and switching theme sends new ones
-const first = JSON.parse((await page.evaluate(() => window.__widgetUpdates ?? []))[0] ?? '{}');
-check(/^#[0-9A-F]{8}$/.test(first.theme?.surface ?? '') && /^#[0-9A-F]{8}$/.test(first.theme?.accent ?? '') && /^#[0-9A-F]{8}$/.test(first.theme?.line ?? ''), 'The summary carries the app theme colours (#AARRGGBB) for the Android widgets', JSON.stringify(first.theme));
+await page.waitForFunction(() => (window.__widgetUpdates ?? []).some((u) => JSON.parse(u).theme), null, { timeout: 20000 }).catch(() => {});
+const all = await page.evaluate(() => window.__widgetUpdates ?? []);
+const first = JSON.parse(all.find((u) => JSON.parse(u).theme) ?? all[0] ?? '{}');
+check(/^#[0-9A-F]{8}$/.test(first.theme?.surface ?? '') && /^#[0-9A-F]{8}$/.test(first.theme?.accent ?? '') && /^#[0-9A-F]{8}$/.test(first.theme?.line ?? ''), 'The summary carries the app theme colours (#AARRGGBB) for the Android widgets', JSON.stringify(first.theme) + ' / updates=' + all.length + ' keys=' + Object.keys(first).join(','));
 const before = (await page.evaluate(() => window.__widgetUpdates ?? [])).length;
 await page.goto(url.split('#')[0] + '#/settings');
 await page.locator('main h1').first().waitFor();

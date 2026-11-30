@@ -87,6 +87,17 @@ await page.waitForFunction(() => (window.__bridgeCalls?.length ?? 0) > 1, null, 
 const scriptTags = await page.evaluate(() => document.querySelectorAll('script[src="native-capacitor.js"]').length);
 check(scriptTags === 1, 'The bridge script is only injected once across repeated saves, not re-loaded each time', String(scriptTags));
 
+// The widgets follow the app's theme: the summary carries its colours, and switching theme sends new ones
+const first = JSON.parse((await page.evaluate(() => window.__widgetUpdates ?? []))[0] ?? '{}');
+check(/^#[0-9A-F]{8}$/.test(first.theme?.surface ?? '') && /^#[0-9A-F]{8}$/.test(first.theme?.accent ?? '') && /^#[0-9A-F]{8}$/.test(first.theme?.line ?? ''), 'The summary carries the app theme colours (#AARRGGBB) for the Android widgets', JSON.stringify(first.theme));
+const before = (await page.evaluate(() => window.__widgetUpdates ?? [])).length;
+await page.goto(url.split('#')[0] + '#/settings');
+await page.locator('main h1').first().waitFor();
+await page.evaluate(() => [...document.querySelectorAll('[role=radio]')].find((b) => b.querySelector('.name')?.textContent.trim() === 'Dark')?.click());
+await page.waitForFunction((n) => (window.__widgetUpdates ?? []).length > n && JSON.parse(window.__widgetUpdates.at(-1)).theme?.name === 'dark', before, { timeout: 15000 }).catch(() => {});
+const last = JSON.parse((await page.evaluate(() => window.__widgetUpdates ?? [])).at(-1) ?? '{}');
+check(last.theme?.name === 'dark' && last.theme?.surface !== first.theme?.surface, 'Switching the app theme sends the widgets the new colours', JSON.stringify({ was: first.theme?.surface, now: last.theme }));
+
 // Reminders must reach Android's alarm scheduler as soon as the phone allows notifications — with NO Settings switch
 // flipped first (that missing step is why reminders never rang on the Android app).
 await page.goto(url.split('#')[0] + '#/reminders');

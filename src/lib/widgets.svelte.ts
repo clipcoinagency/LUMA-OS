@@ -12,6 +12,7 @@ import { transactionsInRange } from './domain/finance';
 import { badgeCount, buildWidgetSnapshot, nowInputOf, orderTasks, type WidgetMoney, type WidgetReminder, type WidgetSnapshot } from './domain/widgetData';
 import type { DateKey } from './util/dates';
 import type { HomeSnapshot } from './domain/home';
+import { toArgb, withAlpha, type WidgetTheme } from './domain/widgetTheme';
 import type { Task } from './db/schema';
 import { endOfMonth, startOfMonth } from './util/dates';
 import { formatMoney } from './util/money';
@@ -46,8 +47,31 @@ async function loadParts(): Promise<{ home: HomeSnapshot; safe: string | null; n
 /** Build the snapshot from the user's records (null until the workspace is ready). */
 export async function loadWidgetSnapshot(): Promise<WidgetSnapshot | null> {
   const p = await loadParts();
-  return p ? buildWidgetSnapshot(p.home, { safeDaily: p.safe, now: p.now, reminders: p.reminders, remindersOpen: p.remindersOpen, money: p.money }) : null;
+  if (!p) return null;
+  const snap = buildWidgetSnapshot(p.home, { safeDaily: p.safe, now: p.now, reminders: p.reminders, remindersOpen: p.remindersOpen, money: p.money });
+  const theme = readTheme();
+  return theme ? { ...snap, theme } : snap;
 }
+
+/** The colours the app is showing right now (whatever theme is on), in the form the Android widgets want. */
+export function readTheme(): WidgetTheme | undefined {
+  if (typeof document === 'undefined' || !document.body) return undefined;
+  const probe = document.createElement('span');
+  probe.style.display = 'none';
+  document.body.appendChild(probe);
+  try {
+    const get = (token: string): string | null => { probe.style.color = ''; probe.style.color = `var(${token})`; return toArgb(getComputedStyle(probe).color); };
+    const surface = get('--surface'), text = get('--text'), text2 = get('--text-2'), accent = get('--accent'), accent2 = get('--accent-2'), onAccent = get('--on-accent'), danger = get('--danger');
+    if (!surface || !text || !accent) return undefined;
+    const root = document.documentElement;
+    return {
+      name: root.getAttribute('data-theme') ?? '', square: root.getAttribute('data-style') === 'almanac',
+      surface, text, text2: text2 ?? text, accent, accent2: accent2 ?? accent, onAccent: onAccent ?? '#FFFFFFFF', danger: danger ?? '#FFB23C3C',
+      line: withAlpha(accent, 0.5),
+    };
+  } catch { return undefined; } finally { probe.remove(); }
+}
+const themeKey = () => (typeof document === 'undefined' ? '' : `${document.documentElement.getAttribute('data-theme')}|${document.documentElement.getAttribute('data-style')}`);
 
 /** Everything the pop-out window shows: the snapshot, plus the open tasks themselves (so they can be ticked off). */
 export async function loadWidgetView(): Promise<{ snap: WidgetSnapshot; tasks: Task[] } | null> {
@@ -135,7 +159,8 @@ export function initWidgets() {
   window.addEventListener('lifeosroute', () => void followWidgetTap());
   void registerPeriodic('lifeos-widgets', 60 * 60_000);
   let seen = changes.version;
-  setInterval(() => { if (changes.version !== seen) { seen = changes.version; soon(); } }, 1500);   // anything changed
+  let seenTheme = themeKey();
+  setInterval(() => { if (changes.version !== seen) { seen = changes.version; soon(); } if (themeKey() !== seenTheme) { seenTheme = themeKey(); soon(400); } }, 1500);   // anything changed, or the theme was switched
   setInterval(() => soon(100), 5 * 60_000);                                                        // the clock moves on ("next up" changes)
   document.addEventListener('visibilitychange', () => { if (document.hidden) soon(50); else void followWidgetTap(); });
   window.addEventListener('pagehide', () => void publishWidgets(true));

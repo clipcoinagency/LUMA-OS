@@ -4,6 +4,7 @@
 import type { Task } from '../db/schema';
 import type { DateKey } from '../util/dates';
 import type { HomeSnapshot } from './home';
+import type { WidgetTheme } from './widgetTheme';
 import { buildNowCard, pickTask, toMin, untilLabel, type NowInput, type NowKind } from './nowcard';
 
 export interface WidgetTask { title: string; when?: string; late?: boolean; priority: 'high' | 'medium' | 'low' | 'none' }
@@ -29,6 +30,8 @@ export interface WidgetSnapshot {
   agenda: { day: string; at: string; title: string }[];
   /** money, for the Money widget (null when Finance is off) */
   money: WidgetMoney | null;
+  /** the app's current look, so the Android widgets match the theme (added when the app publishes; absent in a bare snapshot) */
+  theme?: WidgetTheme;
 }
 
 const RANK: Record<Task['priority'], number> = { high: 0, medium: 1, low: 2, none: 3 };

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="lifeos_w_bg">#FF171B2B</color>
-    <color name="lifeos_w_text">#FFF3F5FB</color>
-    <color name="lifeos_w_text2">#FFAEB6CF</color>
-    <color name="lifeos_w_accent">#FFD27A94</color>
-    <color name="lifeos_w_on_accent">#FF1A0F14</color>
-    <color name="lifeos_w_chip">#FF3A2530</color>
-</resources>

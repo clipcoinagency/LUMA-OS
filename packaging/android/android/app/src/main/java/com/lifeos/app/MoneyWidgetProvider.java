@@ -3,9 +3,9 @@ package com.lifeos.app;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** What is safe to spend today, and the next bills due. Empty (with a hint) when the Finance area is off. */
+/** What is safe to spend today, and the next bills due. Shows a hint when the Finance area is off. */
 public class MoneyWidgetProvider extends ListWidgetProvider {
-    @Override String title() { return "Money"; }
+    @Override String title() { return "MONEY"; }
     @Override String openRoute() { return "#/finance"; }
     @Override String addRoute() { return null; }
     @Override int requestBase() { return 40; }
@@ -15,17 +15,22 @@ public class MoneyWidgetProvider extends ListWidgetProvider {
     void fill(JSONObject snap, Content c) {
         JSONObject m = snap.optJSONObject("money");
         if (m == null) {
-            c.sub = "Finance is off";
-            c.lines.add("Turn on Finance in Life OS to see this.");
+            c.head = "Finance is off";
+            c.sub = "turn it on in Life OS";
+            c.rows.add(new Row("", "Money details show here once Finance is on.", MUTED));
             return;
         }
         String safe = m.optString("safe", "");
-        c.sub = safe.isEmpty() || "null".equals(safe) ? "Bills coming up" : safe;
+        boolean hasSafe = !safe.isEmpty() && !"null".equals(safe);
+        c.head = hasSafe ? safe : "Bills & spending";
+        c.sub = "bills coming up";
         JSONArray bills = array(m, "bills");
         for (int i = 0; i < bills.length(); i++) {
             JSONObject b = bills.optJSONObject(i);
             if (b == null) continue;
-            c.lines.add("• " + b.optString("name", "") + " · " + b.optString("due", "") + " · " + b.optString("amount", ""));
+            String due = b.optString("due", "");
+            boolean late = due.toLowerCase().contains("overdue");
+            c.rows.add(new Row(due, b.optString("name", "") + " · " + b.optString("amount", ""), late ? LATE : NORMAL));
         }
     }
 }

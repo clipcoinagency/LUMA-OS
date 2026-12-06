@@ -11,8 +11,9 @@ const dir = ensure(path.join(OUT, 'videos', 'etsy-listing'));
 const tmp = path.join(os.tmpdir(), 'lifeos-listing-rec');
 fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
 
+const T0 = Date.now();
 const ctx = await chromium.launchPersistentContext(PROFILE, {
-  channel: 'msedge', viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, locale: 'en-US', reducedMotion: 'no-preference',
+  channel: 'msedge', viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'en-US', reducedMotion: 'no-preference',
   recordVideo: { dir: tmp, size: { width: 1920, height: 1080 } },
 });
 const page = ctx.pages()[0];
@@ -37,19 +38,25 @@ await page.addInitScript(() => {
 const caption = async (html) => page.evaluate((h) => { const c = document.getElementById('rec-cap'); if (!c) return; c.innerHTML = h; c.classList.add('on'); }, html);
 const uncap = () => page.evaluate(() => document.getElementById('rec-cap')?.classList.remove('on'));
 const glide = async (target, steps = 28) => {
-  const box = await (typeof target === 'string' ? page.locator(target).first() : target).boundingBox();
+  const loc = typeof target === 'string' ? page.locator(target).first() : target;
+  await loc.scrollIntoViewIfNeeded({ timeout: 8000 });
+  await sleep(250);
+  const box = await loc.boundingBox();
   if (!box) return;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps });
 };
 const click = async (loc, wait = 600) => { const l = typeof loc === 'string' ? page.locator(loc).first() : loc; await glide(l); await sleep(180); await page.mouse.down(); await sleep(70); await page.mouse.up(); await sleep(wait); };
-const step = async (name, fn) => { try { await fn(); } catch (e) { console.log('step skipped:', name, String(e.message).split('\n')[0]); } };
+const marks = {};
+const now = () => (Date.now() - T0) / 1000;
+const step = async (name, fn) => { marks[name] = now(); try { await fn(); } catch (e) { console.log('step skipped:', name, String(e.message).split('\n')[0]); } };
 
 await page.goto(APP_URL + '#/dashboard');
 await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor();
 await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('lifeos'); r.onsuccess = () => { const tx = r.result.transaction('settings', 'readwrite'); const st = tx.objectStore('settings'); const g = st.get('settings'); g.onsuccess = () => st.put({ ...g.result, theme: 'soft', reduceMotion: false }); tx.oncomplete = () => { r.result.close(); res(1); }; }; }));
 await page.reload(); await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor();
-await page.mouse.move(800, 450);
-await sleep(1200);
+await page.mouse.move(960, 540);
+await sleep(900);
+const START = now();
 
 await step('home', async () => { await caption('Your whole day, <b>at a glance</b>'); await sleep(3200); });
 
@@ -99,7 +106,7 @@ await step('themes', async () => {
   await caption('Six looks — <b>switch any time</b>');
   await click(page.getByRole('link', { name: 'Settings' }).first(), 1200);
   for (const name of ['Dark', 'Nebula', 'Paper', 'Soft']) {
-    const radio = page.locator('[role=radio]').filter({ hasText: new RegExp('^\\s*' + name) }).first();
+    const radio = page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: new RegExp(name) }).first();
     await click(radio, 1500);
   }
 });
@@ -119,7 +126,19 @@ const dur = 70; // upper bound; ffmpeg stops at the shorter stream
 const music = await makeMusic(path.join(OUT, '_assets', 'music-listing.m4a'), 60, { root: 110, bpm: 0, mood: 'major' });
 const out = path.join(dir, 'life-os-etsy-listing-video-1920x1080.mp4');
 await new Promise((res, rej) => {
-  const p = spawn(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', '-i', raw, '-i', music, '-map', '0:v', '-map', '1:a', '-vf', 'scale=1920:1080:flags=lanczos,fps=30', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out], { stdio: ['ignore', 'ignore', 'inherit'] });
+  const p = spawn(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', '-ss', String(Math.max(0, START - 0.2)), '-i', raw, '-i', music, '-map', '0:v', '-map', '1:a', '-vf', 'scale=1920:1080:flags=lanczos,fps=30', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out], { stdio: ['ignore', 'ignore', 'inherit'] });
   p.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg ' + c))));
 });
 console.log('listing video:', out);
+
+// a 15-second cut for the Etsy listing (Etsy asks for short videos): the best moment of each step
+const m = Object.fromEntries(Object.entries(marks).map(([k, v]) => [k, v - START + 0.2]));
+const seg = [[m.home + 0.3, 2.2], [m.reminder + 0.6, 3.6], [m.routines + 1.0, 3.0], [m.tasks + 0.6, 2.0], [m.themes + 0.8, 2.6], [m.end + 0.1, 1.6]];
+const out15 = path.join(dir, 'life-os-etsy-listing-video-15s.mp4');
+const parts = seg.map(([a, d], i) => '[0:v]trim=start=' + a.toFixed(2) + ':duration=' + d + ',setpts=PTS-STARTPTS[v' + i + ']').join(';');
+const fc = parts + ';' + seg.map((_, i) => '[v' + i + ']').join('') + 'concat=n=' + seg.length + ':v=1:a=0[v]';
+await new Promise((res, rej) => {
+  const p = spawn(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', '-i', out, '-i', music, '-filter_complex', fc, '-map', '[v]', '-map', '1:a', '-t', '15', '-af', 'afade=t=out:st=13.6:d=1.4', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out15], { stdio: ['ignore', 'ignore', 'inherit'] });
+  p.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg15 ' + c))));
+});
+console.log('listing video (15 s cut):', out15, JSON.stringify(m));

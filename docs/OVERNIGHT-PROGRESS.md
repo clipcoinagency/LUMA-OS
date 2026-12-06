@@ -10,14 +10,18 @@ Tools found: ffmpeg with H.264/AAC at `C:/Users/samiu/AppData/Local/Temp/ffm/nod
 `promo-video/`. New output goes to `../etsy-delivery-v3/` (never overwrite v1/v2).
 
 Order of work (tick when done; check `git log` + the folders before redoing anything):
-- [ ] 1. Bug sweep: unit + svelte-check + build + all e2e + overflow stress → fix → push
-- [ ] 2. Research + one new feature (Routines) → tests → push (only merge to main when green)
-- [ ] 3. Raw screenshots (10) → `etsy-delivery-v3/raw-screenshots/`
-- [ ] 4. Etsy listing images (7) → `etsy-delivery-v3/listing-images/`
-- [ ] 5. Pinterest images (7) → `etsy-delivery-v3/pinterest/images/`
+- [x] 1. Bug sweep: unit + svelte-check + build + all e2e + overflow stress → fix → push
+- [x] 2. (merged to main, CI green at b16faa4) Research + one new feature (Routines) → tests → push (only merge to main when green)
+- [x] 3. Raw screenshots (10) → `etsy-delivery-v3/raw-screenshots/`
+- [x] 4. (rendered + QA'd) Etsy listing images (7) → `etsy-delivery-v3/listing-images/`
+- [x] 5. (rendered + QA'd) Pinterest images (7) → `etsy-delivery-v3/pinterest/images/`
 - [ ] 6. Videos: listing screen-recording, marketing, Pinterest ×4, Reels ×6 → `etsy-delivery-v3/videos/…`
-- [ ] 7. Copy-paste pack (txt + phone-friendly HTML + private artifact link)
-- [ ] 8. Etsy delivery files v3 (zips + PDFs)
+- [x] 7. Copy-paste pack → `etsy-delivery-v3/COPY-PASTE/` (txt + phone HTML); artifact link optional
+- [x] 8. → `etsy-delivery-v3/delivery/` Etsy delivery files v3 (zips + PDFs)
 - [ ] 9. Final summary for the user
 
 Rules: do not recolour or add themes; never fabricate data/claims in marketing copy; keep main green (CI) before merging.
+
+Status 7 Dec ~03:30: videos still rendering in background (marketing done; others in progress). Listing video must be re-recorded
+after the other renders finish (it was fixed to 1920x1080 + a 15 s cut) — run `node scripts/agency/listing-video.mjs`.
+Research written to docs/RESEARCH-GROWTH.md (user asked: research how to improve/scale/what's in demand once done).

@@ -3,14 +3,14 @@
 //   node scripts/agency/videos.mjs [--only=marketing,pv-routine,r-pov]
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OUT, ensure, makeMusic, renderVideo } from './lib.mjs';
 import { BASE_CSS, LOGO, PAL, WIDGET_SETS, notif, widget } from './design.mjs';
 
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
 const ASSETS = path.join(OUT, '_assets');
 const assets = Object.fromEntries(fs.readdirSync(ASSETS).filter((f) => f.endsWith('.png')).map((f) => [f.slice(0, -4), pathToFileURL(path.join(ASSETS, f)).href]));
-const RUNTIME = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'runtime.js'), 'utf8');
+const RUNTIME = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'runtime.js'), 'utf8');
 
 const TOOLS = [['Tasks', 'Today, board, plan-my-day', '#a24f69'], ['Reminders', 'Exact minute, repeat, snooze', '#b0875c'], ['Routines', 'Guided steps with timers', '#8a6fd1'], ['Habits', 'Streaks and weekly goals', '#4f8f75'],
   ['Goals', 'Milestones and progress', '#b0875c'], ['Calendar', 'Month, week, day history', '#6c78b8'], ['Focus', 'A timer that logs time', '#8a6fd1'], ['Notes', 'Links and backlinks', '#9a7a5a'],

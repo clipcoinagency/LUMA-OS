@@ -26,14 +26,14 @@ const L = [];
   ${brand(p)}
   <div class="abs" style="left:64px;top:190px;width:640px">
     <div class="mono" style="font-size:16px;color:${p.accent2};margin-bottom:22px">The all-in-one planner app</div>
-    <h1 class="h" style="font-size:104px">Your entire life. ${em('One', p)} system.</h1>
+    <h1 class="h" style="font-size:90px">Your entire life. ${em('One', p)} system.</h1>
     <p style="font-size:27px;line-height:1.4;color:${p.mute};margin-top:30px;width:560px">Tasks, reminders, routines, habits, money and focus — in one private app that is yours to keep.</p>
     <div style="display:flex;gap:12px;margin-top:34px;flex-wrap:wrap">${['Windows', 'Mac', 'Android', 'iPhone & iPad'].map((t) => chip(t, p)).join('')}</div>
   </div>
-  ${win('d-home-dark', 800, 'left:500px;top:150px;transform:perspective(2200px) rotateY(-9deg) rotateX(3deg) rotateZ(-1.5deg)', 'rgba(124,92,255,.5)')}
-  ${phone('p-home-soft', 270, 'left:1010px;top:420px;transform:rotate(5deg)', 'rgba(255,150,200,.45)')}
-  ${phone('p-routines-nebula', 240, 'left:700px;top:560px;transform:rotate(-6deg)', 'rgba(124,92,255,.5)')}
-  <div class="abs" style="left:64px;bottom:54px;display:flex;gap:30px;font-size:21px;font-weight:600;color:${p.ink}">${['One-time purchase', 'Works offline', 'Private — on your device'].map((t) => `<span style="display:flex;gap:10px;align-items:center">${check(p)}${t}</span>`).join('')}</div>`)]); }
+  ${win('d-home-dark', 700, 'left:660px;top:150px;transform:perspective(2200px) rotateY(-9deg) rotateX(3deg) rotateZ(-1.5deg)', 'rgba(124,92,255,.5)')}
+  ${phone('p-home-soft', 270, 'left:1040px;top:420px;transform:rotate(5deg)', 'rgba(255,150,200,.45)')}
+  ${phone('p-routines-nebula', 240, 'left:800px;top:600px;transform:rotate(-6deg)', 'rgba(124,92,255,.5)')}
+  <div class="abs" style="left:64px;bottom:54px;width:640px;display:flex;flex-wrap:wrap;gap:14px 28px;font-size:21px;font-weight:600;color:${p.ink}">${['One-time purchase', 'Works offline', 'Private — on your device'].map((t) => `<span style="display:flex;gap:10px;align-items:center">${check(p)}${t}</span>`).join('')}</div>`)]); }
 
 // 2 · everything inside
 { const p = PAL.cream;
@@ -59,8 +59,8 @@ const L = [];
   ${brand(p)}
   <h1 class="h abs" style="left:0;right:0;top:124px;text-align:center;font-size:92px">Six looks. ${em('One', p)} planner.</h1>
   <p class="abs" style="left:0;right:0;top:238px;text-align:center;font-size:25px;color:${p.mute}">Pick the mood that suits your day — switch any time, your data stays put.</p>
-  ${th.map(([n, a], i) => `${phone(a, 186, `left:${52 + i * 207}px;top:${[372, 340, 316, 316, 340, 372][i]}px;transform:rotate(${[-4, -2.5, -1, 1, 2.5, 4][i]}deg)`, 'rgba(154,140,255,.35)')}
-    <div class="abs mono" style="left:${52 + i * 207}px;width:186px;text-align:center;top:${[372, 340, 316, 316, 340, 372][i] + 420}px;font-size:15px;color:${p.ink}">${n}</div>`).join('')}`)]); }
+  ${th.map(([n, a], i) => `${phone(a, 198, `left:${31 + i * 212}px;top:${[470, 438, 414, 414, 438, 470][i]}px;transform:rotate(${[-4, -2.5, -1, 1, 2.5, 4][i]}deg)`, 'rgba(154,140,255,.35)')}
+    <div class="abs mono" style="left:${31 + i * 212}px;width:198px;text-align:center;top:${[470, 438, 414, 414, 438, 470][i] + 448}px;font-size:15px;color:${p.ink}">${n}</div>`).join('')}`)]); }
 
 // 4 · reminders and routines
 { const p = PAL.cream;
@@ -94,9 +94,9 @@ const L = [];
   </div>
   <div class="abs" style="left:640px;top:0;width:694px;height:1000px">
     <div style="position:absolute;left:0;top:0;width:694px;height:1000px"><div style="position:absolute;left:30px;top:50px;transform:scale(.98);transform-origin:0 0">${hs.replace('left:90px;top:80px', 'left:0;top:0')}</div></div>
-    <div class="abs" style="left:380px;top:170px;transform:rotate(3deg)">${notif('dark', { title: 'Take vitamins', body: 'Reminder · tap to open Reminders', time: '8:07 AM', w: 520 })}</div>
-    <div class="abs" style="left:350px;top:310px;transform:rotate(-2deg)">${notif('dark', { title: 'Morning reset', body: '4 steps · 15 min — tap to start your routine.', time: '7:30 AM', w: 520 })}</div>
-    <div class="abs" style="left:395px;top:450px;transform:rotate(2deg)">${notif('dark', { title: 'Before the day ends', body: 'Tomorrow is still empty. Take a minute in Life OS.', time: '9:30 PM', w: 520 })}</div>
+    <div class="abs" style="left:318px;top:190px;transform:rotate(3deg)">${notif('dark', { title: 'Take vitamins', body: 'Reminder · tap to open', time: '8:07 AM', w: 340 })}</div>
+    <div class="abs" style="left:300px;top:330px;transform:rotate(-2deg)">${notif('dark', { title: 'Morning reset', body: '4 steps · 15 min — tap to start', time: '7:30 AM', w: 340 })}</div>
+    <div class="abs" style="left:322px;top:470px;transform:rotate(2deg)">${notif('dark', { title: 'Before the day ends', body: 'Tomorrow is still empty.', time: '9:30 PM', w: 340 })}</div>
   </div>
   <div class="abs" style="left:64px;bottom:50px;font-size:17px;color:${p.mute}">Home-screen widgets and alerts with the app closed are part of the Android app. On other devices reminders ring while Life OS is open.</div>`)]); }
 
@@ -108,12 +108,12 @@ const L = [];
     <div class="mono" style="font-size:16px;color:${p.accent};margin-bottom:20px">Buy it once</div>
     <h1 class="h" style="font-size:106px">Yours. ${em('Not rented.', p)}</h1>
     <div style="margin-top:44px;display:grid;grid-template-columns:1fr 1fr;gap:16px 26px;width:620px">
-      ${[['No account', 'Nothing to sign up for'], ['No subscription', 'One-time purchase'], ['Works offline', 'No internet needed'], ['Private', 'Your data stays on your device']].map(([a, b]) => `<div style="border-top:2px solid ${p.ink};padding-top:14px"><div class="h" style="font-size:30px;letter-spacing:-.02em">${a}</div><div style="font-size:19px;color:${p.mute};margin-top:6px">${b}</div></div>`).join('')}
+      ${[['No account', 'Nothing to sign up for'], ['No subscription', 'One-time purchase'], ['Works offline', 'No internet needed'], ['Private', 'Stays on your device']].map(([a, b]) => `<div style="border-top:2px solid ${p.ink};padding-top:14px"><div class="h" style="font-size:30px;letter-spacing:-.02em">${a}</div><div style="font-size:19px;color:${p.mute};margin-top:6px">${b}</div></div>`).join('')}
     </div>
     <p style="font-size:20px;color:${p.mute};margin-top:34px;width:600px">Back up to a file any time and restore it on a new device.</p>
   </div>
-  ${win('d-home-paper', 760, 'left:640px;top:240px;transform:rotate(-2deg)', 'rgba(194,59,23,.2)')}
-  ${phone('p-habits-paper', 250, 'left:1040px;top:520px;transform:rotate(5deg)', 'rgba(194,59,23,.25)')}`)]); }
+  ${win('d-home-paper', 700, 'left:740px;top:240px;transform:rotate(-2deg)', 'rgba(194,59,23,.2)')}
+  ${phone('p-habits-paper', 250, 'left:1070px;top:520px;transform:rotate(5deg)', 'rgba(194,59,23,.25)')}`)]); }
 
 // 7 · how it works / what you get
 { const p = PAL.sky;
@@ -127,8 +127,8 @@ const L = [];
   </div>
   <div class="abs" style="left:64px;top:536px;width:700px"><div class="mono" style="font-size:15px;color:${p.accent};margin-bottom:18px">What is in the download</div>
     <div style="display:grid;gap:13px">${inc.map(([a, b]) => `<div style="display:flex;gap:14px;align-items:flex-start;font-size:21px;line-height:1.3">${check(p)}<span><b>${a}</b> — <span style="color:${p.mute}">${b}</span></span></div>`).join('')}</div></div>
-  ${phone('p-home-light', 260, 'left:880px;top:520px;transform:rotate(-4deg)', 'rgba(91,75,255,.3)')}
-  ${win('d-routines-soft', 480, 'left:790px;top:610px;transform:rotate(3deg);z-index:2', 'rgba(0,163,224,.25)')}`)]); }
+  ${phone('p-home-light', 250, 'left:1050px;top:540px;transform:rotate(4deg)', 'rgba(91,75,255,.3)')}
+  ${win('d-routines-soft', 430, 'left:800px;top:680px;transform:rotate(-2deg);z-index:2', 'rgba(0,163,224,.25)')}`)]); }
 
 // ================================================================ PINTEREST PINS (1000x1500 @2x)
 const PIN = [];
@@ -148,7 +148,7 @@ const pinFoot = (pal, t = 'Life OS · Digital planner app') => `<div class="abs"
 // P2 · nudges
 { const p = PAL.cream;
   PIN.push(['pin-2-nudges', wrap(1000, 1500, p, `${pinHead(p, 'Reminders that work', `The planner that ${em('nudges', p)} you.`, 108)}
-  ${phone('p-reminders-soft', 400, 'left:70px;top:540px;transform:rotate(-5deg)', 'rgba(162,79,105,.35)')}
+  ${phone('p-reminders-soft', 370, 'left:70px;top:520px;transform:rotate(-5deg)', 'rgba(162,79,105,.35)')}
   <div class="abs" style="left:380px;top:560px;transform:rotate(3deg)">${notif('soft', { title: 'Take vitamins', body: 'Reminder · every day', time: '8:07 AM', w: 560 })}</div>
   <div class="abs" style="left:350px;top:720px;transform:rotate(-2deg)">${notif('soft', { title: 'Before the day ends', body: 'Nothing planned for tomorrow yet. Take a minute in Life OS.', time: '9:30 PM', w: 560 })}</div>
   <div class="abs" style="left:420px;top:900px;transform:rotate(2deg)">${notif('soft', { title: 'Morning reset', body: '4 steps · 15 min — tap to start your routine.', time: '7:30 AM', w: 540 })}</div>
@@ -157,8 +157,8 @@ const pinFoot = (pal, t = 'Life OS · Digital planner app') => `<div class="abs"
 // P3 · routine
 { const p = PAL.sky;
   PIN.push(['pin-3-routine', wrap(1000, 1500, p, `${pinHead(p, 'Guided routines', `A morning routine you’ll ${em('actually', p)} follow.`, 100)}
-  ${phone('p-run-soft', 420, 'left:290px;top:500px;transform:rotate(3deg);z-index:2', 'rgba(91,75,255,.35)')}
-  <div class="abs" style="left:60px;top:640px;width:300px;display:grid;gap:14px">${['Water · 2 min', 'Stretch · 5 min', 'Make the bed · 3 min', 'Plan the day · 5 min'].map((t, i) => `<div style="padding:14px 18px;border-radius:18px;background:${p.card};border:1px solid ${p.line};font-weight:700;font-size:21px;box-shadow:0 10px 24px rgba(60,60,160,.12);transform:translateX(${i * 6}px)"><span class="mono" style="font-size:12px;color:${p.accent};display:block;margin-bottom:4px">Step ${i + 1}</span>${t}</div>`).join('')}</div>
+  ${phone('p-run-soft', 390, 'left:470px;top:490px;transform:rotate(3deg);z-index:2', 'rgba(91,75,255,.35)')}
+  <div class="abs" style="left:50px;top:640px;width:380px;display:grid;gap:14px">${['Water · 2 min', 'Stretch · 5 min', 'Make the bed · 3 min', 'Plan the day · 5 min'].map((t, i) => `<div style="padding:14px 18px;border-radius:18px;background:${p.card};border:1px solid ${p.line};font-weight:700;font-size:21px;box-shadow:0 10px 24px rgba(60,60,160,.12);transform:translateX(${i * 10}px)"><span class="mono" style="font-size:12px;color:${p.accent};display:block;margin-bottom:4px">Step ${i + 1}</span>${t}</div>`).join('')}</div>
   ${pinFoot(p)}`)]); }
 
 // P4 · themes
@@ -167,30 +167,31 @@ const pinFoot = (pal, t = 'Life OS · Digital planner app') => `<div class="abs"
   ${phone('p-home-soft', 290, 'left:40px;top:560px;transform:rotate(-7deg)', 'rgba(255,150,200,.4)')}
   ${phone('p-home-nebula', 330, 'left:335px;top:480px;transform:rotate(0deg);z-index:2', 'rgba(124,92,255,.55)')}
   ${phone('p-home-paper', 290, 'left:670px;top:560px;transform:rotate(7deg)', 'rgba(194,59,23,.35)')}
-  <div class="abs" style="left:0;right:0;top:1190px;text-align:center;display:flex;justify-content:center;gap:14px">${['#a24f69', '#5B4BFF', '#9A8CFF', '#C23B17', '#1a1814', '#B79CFF'].map((c) => `<i style="width:46px;height:46px;border-radius:50%;background:${c};display:block;border:3px solid rgba(255,255,255,.7)"></i>`).join('')}</div>
+  <div class="abs" style="left:0;right:0;top:1262px;text-align:center;display:flex;justify-content:center;gap:14px">${['#a24f69', '#5B4BFF', '#9A8CFF', '#C23B17', '#1a1814', '#B79CFF'].map((c) => `<i style="width:46px;height:46px;border-radius:50%;background:${c};display:block;border:3px solid rgba(255,255,255,.7)"></i>`).join('')}</div>
   ${pinFoot({ ...p, bg: '#070816', ink: '#F4F5FF' })}`)]); }
 
 // P5 · money
 { const p = PAL.cream;
   PIN.push(['pin-5-money', wrap(1000, 1500, p, `${pinHead(p, 'Money, calmly', `Know what’s ${em('safe', p)} to spend today.`, 98)}
-  ${phone('p-finance-soft', 400, 'left:80px;top:520px;transform:rotate(-4deg)', 'rgba(138,111,209,.35)')}
-  <div class="abs" style="left:420px;top:600px;transform:rotate(3deg)">${widget('soft', { ...WIDGET_SETS.money, w: 500, h: 290 })}</div>
-  <div class="abs" style="left:440px;top:930px;transform:rotate(-2deg)">${widget('soft', { ...WIDGET_SETS.habits, w: 470, h: 290 })}</div>
+  ${phone('p-finance-soft', 380, 'left:70px;top:520px;transform:rotate(-4deg)', 'rgba(138,111,209,.35)')}
+  <div class="abs" style="left:520px;top:640px;width:420;display:grid;gap:22px;width:420px">${[['Safe to spend', 'a number for every day'], ['Bills counted first', 'before you spend a thing'], ['Debts tracked too', 'see what is left to pay']].map(([a, b], i) => `<div style="padding:22px 26px;border-radius:24px;background:${p.card};border:1px solid ${p.line};box-shadow:0 14px 34px rgba(80,40,60,.12);transform:rotate(${[2, -1.5, 1.5][i]}deg)"><div class="h" style="font-size:36px;letter-spacing:-.03em">${a}</div><div style="font-size:22px;color:${p.mute};margin-top:6px">${b}</div></div>`).join('')}</div>
   ${pinFoot(p)}`)]); }
 
 // P6 · widgets
 { const p = PAL.midnight;
   PIN.push(['pin-6-widgets', wrap(1000, 1500, p, `${pinHead(p, 'Android home screen', `Widgets for your ${em('whole', p)} life.`, 104)}
-  <div class="abs" style="left:70px;top:520px;transform:rotate(-3deg)">${widget('dark', { ...WIDGET_SETS.today, w: 560, h: 360, foot: 'Habits 2/4 · Focus 45m' })}</div>
-  <div class="abs" style="left:330px;top:900px;transform:rotate(2deg)">${widget('nebula', { ...WIDGET_SETS.reminders, w: 580, h: 330 })}</div>
-  <div class="abs" style="left:620px;top:470px;transform:rotate(5deg)">${widget('paper', { ...WIDGET_SETS.habits, w: 320, h: 280 })}</div>
+  <div class="abs" style="left:60px;top:560px;transform:rotate(-3deg)">${widget('dark', { ...WIDGET_SETS.today, w: 560, h: 270, foot: 'Habits 2/4 · Focus 45m' })}</div>
+  <div class="abs" style="left:640px;top:500px;transform:rotate(4deg)">${widget('paper', { ...WIDGET_SETS.habits, w: 300, h: 230 })}</div>
+  <div class="abs" style="left:360px;top:870px;transform:rotate(2deg)">${widget('nebula', { ...WIDGET_SETS.reminders, w: 580, h: 250 })}</div>
+  <div class="abs" style="left:60px;top:1150px;transform:rotate(-2deg)">${widget('soft', { ...WIDGET_SETS.money, w: 480, h: 220 })}</div>
   ${pinFoot({ ...p, bg: '#070816', ink: '#F4F5FF' }, 'Life OS for Android')}`)]); }
 
 // P7 · one-time purchase
 { const p = PAL.paper;
   PIN.push(['pin-7-one-time', wrap(1000, 1500, p, `${pinHead(p, 'Skip the monthly fees', `One purchase. ${em('No', p)} subscription.`, 102)}
-  ${win('d-home-paper', 800, 'left:100px;top:470px;transform:rotate(-2deg)', 'rgba(194,59,23,.2)')}
-  <div class="abs" style="left:70px;top:1000px;width:860px;display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;font-size:27px;font-weight:700">${['No account', 'Works offline', 'Windows · Mac · Android', 'iPhone & iPad too'].map((t) => `<div style="display:flex;gap:14px;align-items:center">${check(p)}${t}</div>`).join('')}</div>
+  ${win('d-home-paper', 780, 'left:50px;top:470px;transform:rotate(-2deg)', 'rgba(194,59,23,.2)')}
+  ${phone('p-habits-paper', 270, 'left:660px;top:790px;transform:rotate(4deg);z-index:2', 'rgba(194,59,23,.3)')}
+  <div class="abs" style="left:70px;top:1100px;width:560px;display:grid;gap:16px;font-size:30px;font-weight:700">${['No account', 'Works offline', 'Windows · Mac · Android', 'iPhone & iPad too'].map((t) => `<div style="display:flex;gap:14px;align-items:center">${check(p)}${t}</div>`).join('')}</div>
   ${pinFoot(p)}`)]); }
 
 // ================================================================ render

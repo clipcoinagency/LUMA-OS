@@ -15,13 +15,15 @@ Order of work (tick when done; check `git log` + the folders before redoing anyt
 - [x] 3. Raw screenshots (10) → `etsy-delivery-v3/raw-screenshots/`
 - [x] 4. (rendered + QA'd) Etsy listing images (7) → `etsy-delivery-v3/listing-images/`
 - [x] 5. (rendered + QA'd) Pinterest images (7) → `etsy-delivery-v3/pinterest/images/`
-- [ ] 6. Videos: listing screen-recording, marketing, Pinterest ×4, Reels ×6 → `etsy-delivery-v3/videos/…`
+- [x] 6. Videos: listing screen-recording, marketing, Pinterest ×4, Reels ×6 → `etsy-delivery-v3/videos/…`
 - [x] 7. Copy-paste pack → `etsy-delivery-v3/COPY-PASTE/` (txt + phone HTML); artifact link optional
 - [x] 8. → `etsy-delivery-v3/delivery/` Etsy delivery files v3 (zips + PDFs)
-- [ ] 9. Final summary for the user
+- [x] 9. (final summary given to the user) Final summary for the user
 
 Rules: do not recolour or add themes; never fabricate data/claims in marketing copy; keep main green (CI) before merging.
 
 Status 7 Dec ~03:30: videos still rendering in background (marketing done; others in progress). Listing video must be re-recorded
 after the other renders finish (it was fixed to 1920x1080 + a 15 s cut) — run `node scripts/agency/listing-video.mjs`.
 Research written to docs/RESEARCH-GROWTH.md (user asked: research how to improve/scale/what's in demand once done).
+
+Done 7 Dec ~04:15: all videos rendered + spot-checked; listing video recorded at 1600x900 (headless) and upscaled; 15 s cut made.

@@ -19,7 +19,7 @@ const THEMES = [['Soft', 'p-home-soft'], ['Light', 'p-home-light'], ['Dark', 'p-
 const APPS = ['Notes', 'To-do list', 'Habit tracker', 'Calendar', 'Budget app', 'Timer', 'Reminders'];
 const CTA = { title: 'Life OS', sub: 'Your entire life. One system.', chips: ['Private', 'Works offline', 'One-time purchase'], note: 'Find it on Etsy' };
 
-const wd = (th, key, o = {}) => widget(th, { ...WIDGET_SETS[key], w: 880, h: 500, ...o });
+const wd = (th, key, o = {}) => widget(th, { ...WIDGET_SETS[key], w: 880, h: 330, ...o });
 const wl = (th, key, o = {}) => widget(th, { ...WIDGET_SETS[key], w: 520, h: 300, ...o });
 const nt = (th, w, title, body, time) => notif(th, { title, body, time, w });
 
@@ -54,7 +54,7 @@ const V = [
   ] },
   { id: 'pv-widgets', dir: ['pinterest', 'videos'], file: 'pin-video-4-widgets', w: 1080, h: 1920, sec: 13, pal: 'midnight', root: 110, bpm: 0, mood: 'major', scenes: [
     [0, 2.6, 'hook', { text: 'Widgets that *match* you.', size: 132 }],
-    [2.2, 9, 'widgets', { cards: [wd('dark', 'today', { h: 560 }), wd('nebula', 'reminders'), wd('paper', 'habits')], title: 'Six widgets. *Your* theme.', kicker: 'Android app' }],
+    [2.2, 9, 'widgets', { cards: [wd('dark', 'today', { h: 400 }), wd('nebula', 'reminders'), wd('paper', 'habits')], title: 'Six widgets. *Your* theme.', kicker: 'Android app' }],
     [8.6, 13, 'cta', { ...CTA, note: 'Widgets are part of the Android app' }],
   ] },
   { id: 'r-pov', dir: ['reels'], file: 'reel-1-pov-organised', w: 1080, h: 1920, sec: 16, pal: 'midnight', root: 130.81, bpm: 112, mood: 'major', scenes: [

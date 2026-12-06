@@ -9,7 +9,7 @@
   const A = (n) => S.assets[n];
   const phone = (name, w, style = '', glow = '') => `<div class="phone" style="--w:${w}px;--glow:${glow};width:${w}px;${style}"><div class="scr"><img src="${A(name)}"></div><i class="isl"></i></div>`;
   const win = (name, w, style = '', glow = '') => `<div class="win" style="--w:${w}px;--glow:${glow};width:${w}px;${style}"><div class="bar"><i></i><i></i><i></i></div><img src="${A(name)}"></div>`;
-  const words = (text, cls = '') => text.split(' ').map((w) => (w.startsWith('*') ? `<span class="w serif acc ${cls}">${w.slice(1)}</span>` : `<span class="w ${cls}">${w}</span>`)).join(' ');
+  const words = (text, cls = '') => { let em = false; return text.split(' ').map((w) => { if (w.startsWith('*')) { em = true; w = w.slice(1); } let end = false; if (w.endsWith('*')) { end = true; w = w.slice(0, -1); } const out = em ? `<span class="w serif acc ${cls}">${w}</span>` : `<span class="w ${cls}">${w}</span>`; if (end) em = false; return out; }).join(' '); };
   const revealWords = (root, t0, step = 0.08, dur = 0.7) => { const ws = [...root.querySelectorAll('.w')]; return (lt) => ws.forEach((w, i) => { const p = seg(lt, t0 + i * step, t0 + i * step + dur, E.expo); w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 46}px)`; w.style.filter = p < 1 ? `blur(${(1 - p) * 10}px)` : 'none'; }); };
   const fs = (n) => Math.round(n * (portrait ? 1 : 1)) + 'px';
 
@@ -51,15 +51,15 @@
     },
     // ------------------------------------------------ desktop window with a slow push-in
     desktop(el, p) {
-      const w = p.w || (portrait ? W * 0.92 : W * 0.62); const x = p.x ?? (portrait ? (W - w) / 2 : W - w - 70); const y = p.y ?? (portrait ? H * 0.5 : (H - w * 0.625) / 2);
-      el.innerHTML = `<div class="cap ${portrait ? 'top' : 'left'}"><div class="kick mono">${p.kicker || ''}</div><h2 class="h" style="font-size:${fs(p.size || (portrait ? 100 : 92))}">${words(p.title)}</h2>${p.sub ? `<p class="sub">${p.sub}</p>` : ''}</div><div class="wn" style="position:absolute;left:${x}px;top:${y}px">${win(p.src, w, 'transform:perspective(2400px) rotateY(-8deg) rotateX(3deg)', P.accent + '77')}</div>`;
+      const w = p.w || (portrait ? W * 0.92 : W * 0.54); const x = p.x ?? (portrait ? (W - w) / 2 : W - w - 40); const y = p.y ?? (portrait ? H * 0.5 : (H - w * 0.625) / 2);
+      el.innerHTML = `<div class="cap ${portrait ? 'top' : 'left'}" style="${portrait ? '' : 'width:38%'}"><div class="kick mono">${p.kicker || ''}</div><h2 class="h" style="font-size:${fs(p.size || (portrait ? 100 : 84))}">${words(p.title)}</h2>${p.sub ? `<p class="sub">${p.sub}</p>` : ''}</div><div class="wn" style="position:absolute;left:${x}px;top:${y}px">${win(p.src, w, 'transform:perspective(2400px) rotateY(-8deg) rotateX(3deg)', P.accent + '77')}</div>`;
       const r = revealWords(el.querySelector('h2'), 0.1); const wn = el.querySelector('.wn'); const sub = el.querySelector('.sub');
       return (lt, dur) => { r(lt); const q = seg(lt, 0.1, 1.2, E.expo); const push = 1 + 0.06 * (lt / dur); wn.style.transform = `translateX(${(1 - q) * 300}px) scale(${push})`; wn.style.opacity = clamp(q * 2); if (sub) { const s = seg(lt, 0.6, 1.2); sub.style.opacity = s; } };
     },
     // ------------------------------------------------ widgets stacking in
     widgets(el, p) {
       const cw = portrait ? 880 : 520, ch = portrait ? 520 : 300;
-      el.innerHTML = `<div class="cap top"><div class="kick mono">${p.kicker || ''}</div><h2 class="h" style="font-size:${fs(p.size || (portrait ? 100 : 88))}">${words(p.title)}</h2></div><div class="stk" style="position:absolute;left:${portrait ? (W - cw) / 2 : W * 0.5}px;top:${portrait ? H * 0.3 : H * 0.14}px;width:${cw}px">${p.cards.map((c) => `<div class="wc" style="margin-bottom:${portrait ? 36 : 22}px">${c}</div>`).join('')}</div>`;
+      el.innerHTML = `<div class="cap top"><div class="kick mono">${p.kicker || ''}</div><h2 class="h" style="font-size:${fs(p.size || (portrait ? 100 : 88))}">${words(p.title)}</h2></div><div class="stk" style="position:absolute;${portrait ? `left:${(W - cw) / 2}px;top:${H * 0.3}px;width:${cw}px` : `left:${(W - (cw * p.cards.length + 36 * (p.cards.length - 1))) / 2}px;top:${H * 0.4}px;display:flex;gap:36px;align-items:flex-start`}">${p.cards.map((c) => `<div class="wc" style="${portrait ? 'margin-bottom:36px' : `width:${cw}px`}">${c}</div>`).join('')}</div>`;
       const r = revealWords(el.querySelector('h2'), 0.1); const cs = [...el.querySelectorAll('.wc')];
       return (lt) => { r(lt); cs.forEach((c, i) => { const q = seg(lt, 0.4 + i * 0.35, 1.2 + i * 0.35, E.back); c.style.opacity = clamp(q * 1.6); c.style.transform = `translateX(${(1 - q) * (i % 2 ? 300 : -300)}px) rotate(${(1 - q) * (i % 2 ? 6 : -6)}deg)`; }); };
     },
@@ -91,7 +91,7 @@
       const w = portrait ? 520 : 380; const n = p.moments.length;
       el.innerHTML = `<div class="cap top"><div class="kick mono">${p.kicker || ''}</div><h2 class="h" style="font-size:${fs(p.size || (portrait ? 100 : 84))}">${words(p.title)}</h2></div><div class="clock mono" style="position:absolute;left:0;right:0;top:${portrait ? H * 0.2 : H * 0.34}px;text-align:center;font-size:${portrait ? 78 : 64}px;color:${P.accent}"></div><div class="mom"></div>`;
       const r = revealWords(el.querySelector('h2'), 0.1); const clockEl = el.querySelector('.clock'); const mom = el.querySelector('.mom');
-      mom.innerHTML = p.moments.map(([time, label, src]) => `<div class="mm" style="position:absolute;left:${W / 2 - w / 2}px;top:${portrait ? H - w * 2.164 + 60 : H * 0.42}px">${phone(src, w, '', P.accent + '55')}<div class="lbl h" style="position:absolute;left:0;right:0;top:-${portrait ? 120 : 70}px;text-align:center;font-size:${portrait ? 54 : 40}px">${label}</div></div>`).join('');
+      mom.innerHTML = p.moments.map(([time, label, src]) => `<div class="mm" style="position:absolute;width:${w}px;left:${W / 2 - w / 2}px;top:${portrait ? H - w * 2.164 + 60 : H * 0.42}px">${phone(src, w, '', P.accent + '55')}<div class="lbl h" style="position:absolute;left:0;right:0;top:-${portrait ? 120 : 70}px;text-align:center;font-size:${portrait ? 54 : 40}px">${label}</div></div>`).join('');
       const ms = [...el.querySelectorAll('.mm')]; const per = p.per || 2.2;
       return (lt) => { r(lt); const idx = Math.min(n - 1, Math.floor(lt / per)); const q = (lt - idx * per) / per; clockEl.textContent = p.moments[idx][0]; ms.forEach((m, i) => { const on = i === idx; const inP = on ? seg(q, 0, 0.18, E.expo) : 0; const outP = on ? seg(q, 0.88, 1, E.lin) : 0; m.style.opacity = on ? inP * (1 - outP) : 0; m.style.transform = `translateY(${on ? (1 - inP) * 160 : 0}px) scale(${0.96 + 0.04 * inP})`; }); };
     },

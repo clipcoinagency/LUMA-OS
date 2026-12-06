@@ -13,8 +13,8 @@ fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive:
 
 const T0 = Date.now();
 const ctx = await chromium.launchPersistentContext(PROFILE, {
-  channel: 'msedge', viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'en-US', reducedMotion: 'no-preference',
-  recordVideo: { dir: tmp, size: { width: 1920, height: 1080 } },
+  channel: 'msedge', headless: true, viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, locale: 'en-US', reducedMotion: 'no-preference',
+  recordVideo: { dir: tmp, size: { width: 1600, height: 900 } },
 });
 const page = ctx.pages()[0];
 await page.addInitScript(() => {
@@ -54,7 +54,7 @@ await page.goto(APP_URL + '#/dashboard');
 await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor();
 await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('lifeos'); r.onsuccess = () => { const tx = r.result.transaction('settings', 'readwrite'); const st = tx.objectStore('settings'); const g = st.get('settings'); g.onsuccess = () => st.put({ ...g.result, theme: 'soft', reduceMotion: false }); tx.oncomplete = () => { r.result.close(); res(1); }; }; }));
 await page.reload(); await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor();
-await page.mouse.move(960, 540);
+await page.mouse.move(800, 450);
 await sleep(900);
 const START = now();
 
@@ -123,7 +123,7 @@ const vpath = await page.video().path();
 await ctx.close();
 const raw = vpath;
 const dur = 70; // upper bound; ffmpeg stops at the shorter stream
-const music = await makeMusic(path.join(OUT, '_assets', 'music-listing.m4a'), 60, { root: 110, bpm: 0, mood: 'major' });
+const music = await makeMusic(path.join(OUT, '_assets', 'music-listing.m4a'), 150, { root: 110, bpm: 0, mood: 'major' });
 const out = path.join(dir, 'life-os-etsy-listing-video-1920x1080.mp4');
 await new Promise((res, rej) => {
   const p = spawn(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', '-ss', String(Math.max(0, START - 0.2)), '-i', raw, '-i', music, '-map', '0:v', '-map', '1:a', '-vf', 'scale=1920:1080:flags=lanczos,fps=30', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out], { stdio: ['ignore', 'ignore', 'inherit'] });

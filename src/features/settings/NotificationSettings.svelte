@@ -112,6 +112,7 @@
       {#if app.workspace?.enabledModules.includes('finance')}
         <Switch label="Bills & debts coming due" description="On the day a bill or debt is due, at your morning-briefing time." checked={p.debts !== false} disabled={!p.enabled} onchange={(v) => void save({ debts: v })} />
       {/if}
+      <Switch label="Routines" description="At the time you set on a routine, on the days it is due." checked={p.routines !== false} disabled={!p.enabled} onchange={(v) => void save({ routines: v })} />
       <div class="pair">
         <Switch label="Before-midnight check-in" description="If nothing is planned, habits are still open or reminders are waiting — one nudge before the day ends. Also a gentle one on days you haven’t opened the app." checked={p.evening !== false} disabled={!p.enabled} onchange={(v) => void save({ evening: v })} />
         {#if p.evening !== false}<TimeField label="At" value={p.eveningTime ?? '21:30'} oninput={(v) => { if (v) void save({ eveningTime: v }); }} />{/if}

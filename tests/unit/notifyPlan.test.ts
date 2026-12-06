@@ -196,3 +196,22 @@ describe('habit reminder times', () => {
     expect(got({ prefs: { ...DEFAULT_NOTIFY, enabled: true, habits: false }, habitReminders: [h()] })).toEqual([]);
   });
 });
+
+describe('routine nudges', () => {
+  const rt = (over = {}) => ({ id: 'r1', name: 'Morning reset', steps: 4, minutes: 15, time: '07:30', days: [] as number[], doneToday: false, ...over });
+  const got = (over: Partial<PlanInput>) => planNotifications(input(over)).filter((p) => p.key.startsWith('routine|'));
+  it('rings at the routine’s time on each due day, and not today once it is done', () => {
+    const all = got({ routineNudges: [rt()] });
+    expect(all[0]).toMatchObject({ at: atLocal(D('2026-11-25'), '07:30'), title: 'Morning reset', route: '#/routines' });
+    expect(all[0]!.body).toMatch(/4 steps · 15 min/);
+    expect(got({ routineNudges: [rt({ doneToday: true })] }).some((p) => p.key.includes('2026-11-25'))).toBe(false);
+  });
+  it('only on the chosen days (25 Nov 2026 is a Wednesday)', () => {
+    const fri = got({ routineNudges: [rt({ days: [5] })] });
+    expect(fri.every((p) => new Date(p.at).getDay() === 5)).toBe(true);
+    expect(fri).toHaveLength(1);
+  });
+  it('can be switched off', () => {
+    expect(got({ prefs: { ...DEFAULT_NOTIFY, enabled: true, routines: false }, routineNudges: [rt()] })).toEqual([]);
+  });
+});

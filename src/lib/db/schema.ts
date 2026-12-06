@@ -12,7 +12,7 @@
 import type { DateKey } from '../util/dates';
 
 export const DB_NAME = 'lifeos';
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export const MODULE_IDS = ['tasks', 'goals', 'habits', 'calendar', 'notes', 'wellness', 'finance', 'work', 'study'] as const;
 /** The areas switched on for a brand-new workspace (Work and Study are opt-in). */
@@ -67,6 +67,7 @@ export interface NotifyPrefs {
   reminders?: boolean;            // stand-alone reminders (the Reminders tab), at their time (default on)
   evening?: boolean;              // a check-in before midnight: nothing planned, habits open, reminders waiting (default on)
   eveningTime?: string;           // "HH:MM", default 21:30
+  routines?: boolean;             // a routine's own time, on the days it is due (default on)
 }
 
 export type WidgetId =
@@ -283,6 +284,19 @@ export interface Reminder extends Stamped {
   snoozedUntil: string | null;    // ISO instant: rings again then instead of at date/time
 }
 
+// ---------------------------------------------------------------- v6 records
+
+export interface RoutineStep { id: string; title: string; minutes: number }
+
+/** A guided sequence ("Morning reset": drink water 2 min, stretch 5 min …) you run step by step with a timer. */
+export interface Routine extends Stamped {
+  name: string;
+  steps: RoutineStep[];
+  time: string | null;            // "HH:MM": a nudge at this time on the days it is due
+  days: number[];                 // 0 = Sunday … 6 = Saturday; empty = every day
+  runs: DateKey[];                // the days it was completed (newest last; the last 120 are kept)
+}
+
 // ---------------------------------------------------------------- v2 records
 
 /** A work project or a study subject — the container between a Goal and its Tasks. */
@@ -420,6 +434,7 @@ export interface StoreRecordMap {
   debt_payments: DebtPayment;
   bills: Bill;
   reminders: Reminder;
+  routines: Routine;
   safety: SafetySnapshot;
 }
 export type StoreName = keyof StoreRecordMap;
@@ -462,6 +477,7 @@ export const STORES: Record<StoreName, StoreDef> = {
   debt_payments: { keyPath: 'id', indexes: { by_debt: 'debtId', by_date: 'date' }, dateField: 'date', module: 'finance' },
   bills: { keyPath: 'id', indexes: { by_next: 'nextDue' }, dateField: 'nextDue', module: 'finance' },
   reminders: { keyPath: 'id', indexes: { by_date: 'date' }, dateField: 'date' },
+  routines: { keyPath: 'id', indexes: { by_updated: 'updatedAt' } },
   safety: { keyPath: 'id', indexes: { by_created: 'createdAt' }, local: true },
 };
 
@@ -475,6 +491,9 @@ export const V4_STORES: StoreName[] = ['debts', 'debt_payments', 'bills'];
 
 /** Stores that exist since schema v5 (the Reminders tab). */
 export const V5_STORES: StoreName[] = ['reminders'];
+
+/** Stores that exist since schema v6 (Routines). */
+export const V6_STORES: StoreName[] = ['routines'];
 
 export const STORE_NAMES = Object.keys(STORES) as StoreName[];
 export const BACKUP_STORES = STORE_NAMES.filter((s) => !STORES[s].local);

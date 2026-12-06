@@ -8,6 +8,7 @@
   import CommandCenter from './CommandCenter.svelte';
   import NowCard from './NowCard.svelte';
   import RemindersStrip from './RemindersStrip.svelte';
+  import RoutinesStrip from './RoutinesStrip.svelte';
   import ActivityFeed from './ActivityFeed.svelte';
   import { ChevronDown } from '@lucide/svelte';
   import CustomizeHome from './CustomizeHome.svelte';
@@ -80,6 +81,7 @@
   <CommandCenter />
   <NowCard />
   <RemindersStrip />
+  <RoutinesStrip />
   <QuickCapture /><GettingStarted />
   <PulseRow />
   <RitualsRow /><DayTimeline />

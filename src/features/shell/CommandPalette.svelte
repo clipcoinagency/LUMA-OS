@@ -23,6 +23,9 @@
   import { ListChecks, BellRing } from '@lucide/svelte';
   import { openQuick } from '../quick/quick.svelte';
   import { listReminders } from '../../lib/domain/reminders';
+  import { listRoutines } from '../../lib/domain/routines';
+  import { openRunner } from '../routines/runner.svelte';
+  import { ListOrdered } from '@lucide/svelte';
 
   interface Cmd { id: string; label: string; hint: string; icon: Component; color: string; run: () => void }
 
@@ -87,6 +90,7 @@
       if (ws.enabledModules.includes('habits')) for (const h of (await listHabits()).filter((x) => hit(x.name)).slice(0, 3)) out.push({ id: `h-${h.id}`, label: h.name, hint: 'Habit', icon: Repeat, color: 'var(--mod-habits)', run: go({ name: 'module', module: 'habits' }) });
       if (ws.enabledModules.includes('notes')) for (const n of (await getAll('notes')).filter((x) => hit(x.title || x.content.slice(0, 60))).slice(0, 3)) out.push({ id: `n-${n.id}`, label: n.title || n.content.slice(0, 60), hint: 'Note', icon: NotebookPen, color: 'var(--mod-notes)', run: go({ name: 'module', module: 'notes' }) });
       for (const r of (await listReminders()).filter((x) => hit(x.title)).slice(0, 3)) out.push({ id: `r-${r.id}`, label: r.title, hint: r.done && r.repeat === 'none' ? 'Reminder · done' : 'Reminder', icon: BellRing, color: 'var(--mod-reset)', run: () => openQuick('reminder', { reminder: r }) });
+      for (const r of (await listRoutines()).filter((x) => hit(x.name)).slice(0, 3)) out.push({ id: `rt-${r.id}`, label: r.name, hint: 'Routine · start', icon: ListOrdered, color: 'var(--mod-focus)', run: () => openRunner(r.id) });
       if (mine === seq) found = out;
     })();
   });

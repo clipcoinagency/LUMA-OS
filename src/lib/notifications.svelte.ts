@@ -13,6 +13,7 @@ import type { NotifyPrefs } from './db/schema';
 import { buildHeadline, loadHomeSnapshot, timeLabel } from './domain/home';
 import { listTasks } from './domain/tasks';
 import { listHabits } from './domain/habits';
+import { doneOn as routineDoneOn, listRoutines, totalMinutes } from './domain/routines';
 import { listReminders, ringAt, rolledForward, saveReminder, snoozed } from './domain/reminders';
 import { addDays } from './util/dates';
 import { loadDebtViews } from './domain/debts';
@@ -55,7 +56,7 @@ async function gather(fromMs: number, toMs: number): Promise<PlanInput | null> {
   const st = app.settings, ws = app.workspace;
   if (!st || !ws) return null;
   const now = new Date();
-  const [snap, tasks, active, debts, bills, reminders, habitRows] = await Promise.all([
+  const [snap, tasks, active, debts, bills, reminders, habitRows, routineRows] = await Promise.all([
     loadHomeSnapshot({ enabled: ws.enabledModules, name: st.displayName, currency: st.currency, weekStartsOn: st.weekStartsOn, focusTargetMin: st.focusTargetMin }),
     listTasks(),
     loadActive(),
@@ -63,6 +64,7 @@ async function gather(fromMs: number, toMs: number): Promise<PlanInput | null> {
     ws.enabledModules.includes('finance') ? loadBillViews(keyOf(now)) : Promise.resolve([]),
     listReminders(),
     ws.enabledModules.includes('habits') ? listHabits() : Promise.resolve([]),
+    listRoutines(),
   ]);
   const doneToday = new Map(snap.habits.map((h) => [h.id, h.doneToday]));
   const todayKey = keyOf(now), tomorrowKey = addDays(todayKey, 1);
@@ -71,6 +73,7 @@ async function gather(fromMs: number, toMs: number): Promise<PlanInput | null> {
   return {
     now, fromMs, toMs, prefs: notifyPrefs(), tasksOn: taskNotificationsOn(), weekStartsOn: st.weekStartsOn, name: st.displayName,
     tasks, events: snap.events, reminders,
+    routineNudges: routineRows.filter((r) => r.time).map((r) => ({ id: r.id, name: r.name, steps: r.steps.length, minutes: totalMinutes(r), time: r.time!, days: r.days, doneToday: routineDoneOn(r, keyOf(now)) })),
     habitReminders: habitRows.filter((h) => !h.archived && h.reminderTime).map((h) => ({ id: h.id, name: h.name, frequency: h.frequency, reminderTime: h.reminderTime!, doneToday: doneToday.get(h.id) ?? false })),
     planning: { todayTotal: planned(todayKey), tomorrowTotal: planned(tomorrowKey), overdueReminders: reminders.filter((r) => !(r.done && r.repeat === 'none') && ringAt(rolledForward(r, nowMs)) < nowMs).length },
     habitsActive: snap.habits.length > 0,

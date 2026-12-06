@@ -69,7 +69,7 @@ await page.getByRole('heading', { level: 1, name: /^Good/ }).waitFor({ timeout: 
 
 await soft('Backup reminder banner at 360px', async () => {
   await go(page, 'dashboard');
-  await page.waitForTimeout(400);
+  await reminder(page).waitFor({ timeout: 6000 }).catch(() => {});
   check(await reminder(page).isVisible(), 'Backdated install date shows the overdue banner');
   check(await noOverflow(page), '360px: no horizontal scrolling with the banner showing');
   const notNow = reminder(page).getByRole('button', { name: 'Not now' });

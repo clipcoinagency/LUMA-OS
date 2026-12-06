@@ -2,9 +2,9 @@
 // install (which runs every migration in order) ends up with exactly the same set of stores.
 import { describe, expect, it, afterEach } from 'vitest';
 import { closeDB, openDB } from '../../src/lib/db/idb';
-import { STORE_NAMES, STORES, V2_STORES, V3_STORES, V4_STORES, V5_STORES, SCHEMA_VERSION } from '../../src/lib/db/schema';
+import { STORE_NAMES, STORES, V2_STORES, V3_STORES, V4_STORES, V5_STORES, V6_STORES, SCHEMA_VERSION } from '../../src/lib/db/schema';
 
-const V1_STORES = STORE_NAMES.filter((s) => !V2_STORES.includes(s) && !V3_STORES.includes(s) && !V4_STORES.includes(s) && !V5_STORES.includes(s));
+const V1_STORES = STORE_NAMES.filter((s) => !V2_STORES.includes(s) && !V3_STORES.includes(s) && !V4_STORES.includes(s) && !V5_STORES.includes(s) && !V6_STORES.includes(s));
 
 /** Creates a database as an older release would have left it (only the given stores), with one old task. */
 function rawOld(name: string, version: number, stores: typeof STORE_NAMES): Promise<void> {
@@ -31,7 +31,7 @@ const oldTask = (db: IDBDatabase) => new Promise<unknown>((resolve) => {
 afterEach(async () => { await closeDB(); });
 
 describe('schema migrations', () => {
-  it('is at schema version 5', () => { expect(SCHEMA_VERSION).toBe(5); });
+  it('is at schema version 6', () => { expect(SCHEMA_VERSION).toBe(6); });
 
   it('upgrading a v1 database adds the v2 and v3 stores and keeps existing rows', async () => {
     await rawOld('mig-upgrade-1', 1, V1_STORES);
@@ -63,6 +63,14 @@ describe('schema migrations', () => {
     expect(await oldTask(db)).toMatchObject({ id: 'task_old' });
     for (const s of V5_STORES) expect(db.objectStoreNames.contains(s)).toBe(true);
     expect([...db.transaction('reminders').objectStore('reminders').indexNames]).toEqual(['by_date']);
+  });
+
+  it('upgrading a v5 database adds only the Routines store and keeps existing rows', async () => {
+    await rawOld('mig-upgrade-5', 5, [...V1_STORES, ...V2_STORES, ...V3_STORES, ...V4_STORES, ...V5_STORES]);
+    const db = await openDB('mig-upgrade-5', SCHEMA_VERSION);
+    expect(storeNames(db)).toEqual([...STORE_NAMES].sort());
+    expect(await oldTask(db)).toMatchObject({ id: 'task_old' });
+    for (const s of V6_STORES) expect(db.objectStoreNames.contains(s)).toBe(true);
   });
 
   it('a fresh install ends up with the same stores as an upgrade', async () => {

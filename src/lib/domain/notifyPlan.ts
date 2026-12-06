@@ -11,7 +11,7 @@ import type { DateKey } from '../util/dates';
 export const DEFAULT_NOTIFY: NotifyPrefs = {
   enabled: false, tasks: true, events: true, eventLeadMin: 10,
   habits: true, habitTime: '20:00', morning: true, morningTime: '08:00', reset: true, focus: true, debts: true,
-  reminders: true, evening: true, eveningTime: '21:30',
+  reminders: true, evening: true, eveningTime: '21:30', routines: true,
 };
 
 export interface Planned { key: string; at: number; title: string; body: string; route: string }
@@ -39,6 +39,8 @@ export interface PlanInput {
   bills?: { id: string; name: string; dueDate: DateKey; amount: string }[];
   /** habits with their own reminder time; `doneToday` silences today's nudge once it is ticked */
   habitReminders?: (Pick<Habit, 'id' | 'name' | 'frequency'> & { reminderTime: string; doneToday: boolean })[];
+  /** routines with a time of their own; `doneToday` silences today's nudge once the run is finished */
+  routineNudges?: { id: string; name: string; steps: number; minutes: number; time: string; days: number[]; doneToday: boolean }[];
   /** stand-alone reminders (the Reminders tab) */
   reminders?: Reminder[];
   /** what the evening check-in looks at: tasks dated today / tomorrow (done or not), and reminders already past due */
@@ -131,6 +133,13 @@ export function planNotifications(i: PlanInput): Planned[] {
       for (const h of i.habitReminders ?? []) {
         if (!isDueOn(h.frequency, day) || (isToday && h.doneToday)) continue;
         push({ key: `habit|${h.id}|${day}|${h.reminderTime}`, at: atLocal(day, h.reminderTime), title: h.name, body: 'Time for your habit — tap to tick it off.', route: '#/habits' });
+      }
+    }
+    if (p.routines !== false) {
+      const dow = new Date(atLocal(day, '12:00')).getDay();
+      for (const r of i.routineNudges ?? []) {
+        if ((r.days.length && !r.days.includes(dow)) || (isToday && r.doneToday)) continue;
+        push({ key: `routine|${r.id}|${day}|${r.time}`, at: atLocal(day, r.time), title: r.name, body: `${r.steps} step${r.steps === 1 ? '' : 's'} · ${r.minutes} min — tap to start your routine.`, route: '#/routines' });
       }
     }
     // before midnight: what is still undone today (accurate for today), or a gentle generic nudge for days not seen yet

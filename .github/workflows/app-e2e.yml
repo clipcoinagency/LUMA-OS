@@ -55,6 +55,8 @@ jobs:
         run: node tests/e2e/productivity.mjs --only=${{ matrix.channel }}
       - name: e2e — reminders (tab, any-minute time, repeat, snooze)
         run: node tests/e2e/reminders.mjs --only=${{ matrix.channel }}
+      - name: e2e — routines (templates, guided run, streak, search)
+        run: node tests/e2e/routines.mjs --only=${{ matrix.channel }}
       - name: e2e — widgets (Today window, shortcuts, share target)
         run: node tests/e2e/widgets.mjs --only=${{ matrix.channel }}
       - uses: actions/upload-artifact@v4

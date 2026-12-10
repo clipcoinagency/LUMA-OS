@@ -19,7 +19,7 @@ export const MODULE_IDS = ['tasks', 'goals', 'habits', 'calendar', 'notes', 'wel
 export const DEFAULT_MODULES: readonly ModuleId[] = ['tasks', 'goals', 'habits', 'calendar', 'notes', 'wellness', 'finance'];
 export type ModuleId = (typeof MODULE_IDS)[number];
 
-export type ThemeId = 'paper' | 'ink' | 'nebula' | 'soft' | 'light' | 'dark';
+export type ThemeId = 'paper' | 'ink' | 'nebula' | 'soft' | 'light' | 'dark' | 'glass';
 
 // ---------------------------------------------------------------- records
 
@@ -48,6 +48,8 @@ export interface Settings {
   readingGoal?: number;           // books to finish this year (0/undefined = no goal)
   notify?: NotifyPrefs;           // reminders & system notifications (undefined = never set up; see lib/notifications)
   almanacAuto?: boolean;          // Paper/Night Ink: turn to Night Ink after dark, back to Paper in the morning
+  glassTint?: boolean;            // Glass: "Tinted" — frostier, higher-contrast glass for readability (default clear)
+  gentleStreaks?: boolean;        // habits: one rest day a week doesn't break a streak (undefined = on)
   updatedAt: string;
 }
 

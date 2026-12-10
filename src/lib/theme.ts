@@ -8,13 +8,14 @@ export const THEMES: { id: ThemeId; name: string; mood: string }[] = [
   { id: 'paper', name: 'Paper', mood: 'Warm paper, black ink and one red accent. Calm and editorial.' },
   { id: 'ink', name: 'Night Ink', mood: 'The Paper look for evenings. Deep ink with bone-white type.' },
   { id: 'nebula', name: 'Nebula', mood: 'Liquid violet glass, iridescent edges and a quiet starfield.' },
+  { id: 'glass', name: 'Glass', mood: 'Clear liquid glass over a living colour field. Light bends at every edge.' },
 ];
 
 export const themeName = (t: ThemeId) => THEMES.find((x) => x.id === t)?.name ?? 'Soft';
-export type StyleId = 'almanac' | 'nebula' | 'aurora';
+export type StyleId = 'almanac' | 'nebula' | 'glass' | 'aurora';
 /** Paper and Night Ink share the Almanac layout (rules instead of glass, editorial type); Nebula is
  *  liquid glass; the original three themes are "aurora" and are never changed by the new looks. */
-export const styleOf = (t: ThemeId): StyleId => (t === 'paper' || t === 'ink' ? 'almanac' : t === 'nebula' ? 'nebula' : 'aurora');
+export const styleOf = (t: ThemeId): StyleId => (t === 'paper' || t === 'ink' ? 'almanac' : t === 'nebula' ? 'nebula' : t === 'glass' ? 'glass' : 'aurora');
 /** The new looks (Paper, Night Ink, Nebula) carry the extra sections and features. */
 export const isNewLook = (t: ThemeId | undefined): boolean => !!t && styleOf(t) !== 'aurora';
 

@@ -10,6 +10,7 @@ export type Route =
   | { name: 'seals' }               // new looks: Seals
   | { name: 'reminders' }           // the Reminders tab
   | { name: 'routines' }            // guided step-by-step routines
+  | { name: 'year' }                // the Year planner (word of the year, quarters, year at a glance, pixels, review)
   | { name: 'widget' }              // the small always-on-top "Today" window (pop-out)
   | { name: 'settings'; section?: string }
   | { name: 'dev'; page: 'design' | 'data' };
@@ -27,6 +28,7 @@ export function parse(hash: string): Route {
   if (a === 'seals') return { name: 'seals' };
   if (a === 'reminders') return { name: 'reminders' };
   if (a === 'routines') return { name: 'routines' };
+  if (a === 'year') return { name: 'year' };
   if (a === 'widget') return { name: 'widget' };
   if (a === 'settings') return { name: 'settings', section: b };
   if (a === 'dev') return { name: 'dev', page: b === 'data' ? 'data' : 'design' };
@@ -43,6 +45,7 @@ export function href(r: Route): string {
     case 'seals': return '#/seals';
     case 'reminders': return '#/reminders';
     case 'routines': return '#/routines';
+    case 'year': return '#/year';
     case 'widget': return '#/widget';
     case 'settings': return r.section ? `#/settings/${r.section}` : '#/settings';
     case 'dev': return `#/dev/${r.page}`;

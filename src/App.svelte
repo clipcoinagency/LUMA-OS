@@ -25,6 +25,7 @@
   import RemindersPage from './features/reminders/RemindersPage.svelte';
   import RoutinesPage from './features/routines/RoutinesPage.svelte';
   import RoutineRunner from './features/routines/RoutineRunner.svelte';
+  import YearPage from './features/year/YearPage.svelte';
   import { parseAction, parseShare, withoutShare } from './lib/domain/deeplink';
   import { openQuick } from './features/quick/quick.svelte';
   import { openPlanDay } from './features/dashboard/plan.svelte';
@@ -132,6 +133,7 @@
           {:else if route.name === 'module'}<ModulePage module={route.module} />
           {:else if route.name === 'reminders'}<RemindersPage />
           {:else if route.name === 'routines'}<RoutinesPage />
+          {:else if route.name === 'year'}<YearPage />
           {:else if route.name === 'insights'}<InsightsPage />
           {:else if route.name === 'reset'}<ResetPage />
           {:else if route.name === 'close'}<ClosePage />

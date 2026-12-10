@@ -1,10 +1,10 @@
 <script lang="ts">
   // Boot → (onboarding | workspace). Routes are hash-based so they work from file:// too.
   import { onMount } from 'svelte';
-  import { fade, fly } from 'svelte/transition';
+  import { fade } from 'svelte/transition';
   import { app } from './lib/app.svelte';
   import { router } from './lib/router.svelte';
-  import { dur } from './lib/motion';
+  import { dur, reducedMotion, springOut, SPRINGS } from './lib/motion';
   import Button from './lib/ui/Button.svelte';
   import ErrorState from './lib/ui/ErrorState.svelte';
   import Toaster from './lib/ui/Toaster.svelte';
@@ -88,6 +88,13 @@
     if (ob && wasOnboarded === false) router.go({ name: 'dashboard' });
     if (ob !== undefined) wasOnboarded = ob;
   });
+  // The page's own entrance, for engines without View Transitions (the router runs those): a 12px rise on
+  // the no-bounce spring, transform only — never opacity, which would make the page a backdrop root and
+  // flash every glass card inside it. Stands down while a View Transition is doing the job.
+  function pageIn(_node: Element) {
+    if (router.transitioning || reducedMotion()) return { duration: 0 };
+    return { duration: dur(SPRINGS.smooth.ms), easing: springOut, css: (t: number) => `transform: translateY(${((1 - t) * 12).toFixed(2)}px)` };
+  }
   // move focus to the new page for keyboard + screen-reader users
   $effect(() => {
     void routeKey;
@@ -128,7 +135,7 @@
   <div in:fade={{ duration: dur(300) }}>
     <AppShell>
       {#key routeKey}
-        <div class="page" in:fly={{ y: 10, duration: dur(260), delay: dur(40) }}>
+        <div class="page" in:pageIn>
           {#if route.name === 'dashboard'}<Dashboard />
           {:else if route.name === 'module'}<ModulePage module={route.module} />
           {:else if route.name === 'reminders'}<RemindersPage />

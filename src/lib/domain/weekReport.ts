@@ -4,7 +4,7 @@
 import { addDays, eachDay, formatDateKey, type DateKey } from '../util/dates';
 import { getAll, getRange } from '../db/idb';
 import type { Goal, GoalProgress, Habit, HabitLog, FocusSession, ModuleId, Task, Transaction, WellnessDay, Workout } from '../db/schema';
-import { isDueOn, habitStats } from './habits';
+import { isDueOn, habitStats, loadGentleStreaks } from './habits';
 import { formatMinutes, sumMinutes } from './focus';
 import { formatMoney } from '../util/money';
 
@@ -22,6 +22,8 @@ export interface RawWeekData {
   transactions: Transaction[];
   goals: Goal[];
   goalProgress: GoalProgress[];
+  /** gentle streaks (one rest day a week) — strict when absent */
+  gentleStreaks?: boolean;
 }
 
 export interface DayStat { date: DateKey; tasksDone: number; habitChecks: number; focusMin: number }
@@ -125,7 +127,7 @@ export function computeWeekReport(raw: RawWeekData): WeekReport {
   }
 
   const streaks = on('habits')
-    ? activeHabits.map((h) => ({ name: h.name, current: habitStats(h, new Set(raw.habitLogs.filter((l) => l.habitId === h.id).map((l) => l.date)), end, raw.weekStartsOn).current }))
+    ? activeHabits.map((h) => ({ name: h.name, current: habitStats(h, new Set(raw.habitLogs.filter((l) => l.habitId === h.id).map((l) => l.date)), end, raw.weekStartsOn, { gentle: !!raw.gentleStreaks }).current }))
         .filter((s) => s.current >= 3).sort((a, b) => b.current - a.current).slice(0, 3)
     : [];
 
@@ -184,13 +186,13 @@ export function detectWins(r: WeekReport, currency = 'USD'): Win[] {
 
 // ---------------------------------------------------------------- loading
 
-export async function loadWeekReport(start: DateKey, o: { weekStartsOn: 0 | 1; enabled: ModuleId[]; currency: string }): Promise<WeekReport> {
+export async function loadWeekReport(start: DateKey, o: { weekStartsOn: 0 | 1; enabled: ModuleId[]; currency: string; gentleStreaks?: boolean }): Promise<WeekReport> {
   const prevStart = addDays(start, -7), end = addDays(start, 6);
-  const [tasks, habits, habitLogs, sessions, workouts, wellness, transactions, goals, goalProgress] = await Promise.all([
+  const [tasks, habits, habitLogs, sessions, workouts, wellness, transactions, goals, goalProgress, gentleStreaks] = await Promise.all([
     getAll('tasks'), getAll('habits'), getAll('habit_logs'), getRange('focus_sessions', 'by_date', prevStart, end),
     getRange('workouts', 'by_date', prevStart, end), getRange('wellness', 'by_date', prevStart, end), getRange('transactions', 'by_date', prevStart, end),
-    getAll('goals'), getAll('goal_progress'),
+    getAll('goals'), getAll('goal_progress'), o.gentleStreaks ?? loadGentleStreaks(),
   ]);
-  return computeWeekReport({ start, weekStartsOn: o.weekStartsOn, enabled: o.enabled, currency: o.currency, tasks, habits, habitLogs, sessions, workouts, wellness, transactions, goals, goalProgress });
+  return computeWeekReport({ start, weekStartsOn: o.weekStartsOn, enabled: o.enabled, currency: o.currency, gentleStreaks, tasks, habits, habitLogs, sessions, workouts, wellness, transactions, goals, goalProgress });
 }
 

@@ -1,0 +1,69 @@
+<script lang="ts">
+  // "<year> in review": the year's real totals from your own records. A stat with nothing behind it is left out —
+  // never shown as zero, never estimated.
+  import { CheckCheck, Timer, Repeat, Flame, BookOpen, NotebookPen, ListOrdered } from '@lucide/svelte';
+  import type { Component } from 'svelte';
+  import { MOODS } from '../../lib/moods';
+  import type { ReviewStats } from '../../lib/domain/year';
+
+  interface Props { stats: ReviewStats; partial: boolean }
+  let { stats, partial }: Props = $props();
+
+  interface Stat { id: string; value: string; label: string; sub?: string; icon: Component; c: string }
+  const n = (x: number) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(x);
+  const items = $derived.by((): Stat[] => {
+    const s = stats, out: Stat[] = [];
+    if (s.tasksDone) out.push({ id: 'tasks', value: n(s.tasksDone), label: `task${s.tasksDone === 1 ? '' : 's'} done`, icon: CheckCheck, c: 'var(--mod-tasks)' });
+    if (s.focusHours) out.push({ id: 'focus', value: n(s.focusHours), label: `hour${s.focusHours === 1 ? '' : 's'} of focus`, icon: Timer, c: 'var(--mod-focus)' });
+    if (s.habitCheckins) out.push({ id: 'habits', value: n(s.habitCheckins), label: `habit check-in${s.habitCheckins === 1 ? '' : 's'}`, icon: Repeat, c: 'var(--mod-habits)' });
+    if (s.longestStreak) out.push({ id: 'streak', value: n(s.longestStreak.days), label: 'days in a row', sub: s.longestStreak.habit, icon: Flame, c: 'var(--mod-habits)' });
+    if (s.booksFinished) out.push({ id: 'books', value: n(s.booksFinished), label: `book${s.booksFinished === 1 ? '' : 's'} finished`, icon: BookOpen, c: 'var(--mod-study)' });
+    if (s.journalEntries) out.push({ id: 'journal', value: n(s.journalEntries), label: `journal entr${s.journalEntries === 1 ? 'y' : 'ies'}`, icon: NotebookPen, c: 'var(--mod-notes)' });
+    if (s.routineRuns) out.push({ id: 'routines', value: `${n(s.routineRuns)}${s.routineRunsCapped ? '+' : ''}`, label: `routine${s.routineRuns === 1 ? '' : 's'} run`, icon: ListOrdered, c: 'var(--mod-focus)' });
+    return out;
+  });
+  const mood = $derived(stats.topMood ? MOODS[stats.topMood - 1]! : null);
+</script>
+
+<section class="rv" aria-labelledby="rv-h">
+  <div class="sh">
+    <h2 id="rv-h">{stats.year} in review</h2>
+    <p class="muted">{partial ? `So far — from your own records, nothing estimated.` : 'From your own records, nothing estimated.'}</p>
+  </div>
+  <ul class="grid">
+    {#each items as it, i (it.id)}
+      <li class="st gcard" class:lead={i === 0} style="--c:{it.c}">
+        <span class="ic" aria-hidden="true"><it.icon size={18} /></span>
+        <span class="v num">{it.value}</span>
+        <span class="l">{it.label}</span>
+        {#if it.sub}<span class="sub">{it.sub}</span>{/if}
+      </li>
+    {/each}
+    {#if mood}
+      <li class="st gcard mood" style="--c:{mood.color}">
+        <span class="ic" aria-hidden="true"><mood.icon size={18} /></span>
+        <span class="v">{mood.label}</span>
+        <span class="l">most common mood</span>
+        <span class="sub">across {stats.moodDays} day{stats.moodDays === 1 ? '' : 's'}</span>
+      </li>
+    {/if}
+  </ul>
+</section>
+
+<style>
+  .rv { margin-top: var(--space-8); }
+  .sh { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-5); flex-wrap: wrap; margin-bottom: var(--space-4); }
+  .sh h2 { margin: 0; font-size: var(--text-xl); }
+  .sh p { margin: 0; font-size: var(--text-sm); }
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); grid-auto-flow: dense; }
+  .st { display: grid; align-content: start; gap: 2px; padding: var(--space-4) var(--space-5) var(--space-5); min-width: 0; }
+  .st.lead { grid-column: span 2; }
+  @media (max-width: 400px) { .st.lead { grid-column: auto; } }
+  .ic { width: 32px; height: 32px; border-radius: var(--radius-sm); display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); margin-bottom: var(--space-3); }
+  .v { font: 500 var(--text-3xl) / 1 var(--font-display); letter-spacing: -0.04em; color: var(--text); font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
+  .lead .v { font-size: var(--text-4xl); }
+  .mood .v { font-size: var(--text-2xl); color: var(--c); letter-spacing: -0.02em; }
+  .l { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
+  .sub { color: var(--text-3); font-size: var(--text-xs); overflow-wrap: anywhere; }
+  :global(:root[data-style='almanac']) .ic { border-radius: 0; }
+</style>

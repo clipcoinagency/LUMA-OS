@@ -1,19 +1,20 @@
 <script lang="ts">
-  import { Plus, Repeat, Pencil, Archive } from '@lucide/svelte';
+  import { Plus, Repeat, Pencil, Archive, Feather, Moon } from '@lucide/svelte';
   import PageHeader from '../PageHeader.svelte';
   import Button from '../../../lib/ui/Button.svelte';
   import Checkbox from '../../../lib/ui/Checkbox.svelte';
+  import Switch from '../../../lib/ui/Switch.svelte';
   import DayStrip from '../../../lib/ui/DayStrip.svelte';
   import EmptyState from '../../../lib/ui/EmptyState.svelte';
   import Modal from '../../../lib/ui/Modal.svelte';
   import MonthGrid from '../../../lib/ui/MonthGrid.svelte';
   import MonthNav from '../../../lib/ui/MonthNav.svelte';
-  import { changes } from '../../../lib/db/changes.svelte';
+  import { bump, changes } from '../../../lib/db/changes.svelte';
   import { clock } from '../../../lib/clock.svelte';
   import { app } from '../../../lib/app.svelte';
   import { openQuick } from '../../quick/quick.svelte';
-  import { frequencyLabel, habitStats, isDueOn, listHabits, logsByHabit, setHabitDone, type HabitStats } from '../../../lib/domain/habits';
-  import { startOfMonth, type DateKey } from '../../../lib/util/dates';
+  import { frequencyLabel, gentleStreaksOn, habitStats, isDueOn, listHabits, logsByHabit, setHabitDone, type HabitStats } from '../../../lib/domain/habits';
+  import { addDays, formatDateKey, startOfMonth, type DateKey } from '../../../lib/util/dates';
   import type { Habit } from '../../../lib/db/schema';
 
   const reminderLabel = (hm: string) => { const [hh = 0, mm = 0] = hm.split(':').map(Number); return new Intl.DateTimeFormat(app.settings?.locale ?? undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, hh, mm)); };
@@ -27,11 +28,12 @@
     void changes.version;
     const day = clock.today;
     const ws = app.settings?.weekStartsOn ?? 1;
+    const gentle = gentleStreaksOn(app.settings);
     void (async () => {
       const habits = await listHabits(true);
       rows = await Promise.all(habits.map(async (h) => {
         const done = await logsByHabit(h.id);
-        return { habit: h, done, stats: habitStats(h, done, day, ws) };
+        return { habit: h, done, stats: habitStats(h, done, day, ws, { gentle }) };
       }));
     })();
   });
@@ -41,6 +43,22 @@
   const detail = $derived(rows?.find((r) => r.habit.id === detailId) ?? null);
   const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%`);
   const streakUnit = (s: HabitStats, n: number) => `${n} ${s.unit}${n === 1 ? '' : 's'}`;
+
+  // Gentle streaks live here (not in Settings): the people who care about streaks are on this page.
+  const gentle = $derived(gentleStreaksOn(app.settings));
+  let savingGentle = false;
+  async function setGentle(v: boolean) {
+    if (savingGentle) return;
+    savingGentle = true;
+    try { await app.updateSettings({ gentleStreaks: v }); bump(); } finally { savingGentle = false; }
+  }
+  /** 'Rest day · Tue' (a rest day this week) or 'Rest week · 14 Sep' — the next miss would break the streak */
+  function restLabel(s: HabitStats): string | null {
+    if (!s.gentle || !s.recentRest || s.current === 0) return null;
+    if (s.unit === 'week') return `Rest week · ${formatDateKey(s.recentRest, { day: 'numeric', month: 'short' })}`;
+    const r = s.recentRest;
+    return `Rest day · ${r === addDays(clock.today, -1) ? 'yesterday' : formatDateKey(r, { weekday: 'short' })}`;
+  }
 
   function openDetail(id: string) { detailId = id; month = startOfMonth(clock.today); }
   async function toggleDay(d: DateKey) {
@@ -62,6 +80,10 @@
       </EmptyState>
     </div>
   {:else}
+    <div class="gentle" class:on={gentle}>
+      <span class="gi" aria-hidden="true"><Feather size={18} /></span>
+      <div class="gs"><Switch label="Gentle streaks" description="One rest day a week won’t break a streak." checked={gentle} onchange={(v) => void setGentle(v)} /></div>
+    </div>
     <ul class="habits">
       {#each active as r (r.habit.id)}
         {@const h = r.habit}
@@ -75,7 +97,10 @@
             <button type="button" class="edit" aria-label="Edit {h.name}" onclick={() => openQuick('habit', { habit: $state.snapshot(h) })}><Pencil size={16} /></button>
           </div>
           <div class="stats">
-            <div><span class="v num">{streakUnit(r.stats, r.stats.current)}</span><span class="l">Current streak</span></div>
+            <div>
+              <span class="v num">{streakUnit(r.stats, r.stats.current)}</span><span class="l">Current streak</span>
+              {#if restLabel(r.stats)}<span class="rest" title="A missed {r.stats.unit} that didn’t break the streak. The next miss in a {r.stats.unit === 'week' ? '4-week' : '7-day'} window will."><Moon size={11} aria-hidden="true" />{restLabel(r.stats)}</span>{/if}
+            </div>
             <div><span class="v num">{streakUnit(r.stats, r.stats.best)}</span><span class="l">Best streak</span></div>
             <div><span class="v num">{pct(r.stats.rate)}</span><span class="l">Last 30 days</span></div>
           </div>
@@ -110,10 +135,11 @@
     <MonthGrid {month} today={clock.today} weekStartsOn={app.settings?.weekStartsOn ?? 1} label="{detail.habit.name} history" compact onselect={toggleDay}>
       {#snippet cell(d)}
         {#if detail.done.has(d)}<span class="dot on" style="background:{detail.habit.color}" aria-label="done"></span>
+        {:else if detail.stats.unit === 'day' && detail.stats.restDays.includes(d)}<span class="dot rest" style="--c:{detail.habit.color}" aria-label="rest day"></span>
         {:else if d <= clock.today && d >= detail.habit.createdOn && isDueOn(detail.habit.frequency, d)}<span class="dot miss" aria-label="missed"></span>{/if}
       {/snippet}
     </MonthGrid>
-    <p class="meta legend"><span class="dot on" style="background:{detail.habit.color}"></span> done <span class="dot miss"></span> missed. Future days can't be checked.</p>
+    <p class="meta legend"><span class="dot on" style="background:{detail.habit.color}"></span> done <span class="dot miss"></span> missed{#if detail.stats.gentle && detail.stats.unit === 'day'} <span class="dot rest" style="--c:{detail.habit.color}"></span> rest day{/if}. Future days can't be checked.</p>
   {/if}
 </Modal>
 
@@ -139,5 +165,20 @@
   .dhead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
   .dot.miss { background: transparent; border: 1.5px solid var(--border-strong); }
+  .dot.rest { background: color-mix(in srgb, var(--c) 22%, transparent); border: 1.5px dashed var(--c); }
+  .rest { display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin-top: 2px; padding: 1px 7px 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 650; white-space: nowrap;
+    color: var(--text-2); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px dashed color-mix(in srgb, var(--c) 55%, transparent); }
+  .rest :global(svg) { color: var(--c); flex: none; }
+  .gentle { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+    background: var(--surface); border: var(--card-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); }
+  .gi { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md); color: var(--mod-habits); background: color-mix(in srgb, var(--mod-habits) 12%, transparent);
+    transition: transform var(--dur-slow) var(--ease-emphasis), background-color var(--dur) var(--ease-out); }
+  .gentle.on .gi { background: color-mix(in srgb, var(--mod-habits) 20%, transparent); transform: rotate(-12deg); }
+  .gs { flex: 1; min-width: 0; }
+  .gs :global(.desc) { font-size: var(--text-xs); }
+  @media (max-width: 420px) { .gentle { padding-right: var(--space-3); } }
+  :global(:root[data-style='almanac']) .gentle { border-radius: 0; box-shadow: none; background: transparent; border: 0; border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding-left: 0; }
+  :global(:root[data-style='almanac']) .gi { background: none; border-radius: 0; }
+  :global(:root[data-style='almanac']) .rest { border-radius: 0; background: none; font: 500 10px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
   .legend { display: flex; align-items: center; gap: 6px; margin-top: var(--space-3); }
 </style>

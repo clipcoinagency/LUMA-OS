@@ -30,4 +30,12 @@
 
   /* ---- Nebula (liquid glass) ---------------------------------------------------- */
   :global(:root[data-style='nebula']) .fill { background-image: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .25)); }
+
+  /* ---- Glass (clear liquid glass) ------------------------------------------------
+     a clear groove with an inner shade; the fill is a glossy bead of colour (highlight on its upper half) */
+  :global(:root[data-style='glass']) .track { background: rgba(16, 30, 80, .08); box-shadow: inset 0 1px 2px rgba(16, 30, 80, .1), 0 1px 0 rgba(255, 255, 255, .7); }
+  :global(:root[data-style='glass']) .fill {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 55%, rgba(0, 0, 0, .06));
+    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .4), 0 1px 6px color-mix(in srgb, var(--fillc, var(--accent)) 40%, transparent);
+  }
 </style>

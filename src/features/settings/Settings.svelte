@@ -111,6 +111,9 @@
     {#if s.theme === 'paper' || s.theme === 'ink'}
       <div class="gap"><Switch label="Turn the page at night" description="Paper from 7 am, Night Ink from 7 pm — switches by itself." checked={!!s.almanacAuto} onchange={(v) => app.updateSettings({ almanacAuto: v })} /></div>
     {/if}
+    {#if s.theme === 'glass'}
+      <div class="gap"><Switch label="Tinted glass" description="Frostier panels with more contrast. Easier to read over the colour." checked={!!s.glassTint} onchange={(v) => app.updateSettings({ glassTint: v })} /></div>
+    {/if}
     <div class="gap">
       <Segmented label="Density" value={prefs.density} onchange={(v) => prefs.setDensity(v === 'compact' ? 'compact' : 'comfortable')} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} />
       <p class="meta">Compact fits more on screen. This applies to this device only.</p>

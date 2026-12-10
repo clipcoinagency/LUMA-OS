@@ -75,4 +75,21 @@
   animation: nb-burst .7s var(--ease-out) forwards;
   }
   @keyframes nb-burst { 0% { opacity: 1; transform: scale(.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
+
+  /* ---- Glass (clear liquid glass) ------------------------------------------------
+     an empty check is a clear bead with a rim of light; done fills with the colour plus a gloss, and a soft
+     bloom of that colour spreads out behind it */
+  :global(:root[data-style='glass']) svg { background: rgba(255, 255, 255, .5); border-color: rgba(20, 34, 84, .26); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9); }
+  :global(:root[data-style='glass']) .on svg {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 55%), var(--c); border-color: transparent;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 3px 10px color-mix(in srgb, var(--c) 40%, transparent);
+  }
+  :global(:root[data-style='glass']) .cb:hover svg { border-color: var(--c); }
+  :global(:root[data-style='glass']) .on path { stroke: #fff; }
+  :global(:root[data-style='glass']) .stamp::before {
+    content: ''; position: absolute; inset: 0; margin: auto; width: calc(var(--s) * 2.4); height: calc(var(--s) * 2.4); border-radius: 50%; pointer-events: none; z-index: 0;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 34%, transparent), transparent);
+    animation: gl-bloom .7s var(--ease-out) forwards;
+  }
+  @keyframes gl-bloom { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
 </style>

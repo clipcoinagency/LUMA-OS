@@ -8,7 +8,7 @@ import { addDays, diffDays, eachDay, weekday, startOfWeek, type DateKey } from '
 import { formatMoney } from '../util/money';
 import { getAll } from '../db/idb';
 import type { FinanceCategory, FocusSession, Goal, GoalProgress, Habit, HabitLog, ModuleId, Task, Transaction, WellnessDay, Workout } from '../db/schema';
-import { habitStats, isDueOn } from './habits';
+import { habitStats, isDueOn, loadGentleStreaks } from './habits';
 import { formatMinutes, sumMinutes } from './focus';
 import { goalPace } from './goals';
 import { patternInsights } from './patterns';
@@ -28,6 +28,8 @@ export interface InsightsData {
   categories: FinanceCategory[];
   goals: Goal[];
   goalProgress: GoalProgress[];
+  /** gentle streaks (one rest day a week) — strict when absent */
+  gentleStreaks?: boolean;
   /** New looks only: weekly task rhythm uses the last 8 COMPLETE weeks (the original looks keep counting this week). */
   fullWeeksOnly?: boolean;
 }
@@ -110,7 +112,7 @@ export function computeInsights(d: InsightsData): InsightsResult {
   // ---------------------------------------------------------------- habits
   if (on('habits')) {
     const habits = d.habits.filter((h) => !h.archived);
-    const stats = habits.map((h) => ({ h, s: habitStats(h, new Set(d.habitLogs.filter((l) => l.habitId === h.id).map((l) => l.date)), d.today, d.weekStartsOn) })).filter((x) => x.s.rate !== null);
+    const stats = habits.map((h) => ({ h, s: habitStats(h, new Set(d.habitLogs.filter((l) => l.habitId === h.id).map((l) => l.date)), d.today, d.weekStartsOn, { gentle: !!d.gentleStreaks }) })).filter((x) => x.s.rate !== null);
     if (stats.length && d.habitLogs.length >= 12 && days >= 14) {
       const sorted = [...stats].sort((a, b) => (b.s.rate ?? 0) - (a.s.rate ?? 0));
       const top = sorted[0]!, low = sorted[sorted.length - 1]!;
@@ -245,10 +247,10 @@ export function computeInsights(d: InsightsData): InsightsResult {
 /** Day indices in the user's week order (Mon-first or Sun-first). */
 function orderWeek(ws: 0 | 1): number[] { return Array.from({ length: 7 }, (_, i) => (i + ws) % 7); }
 
-export async function loadInsightsData(o: { today: DateKey; weekStartsOn: 0 | 1; enabled: ModuleId[]; currency: string; fullWeeksOnly?: boolean }): Promise<InsightsData> {
-  const [tasks, habits, habitLogs, sessions, workouts, wellness, transactions, categories, goals, goalProgress] = await Promise.all([
+export async function loadInsightsData(o: { today: DateKey; weekStartsOn: 0 | 1; enabled: ModuleId[]; currency: string; fullWeeksOnly?: boolean; gentleStreaks?: boolean }): Promise<InsightsData> {
+  const [tasks, habits, habitLogs, sessions, workouts, wellness, transactions, categories, goals, goalProgress, gentleStreaks] = await Promise.all([
     getAll('tasks'), getAll('habits'), getAll('habit_logs'), getAll('focus_sessions'), getAll('workouts'), getAll('wellness'),
-    getAll('transactions'), getAll('finance_categories'), getAll('goals'), getAll('goal_progress'),
+    getAll('transactions'), getAll('finance_categories'), getAll('goals'), getAll('goal_progress'), o.gentleStreaks ?? loadGentleStreaks(),
   ]);
-  return { ...o, tasks, habits, habitLogs, sessions, workouts, wellness, transactions, categories, goals, goalProgress };
+  return { ...o, gentleStreaks, tasks, habits, habitLogs, sessions, workouts, wellness, transactions, categories, goals, goalProgress };
 }

@@ -35,6 +35,7 @@ class AppState {
       applyTheme(shownTheme(info.settings.theme, info.settings.almanacAuto), false);
       setInterval(() => this.syncAutoTheme(), 60_000); // "turn the page at night" (Paper / Night Ink only)
       applyMotion(info.settings.reduceMotion);
+      applyGlassTint(!!info.settings.glassTint);
       this.status = 'ready';
       // Durable storage where the browser grants it silently; never blocks (Firefox prompts).
       if (this.platform !== 'file') void requestPersistentStorage();
@@ -59,6 +60,7 @@ class AppState {
     this.firstRun = s.firstRun;
     applyTheme(shownTheme(s.settings.theme, s.settings.almanacAuto), true);
     applyMotion(s.settings.reduceMotion);
+    applyGlassTint(!!s.settings.glassTint);
     void this.refreshBackupReminder();
   }
 
@@ -77,6 +79,7 @@ class AppState {
       applyTheme(shownTheme(patch.theme ?? this.settings?.theme ?? 'soft', patch.almanacAuto ?? this.settings?.almanacAuto), true);
     }
     if (patch.reduceMotion !== undefined) applyMotion(patch.reduceMotion);
+    if (patch.glassTint !== undefined) applyGlassTint(patch.glassTint);
     this.settings = await saveSettings(patch);
     if (patch.backupReminderDays !== undefined) void this.refreshBackupReminder();
   }
@@ -120,4 +123,10 @@ export function applyTheme(theme: ThemeId, animate: boolean) {
 
 export function applyMotion(reduce: boolean) {
   document.documentElement.dataset.reduceMotion = String(reduce);
+}
+
+/** Glass only: "Tinted" frosts the panels for more contrast (glass.css reads html[data-glass-tint]). Set for
+ *  every look so switching to Glass later needs no extra step; the other looks never read it. */
+export function applyGlassTint(tint: boolean) {
+  document.documentElement.dataset.glassTint = String(tint);
 }

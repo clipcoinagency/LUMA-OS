@@ -456,3 +456,84 @@
   --scrim: rgba(6, 2, 16, .6);
   color-scheme: dark;
 }
+
+/* =====================================================================================================
+   GLASS — clear liquid glass (in the spirit of iOS 26 "Clear"). A light page with a slowly flowing field of
+   sky, peach, mint and a little lilac light behind panels you can see through. Dark ink type, one electric
+   cobalt accent for action, warm coral for meaning (overdue, streaks, the second series). Radii are larger
+   and concentric; buttons are pills. Panels are translucent white with a bright rim of light on the top-left
+   and a faint shade along the bottom. --surface stays near-opaque: it is the fallback when backdrop-filter is
+   missing, the ThemePicker tile and the colour the home-screen widgets read. Content panels inside the page
+   get their translucency from glass.css. "Tinted" (data-glass-tint) makes everything frostier. */
+[data-theme='glass'] {
+  --font-display: 'Nebula Sans', 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display-weight: 560;
+  --display-tracking: -0.04em;
+
+  --bg: #e6ecf7;
+  --bg-accent:
+    radial-gradient(62% 70% at 88% 6%, rgba(92, 168, 255, .62), transparent 70%),
+    radial-gradient(58% 64% at 6% 96%, rgba(255, 150, 118, .55), transparent 70%),
+    radial-gradient(48% 52% at 64% 74%, rgba(96, 222, 186, .45), transparent 70%),
+    radial-gradient(42% 46% at 10% 8%, rgba(184, 160, 255, .42), transparent 70%);
+  --surface: #f8faff;
+  --surface-2: rgba(16, 28, 72, .05);
+  --surface-3: rgba(16, 28, 72, .09);
+  --border: rgba(20, 34, 84, .11);
+  --border-strong: rgba(20, 34, 84, .22);
+  --text: #0f1630;
+  --text-2: #3b4566;   /* ≥ 6.5:1 on the clear glass over the brightest part of the field */
+  --text-3: #626c8a;   /* decorative / meta only */
+
+  --accent: #1652f0;       /* electric cobalt; white text on it = 6.0:1 */
+  --accent-hover: #0f44d6;
+  --accent-soft: rgba(22, 82, 240, .12);
+  --accent-ink: #1243c9;
+  --on-accent: #ffffff;
+  --accent-2: #ff6a4d;     /* warm coral — used for meaning, never as a second brand colour */
+  --accent-2-soft: rgba(255, 106, 77, .14);
+  --accent-grad: linear-gradient(135deg, #2563ff 0%, #1450f0 55%, #0f3cc8 100%);
+
+  --success: #0c8459; --success-soft: rgba(12, 160, 108, .14);
+  --warning: #a84d00; --warning-soft: rgba(240, 140, 30, .16);
+  --danger: #d1361f;  --danger-soft: rgba(255, 90, 60, .14);
+  --info: #1d5fd6;    --info-soft: rgba(29, 95, 214, .12);
+
+  --focus: 0 0 0 2px rgba(255, 255, 255, .95), 0 0 0 4.5px #1652f0;
+  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, .75), 0 1px 2px rgba(20, 34, 90, .05), 0 6px 18px rgba(30, 48, 120, .07);
+  --shadow-2: inset 0 1px 0 rgba(255, 255, 255, .8), 0 2px 6px rgba(20, 34, 90, .06), 0 16px 38px rgba(30, 48, 120, .12);
+  --shadow-3: 0 10px 24px rgba(20, 34, 90, .10), 0 36px 80px rgba(30, 48, 120, .20);
+  --glow: inset 0 1px 0 rgba(255, 255, 255, .55);
+
+  --radius-xs: 10px; --radius-sm: 14px; --radius-md: 18px; --radius-lg: 24px; --radius-xl: 30px; --radius-2xl: 38px;
+  --radius-btn: 999px;
+  --card-border: 1px solid rgba(255, 255, 255, .72);
+
+  /* module colours: clear, saturated inks that hold up on white glass (icons ≥ 3:1) */
+  --mod-tasks: #1652f0; --mod-goals: #d9730d; --mod-habits: #0a9a6c; --mod-calendar: #e8483a;
+  --mod-notes: #b8860b; --mod-wellness: #e03d7a; --mod-finance: #0b8fa6;
+  --mod-work: #3d5bd9; --mod-study: #ec6a1e; --mod-focus: #7b4fe0; --mod-insights: #0a9d94; --mod-reset: #c47a0a;
+
+  /* the living field behind the glass (Aurora.svelte paints a fourth, lilac, light for this look) */
+  --aurora-1: rgba(84, 162, 255, .70);   /* sky */
+  --aurora-2: rgba(255, 146, 112, .62);  /* peach-coral */
+  --aurora-3: rgba(80, 220, 180, .52);   /* mint */
+  --aurora-4: rgba(178, 150, 255, .50);  /* lilac */
+
+  --glass-bg: rgba(255, 255, 255, .34);
+  --glass-bg-strong: rgba(255, 255, 255, .5);
+  --glass-border: rgba(255, 255, 255, .78);
+  --glass-edge: rgba(24, 44, 120, .10);
+  --glass-highlight: inset 1px 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(20, 40, 110, .07), inset 0 0 14px rgba(255, 255, 255, .28);
+  --glass-shadow: 0 1px 2px rgba(20, 34, 90, .06), 0 10px 28px rgba(30, 48, 120, .11), 0 34px 70px -26px rgba(30, 48, 120, .22);
+  --glass-blur: 24px;
+  --glass-sat: 1.9;
+  --ring-track: rgba(16, 30, 80, .09);
+  --solid-highlight: inset 0 1px 0 rgba(255, 255, 255, .9);
+  /* content glass: lower blur than the nav (cheap on Android, and the field behind is already soft) */
+  --glass-fill: rgba(255, 255, 255, .5);
+  --card-bg: rgba(255, 255, 255, .46); --card-edge: rgba(255, 255, 255, .74); --card-blur: 12px; --card-lift: 0 20px 44px rgba(30, 48, 120, .17);
+
+  --scrim: rgba(18, 26, 60, .26);
+  color-scheme: light;
+}

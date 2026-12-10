@@ -70,4 +70,30 @@
   :global(:root[data-style='nebula']) .secondary { background: rgba(255, 255, 255, .05); border-color: rgba(214, 190, 255, .28); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
   :global(:root[data-style='nebula']) .secondary:hover:not(:disabled) { border-color: var(--accent); background: rgba(183, 140, 255, .1); }
   :global(:root[data-style='nebula']) .danger { color: #1a0610; }
+
+  /* ---- Glass (clear liquid glass) ------------------------------------------------
+     primary = a solid cobalt pill with a glass rim and a gloss on its upper half; secondary = clear glass. */
+  :global(:root[data-style='glass']) .primary, :global(:root[data-style='glass']) .danger {
+    position: relative; overflow: hidden; border-color: rgba(255, 255, 255, .32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 18, 80, .22), 0 1px 2px rgba(10, 36, 130, .22), 0 8px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  :global(:root[data-style='glass']) .primary { background: var(--accent-grad); color: #fff; }
+  :global(:root[data-style='glass']) .danger { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(80, 10, 0, .2), 0 1px 2px rgba(120, 20, 0, .2), 0 8px 20px -6px color-mix(in srgb, var(--danger) 55%, transparent); }
+  :global(:root[data-style='glass']) .primary::before, :global(:root[data-style='glass']) .danger::before {
+    content: ''; position: absolute; inset: 0 0 48% 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0));
+  }
+  :global(:root[data-style='glass']) .primary:hover:not(:disabled) {
+    background: var(--accent-grad); transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(0, 18, 80, .22), 0 2px 4px rgba(10, 36, 130, .2), 0 14px 28px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+    filter: brightness(1.06) saturate(1.05);
+  }
+  :global(:root[data-style='glass']) .secondary {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .34)); border-color: rgba(255, 255, 255, .9); color: var(--text);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(20, 40, 110, .06), 0 1px 2px rgba(20, 34, 90, .06), 0 6px 16px -6px rgba(30, 48, 120, .18);
+  }
+  :global(:root[data-style='glass']) .secondary:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .56)); border-color: #fff; }
+  :global(:root[data-style='glass']) .ghost { color: var(--text-2); }
+  :global(:root[data-style='glass']) .ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .5); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9); }
+  :global(:root[data-style='glass']) .btn:active:not(:disabled) { transform: scale(.96); }
 </style>

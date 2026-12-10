@@ -1,5 +1,7 @@
 // Hash router: works identically on file://, https, Tauri and Capacitor (no server rewrites needed).
+import { flushSync } from 'svelte';
 import { MODULE_IDS, type ModuleId } from './db/schema';
+import { reducedMotion } from './motion';
 
 export type Route =
   | { name: 'dashboard' }
@@ -52,19 +54,76 @@ export function href(r: Route): string {
   }
 }
 
+// ---- page transitions --------------------------------------------------------------------------
+// Every route change passes through Router.set() (hashchange is the single choke point: links, the tab
+// bar, Back/Forward, the command palette and deep links all end up there). Where the View Transitions
+// API exists and motion isn't reduced, the swap happens inside startViewTransition + flushSync, and only
+// #main is named — for the length of the transition only (see styles/motion.css for why).
+type VT = { finished: Promise<unknown>; ready?: Promise<unknown>; updateCallbackDone?: Promise<unknown> };
+type DocVT = Document & { startViewTransition?: (cb: () => void) => VT };
+
+/** Which page is showing — the same identity App.svelte keys the page on. */
+function pageKey(r: Route): string {
+  return r.name === 'module' ? `m-${r.module}` : r.name === 'dev' ? `dev-${r.page}` : r.name;
+}
+/** How "deep" a page is, so going back to a shallower page can move the other way. */
+function depth(r: Route): number {
+  if (r.name === 'dashboard') return 0;
+  if (r.name === 'dev' || r.name === 'widget') return 2;
+  return 1;
+}
+
 class Router {
   route = $state<Route>(typeof location !== 'undefined' ? parse(location.hash) : { name: 'dashboard' });
+  /** True while a View Transition is swapping the page: the page's own entrance animation stands down. */
+  transitioning = false;
+  private vtToken = 0;
 
   constructor() {
     if (typeof window !== 'undefined') {
-      window.addEventListener('hashchange', () => { this.route = parse(location.hash); });
+      window.addEventListener('hashchange', () => { this.set(parse(location.hash)); });
     }
   }
 
   go(r: Route) {
     const h = href(r);
     if (location.hash !== h) location.hash = h;
-    else this.route = r;
+    else this.set(r);
+  }
+
+  private set(next: Route) {
+    const prev = this.route;
+    const doc = document as DocVT;
+    const main = document.getElementById('main');
+    if (!main || typeof doc.startViewTransition !== 'function' || pageKey(prev) === pageKey(next) || reducedMotion()
+      || document.visibilityState !== 'visible') {
+      this.route = next;
+      return;
+    }
+    const root = document.documentElement;
+    const token = ++this.vtToken;
+    main.style.setProperty('view-transition-name', 'page');
+    root.dataset.vt = depth(next) < depth(prev) ? 'back' : 'forward';
+    const cleanup = () => {
+      if (token !== this.vtToken) return; // a newer transition owns the name now
+      main.style.removeProperty('view-transition-name');
+      delete root.dataset.vt;
+    };
+    let t: VT;
+    try {
+      t = doc.startViewTransition(() => {
+        this.transitioning = true;
+        try { flushSync(() => { this.route = next; }); } finally { this.transitioning = false; }
+      });
+    } catch {
+      cleanup();
+      this.route = next;
+      return;
+    }
+    // a transition can be skipped (another navigation, a hidden tab): the DOM update still happens
+    t.ready?.catch(() => {});
+    t.updateCallbackDone?.catch(() => {});
+    t.finished.then(cleanup, cleanup);
   }
 }
 

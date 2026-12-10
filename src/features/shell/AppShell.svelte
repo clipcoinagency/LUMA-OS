@@ -23,7 +23,10 @@
   import PlanDay from '../dashboard/PlanDay.svelte';
   import TriageDialog from '../modules/tasks/TriageDialog.svelte';
   import { ChevronsLeft } from '@lucide/svelte';
+  import { drawable, drawOn, bounce, stretch, haptic, markUserNav, takeUserNav, installPressSpring } from '../../lib/ui/navfx';
+  import { animateEl, reducedMotion, springEasing, SPRINGS } from '../../lib/motion';
   $effect(() => { initShortcuts(); initWidgets(); });
+  $effect(() => installPressSpring());
 
   let { children }: { children: Snippet } = $props();
   let more = $state(false);
@@ -62,27 +65,71 @@
     return () => io.disconnect();
   });
 
-  // sidebar: one indicator that glides to the active item (instead of each item snapping on/off)
-  function placeIndicator() {
+  // sidebar: one indicator that glides to the active item on a spring (instead of each item snapping
+  // on/off), stretching a little along the way; the icon tile you picked pops and re-draws itself.
+  let indicatorEl: HTMLElement | undefined = $state();
+  let indY: number | null = null;
+  function placeIndicator(glide = false) {
     const nav = navEl;
     if (!nav) return;
     const a = nav.querySelector<HTMLElement>('a.active');
-    if (!a) { nav.style.setProperty('--ind-o', '0'); return; }
-    nav.style.setProperty('--ind-y', `${a.offsetTop}px`);
+    if (!a) { nav.style.setProperty('--ind-o', '0'); indY = null; return; }
+    const y = a.offsetTop;
+    if (glide && indY !== null && y !== indY) stretch(indicatorEl, 'y', Math.sign(y - indY), 0.16, 560);
+    indY = y;
+    nav.style.setProperty('--ind-y', `${y}px`);
     nav.style.setProperty('--ind-h', `${a.offsetHeight}px`);
     nav.style.setProperty('--ind-c', a.style.getPropertyValue('--c') || 'var(--accent)');
     nav.style.setProperty('--ind-o', '1');
   }
+  function popSidebarIcon() {
+    if (!takeUserNav('side')) return;
+    const ico = navEl?.parentElement?.querySelector('a.active .ico');
+    bounce(ico, 1.14); drawOn(ico);
+  }
+  function sidebarClick(e: MouseEvent) {
+    const a = (e.target as Element | null)?.closest?.('a[href]');
+    if (a && !a.classList.contains('brand')) markUserNav('side');
+  }
   $effect(() => {
     void router.route; void groups;
-    void tick().then(placeIndicator);
+    void tick().then(() => { placeIndicator(true); popSidebarIcon(); placePill(true); });
   });
   $effect(() => {
-    const on = () => placeIndicator();
+    const on = () => { placeIndicator(); placePill(false); };
     window.addEventListener('resize', on);
     document.fonts?.ready.then(on);
     return () => window.removeEventListener('resize', on);
   });
+
+  // phone page pills: ONE pill glides between them (the links themselves stay put) and the active one is
+  // scrolled into view. FLIP on transform only: the pill takes its new size at once, then is animated from
+  // its old place and width (translate + scaleX) on the bounce spring.
+  let gtabsEl: HTMLElement | undefined = $state();
+  let gpillEl: HTMLElement | undefined = $state();
+  let pillAt: { x: number; w: number; g: string } | null = null;
+  function placePill(animate: boolean) {
+    const nav = gtabsEl, pill = gpillEl;
+    if (!nav || !pill || !nav.isConnected) { pillAt = null; return; }
+    const a = nav.querySelector<HTMLElement>('a.on');
+    if (!a) { pill.style.opacity = '0'; pillAt = null; return; }
+    const x = a.offsetLeft, w = a.offsetWidth, g = currentGroup?.id ?? '';
+    pill.style.width = `${w}px`;
+    pill.style.transform = `translateX(${x}px)`;
+    pill.style.opacity = '1';
+    pill.style.setProperty('--pc', a.style.getPropertyValue('--c') || 'var(--accent)');
+    if (animate && pillAt && pillAt.g === g && (pillAt.x !== x || pillAt.w !== w)) {
+      animateEl(pill, [
+        { transform: `translateX(${pillAt.x}px) scaleX(${(pillAt.w / w).toFixed(4)})` },
+        { transform: `translateX(${x}px) scaleX(1)` },
+      ], { duration: SPRINGS.bounce.ms, easing: springEasing('bounce') });
+    }
+    pillAt = { x, w, g };
+    if (nav.scrollWidth > nav.clientWidth + 1) {
+      const left = Math.max(0, Math.min(nav.scrollWidth - nav.clientWidth, x - (nav.clientWidth - w) / 2));
+      if (Math.abs(nav.scrollLeft - left) > 2) nav.scrollTo({ left, behavior: animate && !reducedMotion() ? 'smooth' : 'auto' });
+    }
+  }
 
   const tabs = $derived([
     { id: 'home', label: 'Home', icon: House, on: homeActive, go: () => router.go({ name: 'dashboard' }) },
@@ -90,8 +137,140 @@
   ]);
   const moreActive = $derived(where === 'settings');
   const slots = $derived(tabs.length + 1);
-  const lens = $derived(moreActive ? tabs.length : Math.max(0, tabs.findIndex((t) => t.on)));
-  const showLens = $derived(moreActive || tabs.some((t) => t.on));
+  const activeIdx = $derived(moreActive ? tabs.length : tabs.findIndex((t) => t.on));
+  const showLens = $derived(activeIdx >= 0);
+
+  // ---- phone tab bar: a liquid lens --------------------------------------------------------------
+  // • tap: the lens answers the touch at once (moves under the finger, a soft glow where you pressed),
+  //   the tab compresses and springs back; the page changes on the click as before.
+  // • press and slide: the lens follows the finger, the icon under it is magnified, letting go picks it.
+  // • the lens glides on the bounce spring and stretches ~11% along its travel, then settles; the icon that
+  //   just became active bounces once and re-draws its strokes — only when you caused the change.
+  // Keyboard and plain clicks go through each button's own onclick, untouched.
+  let barEl: HTMLElement | undefined = $state();
+  let lensBody: HTMLElement | undefined = $state();
+  let lastIdx = $state(0);
+  $effect(() => { if (activeIdx >= 0) lastIdx = activeIdx; });
+  let pressSlot = $state<number | null>(null); // where the lens is previewing / following the finger
+  let pressing = $state<number | null>(null);  // the tab being pressed (compressed)
+  let hotSlot = $state<number | null>(null);   // the tab under the finger while sliding (magnified)
+  let scrubbing = $state(false);
+  let dragX = $state<number | null>(null);     // lens offset in px while sliding
+  let glow = $state<{ x: number; y: number } | null>(null);
+  let ptr: { id: number; x0: number; slot: number } | null = null;
+  let suppressClick = false;
+  let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+  const lens = $derived(pressSlot ?? (activeIdx >= 0 ? activeIdx : lastIdx));
+
+  function hit(clientX: number, clientY: number) {
+    const bar = barEl!;
+    const r = bar.getBoundingClientRect();
+    const k = r.width / (bar.offsetWidth || r.width) || 1; // the bar may be slightly scaled (compact)
+    const x = (clientX - r.left) / k, y = (clientY - r.top) / k;
+    const btns = bar.querySelectorAll<HTMLElement>(':scope > button');
+    const first = btns[0]!, last = btns[btns.length - 1]!;
+    const left = first.offsetLeft, w = (last.offsetLeft + last.offsetWidth - left) / slots;
+    const slot = Math.max(0, Math.min(slots - 1, Math.floor((x - left) / w)));
+    return { x, y: y - first.offsetTop, left, w, slot };
+  }
+  function endPointer() { ptr = null; scrubbing = false; pressing = null; hotSlot = null; dragX = null; glow = null; }
+  function barDown(e: PointerEvent) {
+    if (!barEl || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    clearTimeout(releaseTimer);
+    const h = hit(e.clientX, e.clientY);
+    ptr = { id: e.pointerId, x0: e.clientX, slot: h.slot };
+    pressing = h.slot;
+    compact = false;
+    if (h.slot < tabs.length) { pressSlot = h.slot; glow = { x: h.x - (h.left + h.slot * h.w), y: h.y }; }
+  }
+  function barMove(e: PointerEvent) {
+    if (!ptr || e.pointerId !== ptr.id || !barEl) return;
+    if (!scrubbing) {
+      if (Math.abs(e.clientX - ptr.x0) < 10) return;
+      scrubbing = true; pressing = null;
+      try { barEl.setPointerCapture(e.pointerId); } catch { /* already gone */ }
+    }
+    const h = hit(e.clientX, e.clientY);
+    dragX = Math.max(0, Math.min((slots - 1) * h.w, h.x - h.left - h.w / 2));
+    if (hotSlot !== h.slot) { if (hotSlot !== null) haptic(4); hotSlot = h.slot; }
+    pressSlot = h.slot;
+    glow = { x: h.w / 2, y: h.y };
+  }
+  function barUp(e: PointerEvent) {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    const slid = scrubbing;
+    const slot = slid && barEl ? hit(e.clientX, e.clientY).slot : ptr.slot;
+    endPointer();
+    if (slid) {
+      // the button's own click must not fire too (it may be a different tab from the one under the finger)
+      suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
+      selectSlot(slot);
+    } else if (slot >= tabs.length || tabs[slot]?.on) {
+      pressSlot = null;
+    } else {
+      // a tap: the click that follows changes the page; keep the lens where it is until it does
+      releaseTimer = setTimeout(() => { if (!ptr) pressSlot = null; }, 700);
+    }
+  }
+  function barCancel(e: PointerEvent) {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    endPointer(); pressSlot = null;
+  }
+  function barClickCapture(e: MouseEvent) {
+    if (!suppressClick) return;
+    suppressClick = false; e.stopPropagation(); e.preventDefault();
+  }
+  function selectSlot(slot: number) {
+    if (slot >= tabs.length) { pressSlot = null; openMore(); return; }
+    const t = tabs[slot]!;
+    if (t.on) { pressSlot = null; return; }
+    tapTab(t);
+  }
+  function tapTab(t: (typeof tabs)[number]) {
+    if (!t.on) { markUserNav(t.id); haptic(); }
+    t.go();
+  }
+  function openMore() { more = true; }
+  // the page changed: the lens rests on the real tab again
+  $effect(() => { void router.route; clearTimeout(releaseTimer); if (!ptr) pressSlot = null; });
+
+  // the glide's liquid stretch (not while the finger is dragging it)
+  let prevLens: number | undefined;
+  $effect(() => {
+    const l = lens, dragging = dragX !== null;
+    if (prevLens !== undefined && l !== prevLens && !dragging) stretch(lensBody, 'x', Math.sign(l - prevLens), 0.11, 560);
+    prevLens = l;
+  });
+  // the icon that just became active: one bounce + its strokes drawn on — only if the user did it
+  const activeId = $derived(moreActive ? 'more' : (tabs.find((t) => t.on)?.id ?? null));
+  let prevActive: string | null | undefined;
+  $effect(() => {
+    const id = activeId;
+    if (prevActive !== undefined && id && id !== prevActive && takeUserNav(id)) {
+      const ic = barEl?.querySelector(`button[data-tab="${id}"] .tic`);
+      bounce(ic, 1.16); drawOn(ic);
+    }
+    prevActive = id;
+  });
+
+  // iOS-26-like: the floating bar compacts a touch while you scroll down, and comes back on the way up / at the top
+  let compact = $state(false);
+  $effect(() => {
+    let last = window.scrollY, raf = 0;
+    const on = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY, d = y - last;
+        if (y < 48) { compact = false; last = y; return; }
+        if (Math.abs(d) < 10) return;
+        if (!ptr) compact = d > 0;
+        last = y;
+      });
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => { window.removeEventListener('scroll', on); cancelAnimationFrame(raf); };
+  });
 </script>
 
 <div class="shell">

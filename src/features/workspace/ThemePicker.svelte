@@ -68,6 +68,18 @@
   .pv-ring { width: 40px; height: 40px; border-radius: 50%; background: conic-gradient(var(--accent) 0 68%, var(--surface-3) 68% 100%); -webkit-mask: radial-gradient(circle, transparent 12px, #000 13px); mask: radial-gradient(circle, transparent 12px, #000 13px); box-shadow: var(--glow); }
   .pv-btn { justify-self: start; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: var(--radius-btn); background: var(--accent); color: var(--on-accent); box-shadow: var(--glow); }
 
+  /* Glass: the tile has no live field behind it, so --bg-accent bakes one in; the cards are clear panes with a
+     rim of light, the button a glossy cobalt pill */
+  .preview[data-theme='glass'] { border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+  .preview[data-theme='glass'] .pv-card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .3)); border-color: rgba(255, 255, 255, .9);
+    box-shadow: inset 1px 1px 0 #fff, inset 0 -1px 0 rgba(20, 40, 110, .06), 0 6px 16px -4px rgba(30, 48, 120, .18);
+  }
+  .preview[data-theme='glass'] .pv-line { background: rgba(16, 30, 80, .1); }
+  .preview[data-theme='glass'] .pv-dot { background: conic-gradient(from 210deg, var(--accent), #5fb4ff, var(--accent-2), var(--accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }
+  .preview[data-theme='glass'] .pv-btn { background: var(--accent-grad); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 10px -2px rgba(22, 82, 240, .5); }
+  .preview[data-theme='glass'] .pv-ring { background: conic-gradient(var(--accent) 0 68%, rgba(16, 30, 80, .1) 68% 100%); }
+
   .info { display: grid; gap: 2px; padding: var(--space-3) var(--space-2) var(--space-1); }
   .name { font-weight: 700; font-size: var(--text-md); }
   .mood { color: var(--text-2); font-size: var(--text-sm); }

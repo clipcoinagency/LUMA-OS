@@ -7,7 +7,7 @@ import { formatMoney } from '../util/money';
 import { getAll } from '../db/idb';
 import type { CalendarEvent, ModuleId, Task } from '../db/schema';
 import { listTasks, splitToday } from './tasks';
-import { habitStats, listHabits, logsByHabit } from './habits';
+import { habitStats, listHabits, loadGentleStreaks, logsByHabit } from './habits';
 import { goalFraction, goalPace, listGoals, type Pace } from './goals';
 import { focusMinutesToday, formatMinutes } from './focus';
 import { getWellness, upcomingEvents, workoutsRange } from './daily';
@@ -61,6 +61,8 @@ export interface LoadOptions {
   weekStartsOn: 0 | 1;
   focusTargetMin?: number;
   now?: Date;
+  /** gentle streaks (one rest day a week); read from the stored settings when not given */
+  gentleStreaks?: boolean;
 }
 
 export async function loadHomeSnapshot(o: LoadOptions): Promise<HomeSnapshot> {
@@ -82,8 +84,9 @@ export async function loadHomeSnapshot(o: LoadOptions): Promise<HomeSnapshot> {
   ]);
 
   const split = splitToday(allTasks, day);
+  const gentle = habitRows.length ? (o.gentleStreaks ?? await loadGentleStreaks()) : false;
   const habits: HabitSnap[] = await Promise.all(habitRows.map(async (h) => {
-    const s = habitStats(h, await logsByHabit(h.id), day, o.weekStartsOn);
+    const s = habitStats(h, await logsByHabit(h.id), day, o.weekStartsOn, { gentle });
     return { id: h.id, name: h.name, color: h.color, current: s.current, unit: s.unit, dueToday: s.dueToday, doneToday: s.doneToday, weekCount: s.weekCount };
   }));
   const goals: GoalSnap[] = goalRows.filter((g) => g.status === 'active').map((g) => ({

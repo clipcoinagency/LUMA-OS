@@ -1,1 +1,74 @@
-/* Motion — springs, page transitions and nav micro-interactions shared by every look. */
+/* Motion — springs, page transitions and nav micro-interactions shared by every look.
+   One rhythm app-wide: things that MOVE glide on --spring-bounce (a 4% overshoot, settles in 600ms),
+   things that ARRIVE (pages, sheets) rise on --spring-smooth (no bounce), things you PRESS answer on
+   --spring-snappy. Only transform/translate/scale and opacity are ever animated. Reduced motion is handled
+   globally by base.css (CSS) and lib/motion.ts (JS); view transitions are switched off below too.
+   The JS copies of these curves live in src/lib/motion.ts (SPRINGS) — keep the two in step. */
+
+/* ---- spring tokens: a cubic-bezier everyone understands first, the real spring where linear() exists ---- */
+:root {
+  --spring-bounce: cubic-bezier(.34, 1.3, .64, 1);
+  --spring-pop: cubic-bezier(.34, 1.56, .64, 1);
+  --spring-smooth: cubic-bezier(.22, 1, .36, 1);
+  --spring-snappy: cubic-bezier(.2, .9, .3, 1);
+  --spring-bounce-dur: 600ms;
+  --spring-pop-dur: 660ms;
+  --spring-smooth-dur: 570ms;
+  --spring-snappy-dur: 350ms;
+  --press-scale: .97;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* bounce .28 / 0.5s — peaks at 1.038 */
+    --spring-bounce: linear(0, 0.006 1.5%, 0.023 3%, 0.059 5%, 0.107 7%, 0.211 10.5%, 0.463 18%, 0.574 21.5%, 0.675 25%, 0.751 28%, 0.817 31%, 0.881 34.5%, 0.925 37.5%, 0.965 41%, 0.994 44.5%, 1.017 48.5%, 1.03 52.5%, 1.038 57.5%, 1.036 65.5%, 1.013 85%, 1);
+    /* bounce .42 / 0.42s — peaks at 1.106 */
+    --spring-pop: linear(0, 0.01 1.5%, 0.039 3%, 0.082 4.5%, 0.137 6%, 0.201 7.5%, 0.271 9%, 0.543 14.5%, 0.66 17%, 0.766 19.5%, 0.858 22%, 0.934 24.5%, 0.995 27%, 1.041 29.5%, 1.074 32%, 1.091 34%, 1.101 36%, 1.106 40%, 1.09 45.5%, 1.019 60%, 0.997 68%, 0.99 73%, 0.989 79%, 1);
+    /* no bounce / 0.42s */
+    --spring-smooth: linear(0, 0.003 1%, 0.02 2.5%, 0.046 4%, 0.081 5.5%, 0.164 8.5%, 0.366 15%, 0.454 18%, 0.547 21.5%, 0.628 25%, 0.698 28.5%, 0.757 32%, 0.805 35.5%, 0.85 39.5%, 0.888 44%, 0.921 49%, 0.946 54.5%, 0.965 60.5%, 0.978 67%, 0.988 75%, 1);
+    /* bounce .12 / 0.28s */
+    --spring-snappy: linear(0, 0.006 1.5%, 0.024 3%, 0.051 4.5%, 0.097 6.5%, 0.18 9.5%, 0.397 16.5%, 0.5 20%, 0.593 23.5%, 0.675 27%, 0.735 30%, 0.795 33.5%, 0.844 37%, 0.884 40.5%, 0.923 45%, 0.951 49.5%, 0.972 54.5%, 0.988 60.5%, 0.997 67%, 1.002 75%, 1);
+  }
+}
+
+/* ---- page transitions (View Transitions API; started from the router, see lib/router.svelte.ts) ----
+   Only #main carries a view-transition-name, and only while a transition runs (a permanent name would make
+   it a backdrop root and every glass card inside would stop seeing the colour field behind it).
+   The rest of the app (sidebar, tab bar, top bar) is the root snapshot: it does NOT cross-fade — the new
+   state shows at once and its own CSS glides (lens, indicator) keep playing live. */
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-old(root) { display: none; }
+::view-transition-group(page) { animation: none; }
+::view-transition-old(page) { animation: vt-page-out 130ms var(--ease-out) both; }
+::view-transition-new(page) {
+  animation: vt-page-rise var(--spring-smooth-dur) var(--spring-smooth) both, vt-page-fade 260ms var(--ease-out) both;
+}
+/* going "back" (to a shallower page): the new page settles down from above instead of rising */
+:root[data-vt='back']::view-transition-new(page) { animation-name: vt-page-drop, vt-page-fade; }
+@keyframes vt-page-out { to { opacity: 0; } }
+@keyframes vt-page-fade { from { opacity: 0; } }
+@keyframes vt-page-rise { from { transform: translateY(12px); } }
+@keyframes vt-page-drop { from { transform: translateY(-8px); } }
+/* belt and braces: the router never starts one under reduced motion, but if the OS setting flips mid-flight */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+:root[data-reduce-motion='true']::view-transition-group(*),
+:root[data-reduce-motion='true']::view-transition-old(*),
+:root[data-reduce-motion='true']::view-transition-new(*) { animation: none !important; }
+
+/* ---- press: things you tap give a little, then spring back ---------------------------------------------
+   Uses the individual `scale` property, so it never fights a component's own `transform`. Zero specificity
+   (:where) — any component that styles its own press wins. Buttons from lib/ui/Button already press, so
+   they are left out. The spring back on release is played from JS (installPressSpring in lib/ui/navfx.ts),
+   only after a real pointer press — never on keyboard focus, hover or load. Big things (cards, list rows)
+   give less than small ones. */
+:where(button, [role='button'], [role='tab'], [role='radio'], [role='checkbox'], [role='switch'], summary, a.card, a.tile, .gcard.lift):where(:not(.btn, :disabled, [aria-disabled='true'])):active {
+  scale: var(--press-scale);
+}
+:where(a.card, .gcard.lift, li > a, li > button) { --press-scale: .985; }
+
+/* Things that glide or toggle with a little life (switch thumbs, picked chips, the old lens curve) now share
+   the same spring as the nav — one rhythm. Only where real springs exist; elsewhere the original curve stays. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --ease-emphasis: var(--spring-bounce); }
+}

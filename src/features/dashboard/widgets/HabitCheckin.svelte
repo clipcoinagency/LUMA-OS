@@ -9,7 +9,7 @@
   import { clock } from '../../../lib/clock.svelte';
   import { app } from '../../../lib/app.svelte';
   import { openQuick } from '../../quick/quick.svelte';
-  import { habitStats, listHabits, logsByHabit, setHabitDone, type HabitStats } from '../../../lib/domain/habits';
+  import { gentleStreaksOn, habitStats, listHabits, logsByHabit, setHabitDone, type HabitStats } from '../../../lib/domain/habits';
   import { addDays, startOfWeek } from '../../../lib/util/dates';
   import type { Habit } from '../../../lib/db/schema';
 
@@ -19,10 +19,11 @@
     void changes.version;
     const day = clock.today;
     const ws = app.settings?.weekStartsOn ?? 1;
+    const gentle = gentleStreaksOn(app.settings);
     void (async () => {
       const habits = await listHabits();
       const wk = startOfWeek(day, ws);
-      rows = await Promise.all(habits.map(async (h) => { const logs = await logsByHabit(h.id); return { habit: h, stats: habitStats(h, logs, day, ws), week: Array.from({ length: 7 }, (_, i) => logs.has(addDays(wk, i))) }; }));
+      rows = await Promise.all(habits.map(async (h) => { const logs = await logsByHabit(h.id); return { habit: h, stats: habitStats(h, logs, day, ws, { gentle }), week: Array.from({ length: 7 }, (_, i) => logs.has(addDays(wk, i))) }; }));
     })();
   });
 

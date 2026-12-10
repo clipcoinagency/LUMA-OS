@@ -150,7 +150,7 @@
 
         {:else if step === 'theme'}
           <h1 id="ob-heading" tabindex="-1">Pick your look</h1>
-          <p class="lead">Six looks: the classic three, plus Paper, Night Ink and Nebula with extra features. Switch any time in Settings.</p>
+          <p class="lead">Seven looks: the classic three, plus Paper, Night Ink, Nebula and the new clear Glass, each with extra features. Switch any time in Settings.</p>
           <ThemePicker value={theme} onchange={setTheme} />
 
         {:else if step === 'about'}

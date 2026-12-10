@@ -1,0 +1,66 @@
+<script lang="ts">
+  // The next five dates that matter — exams, deadlines and goal deadlines — counted down honestly in days.
+  import { GraduationCap, Flag, Target, Hourglass } from '@lucide/svelte';
+  import Button from '../../lib/ui/Button.svelte';
+  import { app } from '../../lib/app.svelte';
+  import { clock } from '../../lib/clock.svelte';
+  import { openQuick } from '../quick/quick.svelte';
+  import { formatDateKey } from '../../lib/util/dates';
+  import { daysLabel, type Countdown } from '../../lib/domain/year';
+
+  interface Props { items: Countdown[] }
+  let { items }: Props = $props();
+  const locale = $derived(app.settings?.locale ?? undefined);
+  const on = (m: 'calendar' | 'goals') => app.workspace?.enabledModules.includes(m) ?? false;
+  const KIND = { exam: { label: 'Exam', icon: GraduationCap, c: 'var(--mod-study)' }, deadline: { label: 'Deadline', icon: Flag, c: 'var(--danger)' }, goal: { label: 'Goal', icon: Target, c: 'var(--mod-goals)' } } as const;
+</script>
+
+<section class="cd gcard" aria-labelledby="cd-h">
+  <h2 id="cd-h"><Hourglass size={18} aria-hidden="true" />Counting down</h2>
+  {#if items.length}
+    <ol class="list">
+      {#each items as it, i (i)}
+        {@const K = KIND[it.kind]}
+        <li style="--k:{K.c}">
+          <span class="big" aria-hidden="true">{#if it.days === 0}<b class="word">Today</b>{:else}<b>{it.days}</b><small>day{it.days === 1 ? '' : 's'}</small>{/if}</span>
+          <span class="body">
+            <span class="t">{it.title}</span>
+            <span class="m"><K.icon size={13} aria-hidden="true" />{K.label} · {formatDateKey(it.date, { weekday: 'short', day: 'numeric', month: 'short', year: it.date.slice(0, 4) !== clock.today.slice(0, 4) ? 'numeric' : undefined }, locale)}</span>
+          </span>
+          <span class="sr-only">{daysLabel(it.days)}</span>
+        </li>
+      {/each}
+    </ol>
+  {:else}
+    <div class="empty">
+      <p class="et">Nothing on the horizon</p>
+      <p class="muted">Add an exam, a deadline or a goal with a date and it will count down here.</p>
+      <div class="acts">
+        {#if on('calendar')}<Button size="sm" variant="secondary" onclick={() => openQuick('event', { kind: 'deadline' })}>{#snippet icon()}<Flag />{/snippet}Add a deadline</Button>{/if}
+        {#if on('goals')}<Button size="sm" variant="ghost" onclick={() => openQuick('goal')}>{#snippet icon()}<Target />{/snippet}Add a goal</Button>{/if}
+      </div>
+    </div>
+  {/if}
+</section>
+
+<style>
+  .cd { --c: var(--mod-study); padding: var(--space-5); min-width: 0; align-self: start; }
+  h2 { margin: 0 0 var(--space-4); font-size: var(--text-xl); display: flex; align-items: center; gap: var(--space-2); }
+  h2 :global(svg) { color: var(--mod-study); }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .list li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+  .list li:first-child { border-top: 0; padding-top: 0; }
+  .big { display: grid; justify-items: start; line-height: 1; padding-left: var(--space-3); border-left: 3px solid var(--k); }
+  .big b { font: 500 var(--text-2xl) / 1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
+  .big b.word { font-size: var(--text-md); letter-spacing: 0; font-weight: 700; color: var(--k); }
+  .big small { font: 600 10px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); margin-top: 3px; }
+  .body { display: grid; gap: 2px; min-width: 0; }
+  .t { font-weight: 650; overflow-wrap: anywhere; }
+  .m { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-xs); color: var(--text-2); }
+  .m :global(svg) { color: var(--k); flex: none; }
+  .empty { display: grid; gap: var(--space-2); }
+  .et { margin: 0; font: 600 var(--text-md) var(--font-display); }
+  .empty .muted { margin: 0; font-size: var(--text-sm); }
+  .acts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
+  :global(:root[data-style='almanac']) .cd { border-radius: 0; }
+</style>

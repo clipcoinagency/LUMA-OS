@@ -2,9 +2,10 @@
 // silently drops one of these rules is what the reviewers found (focus ring lost to a component's box-shadow, hero
 // blur surviving the touch rule, the scrolled top bar ignoring reduced transparency, …).
 import { describe, expect, it } from 'vitest';
+// @ts-ignore — node types are not part of the app's tsconfig; vitest runs this in node
 import { readFileSync } from 'node:fs';
 
-const read = (p: string) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
 const base = read('styles/base.css');
 const glass = read('styles/glass.css');
 const tokens = read('styles/tokens.css');

@@ -13,7 +13,7 @@
   import { app } from '../../lib/app.svelte';
   import { MOODS } from '../../lib/moods';
   import { formatDateKey, type DateKey } from '../../lib/util/dates';
-  import { activityLevel, dateOf, longestRun, monthLength, topMood, type MoodValue } from '../../lib/domain/year';
+  import { activityLevel, dateOf, longestRun, monthLength, topMood, yearOf, type MoodValue } from '../../lib/domain/year';
   import type { InkDay } from '../../lib/domain/almanac';
   import { pixelStep } from './pixelNav';
 
@@ -116,7 +116,7 @@
   </header>
 
   <div class="wrap" class:collapsed bind:this={wrapEl} inert={collapsed}>
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
     <div class="px-grid" role="group" aria-label={`${year} in pixels, by ${shown}. ${summary} Arrow keys move between days.`} onpointerover={onpoint} onpointerleave={onleave} onclick={onpoint} onfocusin={onfocus} onfocusout={onleave} onkeydown={onkey}>
       {#each { length: 31 } as _, j (j)}<span class="hd" style="--a:1;--b:{j + 2}" aria-hidden="true">{(j + 1) % 5 === 0 || j === 0 ? j + 1 : ''}</span>{/each}
       {#each months as mo (mo.m)}

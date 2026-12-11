@@ -23,6 +23,7 @@
   import { backUpNow, lastBackupAt, undoLastChange } from './backupActions';
   import { toast } from '../../lib/ui/toast.svelte';
   import { app } from '../../lib/app.svelte';
+  import { effectiveCalm, readCalmEnv } from '../../lib/calm';
   import { MODULES, WIDGETS } from '../../lib/modules';
   import CurrencyPicker from '../../lib/ui/CurrencyPicker.svelte';
   import { withEnabledModules, widgetChoices } from '../../lib/workspace';
@@ -32,6 +33,8 @@
 
   const s = $derived(app.settings!);
   const w = $derived(app.workspace!);
+  // shows what is really in force: the person's choice, or the automatic default of a low-power touch device
+  const calmOn = $derived(effectiveCalm(s.calmVisuals, readCalmEnv()));
 
   let name = $state(app.settings?.displayName ?? '');
   let nameTimer: ReturnType<typeof setTimeout>;
@@ -119,6 +122,7 @@
       <p class="meta">Compact fits more on screen. This applies to this device only.</p>
     </div>
     <div class="gap"><Switch label="Compact sidebar" description="Show only icons in the sidebar (large screens). Hover an icon for its name." checked={prefs.rail} onchange={(v) => prefs.setRail(v)} /></div>
+    <div class="gap"><Switch label="Calmer visuals" description="A still background, no light following your pointer and lighter blurs. Gentler on older phones and batteries. Turns on by itself on some phones." checked={calmOn} onchange={(v) => app.updateSettings({ calmVisuals: v })} /></div>
     <div class="gap"><Switch label="Reduce motion" description="Minimise animations throughout Life OS." checked={s.reduceMotion} onchange={(v) => app.updateSettings({ reduceMotion: v })} /></div>
   </Card>
 

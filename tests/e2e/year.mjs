@@ -53,6 +53,15 @@ try {
   check(await poll(async () => (await yearSwitch.getByRole('radio', { name: String(Y) }).getAttribute('aria-checked')) === 'true'), `Opens on ${Y} (next year in December, else this year)`);
   check((await yearSwitch.getByRole('radio').count()) === 2, 'The switch offers this year and next year');
   check((await page.getByRole('heading', { level: 1 }).count()) === 1, 'Exactly one h1');
+  // a year that has not begun: the pixel grid is one line ("Starts 1 January") with the grid one button away, never 12 empty rows
+  const ahead = page.getByRole('region', { name: `${Y} in pixels` });
+  if (Y > thisYear) {
+    check((await ahead.getByText(/^Starts 1 January/).count()) === 1, 'A year that has not begun collapses the pixels to "Starts 1 January"');
+    check((await ahead.locator('.wrap.collapsed').evaluate((el) => el.getBoundingClientRect().height)) <= 100, 'The collapsed grid is a small preview, not twelve empty rows');
+    await ahead.getByRole('button', { name: 'Preview the grid' }).click();
+    check((await ahead.locator('.wrap.collapsed').count()) === 0, '"Preview the grid" opens it');
+    await ahead.getByRole('button', { name: 'Hide the grid' }).click();
+  }
 
   // ---------------------------------------------------------------- word, intention, quarter focus
   await page.getByRole('group', { name: 'Words to start from' }).getByRole('button', { name: 'Steady' }).click();
@@ -96,13 +105,23 @@ try {
   check(/Exam Chemistry final/.test((await dayBtn.getAttribute('aria-label')) ?? ''), 'The exam day is marked and labelled in the year at a glance');
   await dayBtn.click();
   check(await poll(async () => (await glance.getByText('Chemistry final').count()) > 0), 'Choosing a day reads it back underneath');
+  await page.keyboard.press('ArrowRight');
+  check((await glance.locator('button[aria-pressed="true"]').getAttribute('data-d')) === examDay, 'Arrow keys only move the focus: the chosen day stays chosen until Enter or Space');
   check((await glance.getByRole('button', { name: 'Add an event' }).count()) === 1, 'A chosen day offers "Add an event"');
 
   // ---------------------------------------------------------------- year in pixels
   await yearSwitch.getByRole('radio', { name: String(thisYear) }).click();
   const px = page.getByRole('region', { name: `${thisYear} in pixels` });
   await px.waitFor();
-  check((await px.getByRole('img', { name: new RegExp(`${thisYear} in pixels`) }).count()) === 1, 'Year in pixels has a labelled image');
+  check((await px.getByRole('group', { name: new RegExp(`${thisYear} in pixels`) }).count()) === 1, 'Year in pixels is a labelled group of days');
+  // keyboard: every day is a named button on one roving stop; arrows only move the focus, and the day is read back
+  check((await px.locator('button.px[tabindex="0"]').count()) === 1, 'The pixel grid is one keyboard stop');
+  await px.locator('button.px[tabindex="0"]').focus();
+  const before = await px.locator('button.px:focus').getAttribute('data-d');
+  await page.keyboard.press('ArrowRight');
+  const after = await px.locator('button.px:focus').getAttribute('data-d');
+  check(!!before && !!after && before !== after && addDays(before, 1) === after, 'Arrow keys move the focus one day along', `${before} -> ${after}`);
+  check(((await px.locator('.peek').innerText()) ?? '').length > 5 && (await px.locator('button.px:focus').getAttribute('aria-label'))?.length > 5, 'A focused day is named and read back underneath');
   check((await px.locator('.px').count()) === ((thisYear % 4 === 0 && thisYear % 100 !== 0) || thisYear % 400 === 0 ? 366 : 365), 'One square for every day of the year');
   await px.getByRole('radio', { name: 'Activity' }).click();
   check((await px.getByRole('radio', { name: 'Activity' }).getAttribute('aria-checked')) === 'true', 'Pixels switch to Activity');

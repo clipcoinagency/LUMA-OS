@@ -185,6 +185,21 @@ try {
   await go('dashboard');
   check(await page.getByRole('heading', { name: 'Today, hour by hour' }).isVisible(), 'Glass: the day timeline on Home');
   check(await page.locator('nav.bottom, aside.sidebar').first().evaluate((el) => getComputedStyle(el).backdropFilter !== 'none' || getComputedStyle(el).webkitBackdropFilter !== 'none'), 'Glass: the navigation is glass (blurred)');
+  // the sidebar's foot (Start focus / Search / Settings) is pinned inside the sidebar, whatever the height
+  check(await page.evaluate(() => { const sb = document.querySelector('aside.sidebar'), a = sb?.querySelector('.foot a'); if (!sb || !a) return false; const r = a.getBoundingClientRect(), b = sb.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom + 1; }), 'Glass: Settings stays inside the sidebar (the nav scrolls, the foot is pinned)');
+  // Calmer visuals: a Settings switch that freezes the field and drops the card / hero blurs
+  await go('settings');
+  await page.getByRole('switch', { name: /Calmer visuals/ }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.calm === 'true');
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('.aurora .b1')).animationName === 'none'), 'Glass: Calmer visuals stills the drifting field');
+  await page.getByRole('switch', { name: /Calmer visuals/ }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.calm === 'false');
+  check(true, 'Glass: Calmer visuals switches back off');
+  // keyboard focus on a switch is an outline (a component box-shadow can no longer hide the ring)
+  await page.keyboard.press('Shift');
+  const tintSwitch = page.getByRole('switch', { name: /Tinted glass/ });
+  await tintSwitch.focus();
+  check(await tintSwitch.evaluate((el) => !el.matches(':focus-visible') || getComputedStyle(el).outlineStyle !== 'none'), 'Glass: a focused switch shows an outline ring');
 
   // ---------------------------------------------------------------- the original themes now have every feature too
   await setTheme('Light');

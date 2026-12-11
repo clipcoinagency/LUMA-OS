@@ -31,6 +31,8 @@
   let error = $state('');
   /** shown after a sort that left lines behind in the box */
   let left = $state('');
+  /** the last sort, while the sheet stays open (the toast sits behind the sheet, so Undo lives in the sheet too) */
+  let last = $state<{ saved: SavedDump; snap: Draft; n: number } | null>(null);
   let ta: HTMLTextAreaElement | undefined = $state();
 
   // on open: pick up the draft (this session) — or keep what is still in memory
@@ -40,7 +42,7 @@
       const d = readDraft();
       if (d && !text.trim()) { text = d.text; choices = d.choices; }
       restored = !!text.trim();
-      error = ''; left = '';
+      error = ''; left = ''; last = null;
       queueMicrotask(() => { ta?.focus(); if (ta) ta.selectionStart = ta.selectionEnd = ta.value.length; });
     }
     wasOpen = open;
@@ -88,6 +90,7 @@
       left = restLine(rest.overflow, rest.untitled);
       text = rest.text; choices = {};
       restText = rest.text;
+      last = rest.text ? { saved, snap, n } : null;
       if (!rest.text) { try { sessionStorage.removeItem(KEY); } catch { /* ignore */ } open = false; }
       toast(`Sorted ${n} thing${n === 1 ? '' : 's'} — ${summarizePlan(list)}${rest.text ? '. The rest is still in the box.' : ''}`, { tone: 'success', action: { label: 'Undo', run: () => void undo(saved, snap) } });
       if (plan.reminders.length) {
@@ -106,12 +109,13 @@
     const parts: string[] = [];
     if (overflow) parts.push(`${overflow} more line${overflow === 1 ? ' was' : 's were'} past the ${MAX_DUMP_LINES}-line limit`);
     if (untitled) parts.push(`${untitled} line${untitled === 1 ? ' has' : 's have'} nothing to save yet (only a date or a tag)`);
-    return parts.length ? `Sorted. ${parts.join(' and ')}, so ${overflow + untitled === 1 ? 'it stayed' : 'they stayed'} in the box.` : '';
+    return parts.length ? `${parts.join(' and ')}, so ${overflow + untitled === 1 ? 'it stayed' : 'they stayed'} in the box.` : '';
   };
 
   async function undo(saved: SavedDump, snap: Draft) {
     await undoDump(saved);
     replanSoon(300);
+    last = null;
     // the list comes back as the draft, so sorting again is one tap away — unless you have typed since
     if (text.trim() === restText.trim()) {
       text = snap.text; choices = snap.choices; left = '';
@@ -133,6 +137,12 @@
       </p>
       {#if over}<p class="warn" role="status">Only the first {MAX_DUMP_LINES} lines are sorted — {over} more stay in the box for the next round.</p>{/if}
       {#if left}<p class="note" role="status">{left}</p>{/if}
+      {#if last}
+        <p class="note undone" role="status">
+          Sorted {last.n} thing{last.n === 1 ? '' : 's'}.
+          <button type="button" class="undo-btn" onclick={() => { if (last) void undo(last.saved, last.snap); }}>Undo</button>
+        </p>
+      {/if}
     </div>
 
     <section class="preview" aria-labelledby="bd-prev">
@@ -210,6 +220,9 @@
   .kbd { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; padding: 0 6px; border-radius: var(--radius-xs); border: 1px solid var(--border); color: var(--text-2); white-space: nowrap; }
   .warn { font-size: var(--text-xs); color: var(--warning); font-weight: 600; }
   .note { font-size: var(--text-xs); color: var(--text-2); font-weight: 600; }
+  .undo-btn { margin-left: var(--space-1); min-height: 32px; padding: 0 var(--space-2); border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--accent-ink); font: 650 var(--text-xs) var(--font-body); cursor: pointer; }
+  .undo-btn:hover { border-color: var(--accent); }
+  .undo-btn:focus-visible { outline: none; box-shadow: var(--focus); }
 
   .phead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
   h3 { font-size: var(--text-sm); font-weight: 700; letter-spacing: .01em; }

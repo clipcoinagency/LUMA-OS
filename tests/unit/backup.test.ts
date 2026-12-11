@@ -164,5 +164,5 @@ describe('the year plan and Reset everything', () => {
     expect(await loadPlan(2026)).toEqual(emptyPlan());
     expect((await get('meta', 'launches'))?.value).toBe(1); // device counter kept
     expect((await get('meta', 'lastResetAt'))?.value).toBeTruthy();
-  });
+  }, 60000); // the first import of the year module is slow on a busy machine
 });

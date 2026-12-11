@@ -45,6 +45,12 @@
   :root[data-style='glass'] { --glass-fill: #f8faff; --card-bg: #f8faff; --glass-bg: #f8faff; --glass-bg-strong: #f8faff; }
 }
 :root[data-style='glass'][data-reduce-transparency='true'] { --glass-fill: #f8faff; --card-bg: #f8faff; --glass-bg: #f8faff; --glass-bg-strong: #f8faff; }
+/* …and the hero keeps no blur it no longer needs (its fill is already opaque), nor does anything else floating */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-style='glass'] .hero.glass-strong, :root[data-style='glass'] :is(.glass, .glass-strong) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+:root[data-style='glass'][data-reduce-transparency='true'] .hero.glass-strong,
+:root[data-style='glass'][data-reduce-transparency='true'] :is(.glass, .glass-strong) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* ---- type, selection, scrollbars, focus ------------------------------------------------------------------ */
 :root[data-style='glass'] ::selection { background: rgba(22, 82, 240, .22); color: var(--text); }
@@ -53,6 +59,10 @@
 :root[data-style='glass'] main h1 {
   background: linear-gradient(180deg, #0f1630 40%, #24357a 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@media print {
+  /* background-clip:text + transparent ink prints as nothing when "background graphics" is off */
+  :root[data-style='glass'] main h1 { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--text); -webkit-text-fill-color: currentColor; }
 }
 :root[data-style='glass'] main#main:focus-visible { box-shadow: none; }
 /* focus must read on any glass: a white halo inside a cobalt ring (the --focus token), plus inputs */
@@ -74,6 +84,7 @@
    top bar and sheets (floating over scrolled content) keep theirs. */
 @media (hover: none) {
   :root[data-style='glass'] .gcard,
+  :root[data-style='glass'] .hero.glass-strong,
   :root[data-style='glass'] main :is(.glass, .glass-strong) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
@@ -150,6 +161,11 @@
 }
 /* Nebula Sans runs wide: tighter side padding keeps one-word labels ("Tomorrow") whole instead of breaking mid-word */
 :root[data-style='glass'] .seg[role='radiogroup'] > button { padding-inline: 6px; overflow-wrap: normal; word-break: keep-all; white-space: nowrap; }
+/* on a phone the label is tighter still; when even that does not fit (five options at 360px) Segmented.svelte
+   measures it and lets the control scroll sideways with the pill riding on the real button (.seg.scroll) */
+@media (max-width: 420px) {
+  :root[data-style='glass'] .seg[role='radiogroup'] > button { padding-inline: 4px; font-size: var(--text-sm); letter-spacing: -.005em; }
+}
 /* the shared fields (TextField, Select: div.field) read as wells cut into the glass: a whiter fill with an inner
    shade on top. Borderless inputs inside their own bars (search, quick capture) are left alone. */
 :root[data-style='glass'] .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
@@ -174,13 +190,16 @@
 :root[data-style='glass'] dialog > .sheet {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .2) 34%),
-    rgba(246, 249, 255, .7);
+    rgba(246, 249, 255, .58);
   border: 1px solid rgba(255, 255, 255, .85);
-  box-shadow: var(--glass-highlight), var(--shadow-3);
-  -webkit-backdrop-filter: blur(30px) saturate(1.8);
-  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow:
+    var(--glass-highlight), var(--glass-specular), var(--shadow-3);
+  /* ~18px: the page behind a sheet still reads through it (glass over glass), instead of melting into a fog */
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
 }
 :root[data-style='glass'][data-glass-tint='true'] dialog > .sheet { background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .2) 34%), rgba(248, 250, 255, .9); }
+/* the sheet's backdrop-filter above is what makes it glass: under Calmer visuals it is a plain 12px (base.css) */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root[data-style='glass'] dialog > .sheet { background: #f8faff; }
 }
@@ -195,6 +214,9 @@
 /* Command-centre nudges: warning text in the deeper amber */
 :root[data-theme='glass'] .b.warn { --t: var(--warning); }
 :root[data-theme='glass'] .b.info { --t: var(--accent-ink); }
+/* the coloured action pills / kickers whose 12px text was the bare module colour (2.3–3.9:1 on glass) */
+:root[data-theme='glass'] .brief .b .ba { color: color-mix(in srgb, var(--t) 62%, #000); }
+:root[data-theme='glass'] .ar { color: color-mix(in srgb, var(--c) 62%, #000); }
 
 /* Insights' screen-reader tables: park off-screen (see nebula.css) */
 :root[data-style='glass'] table.sr-only { left: -10000px; }

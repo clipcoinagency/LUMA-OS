@@ -52,10 +52,12 @@
   .preview {
     background: var(--bg-accent), var(--bg); color: var(--text); border-radius: var(--radius-lg); padding: 14px;
     display: grid; gap: 10px; border: 1px solid var(--border); font-family: var(--font-body); overflow: hidden;
+    /* every tile the same height, whatever the look's own type metrics are (Dark's title used to sit ~10px higher) */
+    grid-template-rows: 24px auto 26px; align-content: start; height: 172px;
   }
-  .pv-top { display: flex; align-items: center; gap: 8px; }
+  .pv-top { display: flex; align-items: center; gap: 8px; height: 24px; }
   .pv-dot { width: 18px; height: 18px; border-radius: 30%; background: conic-gradient(from 210deg, var(--accent), var(--accent-2), var(--accent)); }
-  .pv-title { font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); font-size: 17px; }
+  .pv-title { font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); font-size: 17px; line-height: 1.2; white-space: nowrap; }
   .pv-cards { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
   .pv-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; display: grid; gap: 7px; box-shadow: var(--shadow-1); }
   .pv-card.ring { place-items: center; }
@@ -66,7 +68,7 @@
   .pv-line { height: 6px; border-radius: 3px; background: var(--surface-3); flex: 1; }
   .pv-line.short { flex: .6; }
   .pv-ring { width: 40px; height: 40px; border-radius: 50%; background: conic-gradient(var(--accent) 0 68%, var(--surface-3) 68% 100%); -webkit-mask: radial-gradient(circle, transparent 12px, #000 13px); mask: radial-gradient(circle, transparent 12px, #000 13px); box-shadow: var(--glow); }
-  .pv-btn { justify-self: start; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: var(--radius-btn); background: var(--accent); color: var(--on-accent); box-shadow: var(--glow); }
+  .pv-btn { justify-self: start; align-self: center; line-height: 16px; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: var(--radius-btn); background: var(--accent); color: var(--on-accent); box-shadow: var(--glow); }
 
   /* Glass: the tile has no live field behind it, so --bg-accent bakes one in; the cards are clear panes with a
      rim of light, the button a glossy cobalt pill */

@@ -12,13 +12,12 @@ function otherMonth(d: DateKey, delta: number): DateKey | null {
 
 /** The day to move to for `key`, or null when the key does nothing (or would leave the year). */
 export function pixelStep(d: DateKey, key: string, narrow: boolean, year: number): DateKey | null {
+  // [days along the month, months across]: on a wide grid left/right walk the days and up/down the months; narrow swaps them
+  const along: Record<string, number> = narrow ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 };
+  const across: Record<string, number> = narrow ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowUp: -1, ArrowDown: 1 };
   let next: DateKey | null = null;
-  const dayKeys = narrow ? { up: -1, down: 1 } : { left: -1, right: 1 };
-  const monthKeys = narrow ? { left: -1, right: 1 } : { up: -1, down: 1 };
-  const dir = (k: string, o: Record<string, number>) => o[({ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' } as Record<string, string>)[k] ?? ''];
-  const dd = dir(key, dayKeys), mm = dir(key, monthKeys);
-  if (dd !== undefined) next = addDays(d, dd);
-  else if (mm !== undefined) next = otherMonth(d, mm);
+  if (key in along) next = addDays(d, along[key]!);
+  else if (key in across) next = otherMonth(d, across[key]!);
   else if (key === 'Home') next = dateOf(year, 1, 1);
   else if (key === 'End') next = dateOf(year, 12, 31);
   return next && yearOf(next) === year ? next : null;

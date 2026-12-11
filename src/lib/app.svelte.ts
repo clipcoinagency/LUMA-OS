@@ -3,6 +3,7 @@ import { boot, loadState, saveSettings, saveWorkspace, type BootInfo } from './d
 import { setVersionChangeHandler, toStorageError, type StorageError } from './db/idb';
 import type { Settings, ThemeId, Workspace } from './db/schema';
 import { styleOf, THEMES } from './theme';
+import { effectiveCalm, readCalmEnv } from './calm';
 import { detectPlatform, requestPersistentStorage } from './platform/platform';
 import { checkBackupReminder } from './domain/backupReminder';
 import { initReminders } from './reminders.svelte';
@@ -36,6 +37,7 @@ class AppState {
       setInterval(() => this.syncAutoTheme(), 60_000); // "turn the page at night" (Paper / Night Ink only)
       applyMotion(info.settings.reduceMotion);
       applyGlassTint(!!info.settings.glassTint);
+      applyCalm(info.settings.calmVisuals);
       this.status = 'ready';
       // Durable storage where the browser grants it silently; never blocks (Firefox prompts).
       if (this.platform !== 'file') void requestPersistentStorage();
@@ -61,6 +63,7 @@ class AppState {
     applyTheme(shownTheme(s.settings.theme, s.settings.almanacAuto), true);
     applyMotion(s.settings.reduceMotion);
     applyGlassTint(!!s.settings.glassTint);
+    applyCalm(s.settings.calmVisuals);
     void this.refreshBackupReminder();
   }
 
@@ -80,6 +83,7 @@ class AppState {
     }
     if (patch.reduceMotion !== undefined) applyMotion(patch.reduceMotion);
     if (patch.glassTint !== undefined) applyGlassTint(patch.glassTint);
+    if ('calmVisuals' in patch) applyCalm(patch.calmVisuals);
     this.settings = await saveSettings(patch);
     if (patch.backupReminderDays !== undefined) void this.refreshBackupReminder();
   }
@@ -129,4 +133,11 @@ export function applyMotion(reduce: boolean) {
  *  every look so switching to Glass later needs no extra step; the other looks never read it. */
 export function applyGlassTint(tint: boolean) {
   document.documentElement.dataset.glassTint = String(tint);
+}
+
+/** "Calmer visuals": html[data-calm='true'] freezes the background drift, removes the pointer light and drops the
+ *  extra blurs (base.css). The person's own choice wins; when they never chose, a touch device that looks short on
+ *  power gets it automatically — and nothing is stored for that, so a later choice is never held back by it. */
+export function applyCalm(chosen: boolean | undefined) {
+  document.documentElement.dataset.calm = String(effectiveCalm(chosen, readCalmEnv()));
 }

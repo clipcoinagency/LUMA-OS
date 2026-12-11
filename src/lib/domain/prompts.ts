@@ -2,7 +2,9 @@
 // New-year set that takes over from 20 December to the end of January. Pure and offline — the pick is
 // deterministic for a day (same prompt all day, on every device), and "another prompt" steps through the
 // pool without repeats until it has shown them all. Years are never hard-coded: {year} is the year being
-// planned (next year in December, this year otherwise) and {past} is the one before it.
+// planned (next year in December, this year otherwise) and {past} is the one before it. {thisyear} reads
+// "this year" — except in December, when the year being planned is next year: then it reads "next year", so a
+// prompt is never unclear about which year it means.
 import type { DateKey } from '../util/dates';
 
 export type PromptCategory = 'gratitude' | 'reflection' | 'planning' | 'kindness' | 'year-ahead' | 'new-year';
@@ -113,17 +115,17 @@ const RAW: Record<PromptCategory, string[]> = {
     'Which three words do you want to describe your {year}?',
     'What is one habit that would quietly change your {year}?',
     'What do you want more of in the months ahead — and less of?',
-    'Which relationship do you want to give more time to this year?',
-    'What is something you want to learn before the year is over?',
+    'Which relationship do you want to give more time to {thisyear}?',
+    'What is something you want to learn before {year} is over?',
     'Where do you want to be living, working or spending time a year from now?',
-    'What is a goal for this year that scares you a little, in a good way?',
-    'How do you want to feel on an ordinary Tuesday this year?',
-    'What would you try this year if you knew no one would judge it?',
-    'Which part of your health deserves more care this year?',
-    'What does a good weekend look like for you this year?',
-    'What is one thing you want to stop doing this year?',
+    'What is a goal for {thisyear} that scares you a little, in a good way?',
+    'How do you want to feel on an ordinary Tuesday {thisyear}?',
+    'What would you try {thisyear} if you knew no one would judge it?',
+    'Which part of your health deserves more care {thisyear}?',
+    'What does a good weekend look like for you {thisyear}?',
+    'What is one thing you want to stop doing {thisyear}?',
     'What is the first small step toward your biggest wish for {year}?',
-    'What will you do this year just for the joy of it?',
+    'What will you do {thisyear} just for the joy of it?',
     'Who do you want to become by the end of {year}?',
   ],
   'new-year': [
@@ -167,15 +169,22 @@ export function promptYears(day: DateKey): { year: number; past: number } {
   return { year, past: year - 1 };
 }
 
-/** Fills {year} and {past} for this day. */
+/** Fills {year}, {past} and {thisyear} for this day. */
 export function fillPrompt(text: string, day: DateKey): string {
   const { year, past } = promptYears(day);
-  return text.replace(/\{year\}/g, String(year)).replace(/\{past\}/g, String(past));
+  const calendarYear = ymd(day)[0];
+  return text
+    .replace(/\{thisyear\}/g, year === calendarYear ? 'this year' : 'next year')
+    .replace(/\{year\}/g, String(year)).replace(/\{past\}/g, String(past));
 }
 
-/** The prompts that fit a place on a day (the New-year set in its season). */
+/**
+ * The prompts that fit a place on a day. In the New-year season the journal is given the New-year set (and the
+ * year-ahead ones); the evening box keeps its questions about today and the New-year set joins them, so a
+ * one-line check-in on 28 December can still be about that day.
+ */
 export function promptPool(day: DateKey, place: PromptPlace = 'journal'): JournalPrompt[] {
-  if (isNewYearSeason(day)) return PROMPTS.filter((p) => p.category === 'new-year' || (place === 'journal' && p.category === 'year-ahead'));
+  if (isNewYearSeason(day)) return PROMPTS.filter((p) => p.category === 'new-year' || (place === 'journal' ? p.category === 'year-ahead' : ['gratitude', 'reflection', 'kindness'].includes(p.category)));
   const cats: PromptCategory[] = place === 'evening' ? ['gratitude', 'reflection', 'kindness'] : ['gratitude', 'reflection', 'planning', 'kindness', 'year-ahead'];
   return PROMPTS.filter((p) => cats.includes(p.category));
 }

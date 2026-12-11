@@ -508,12 +508,17 @@
          contain/transform — that makes it scroll away with the page.) */
       position: fixed; top: calc(var(--banner-offset, 0px) + var(--sidebar-gap)); left: var(--sidebar-gap); bottom: var(--sidebar-gap);
       width: var(--sidebar-w); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-3);
-      border-radius: var(--radius-2xl); overflow-y: auto; z-index: var(--z-nav);
+      border-radius: var(--radius-2xl); overflow: hidden; z-index: var(--z-nav);
     }
+    /* the nav is the scroller (on a laptop the full list does not fit): brand stays on top, Start focus /
+       Search / Settings stay pinned underneath — they were being pushed below the fold and sliced by the corner */
+    .sidebar nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; overscroll-behavior: contain; scrollbar-width: thin; }
+    .sidebar .brand, .sidebar .vol, .sidebar .foot { flex: none; }
+    /* the focus ring sits inside the row: the scroller would clip one drawn outside it */
+    .sidebar a:focus-visible { outline-offset: -2px; }
     .main { margin-left: calc(var(--sidebar-w) + var(--sidebar-gap) * 2); padding: 0 var(--space-8) var(--space-10); max-width: calc(var(--content-max) + var(--sidebar-w) + var(--sidebar-gap) * 2); }
     .top { margin: 0 calc(-1 * var(--space-8)); padding: var(--space-5) var(--space-8) var(--space-3); }
   }
-
   .brand { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3) var(--space-2); font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-lg); color: var(--text); text-decoration: none; }
   nav { position: relative; display: grid; gap: 2px; }
   .indicator {
@@ -563,6 +568,25 @@
   .sheet-links { display: grid; gap: var(--space-1); }
   .sheet-links a, .sheet-links button { min-height: 52px; font-size: var(--text-md); color: var(--text); width: 100%; }
   .sheet-links a:hover, .sheet-links button:hover { background: var(--surface-2); }
+
+  /* a laptop screen (≤ 940px tall): tighter rows so Plan / Life / Reflect fit with little or no scrolling */
+  @media (min-width: 1024px) and (max-height: 940px) {
+    .sidebar { gap: var(--space-2); padding-block: var(--space-3); }
+    .sidebar nav { gap: 0; }
+    .sidebar nav a { min-height: 34px; }
+    .sidebar .ico { width: 26px; height: 26px; }
+    .group { padding-top: var(--space-2); padding-bottom: 2px; }
+    .sidebar .foot { gap: 6px; padding-top: var(--space-2); }
+    .sidebar .foot a { min-height: 36px; }
+    .focusbtn { height: 38px; }
+    .searchpill { height: 34px; }
+  }
+  @media (min-width: 1024px) and (max-height: 760px) {
+    .vol { display: none !important; }
+    .sidebar nav a { min-height: 32px; }
+    .group { padding-top: var(--space-1); }
+    .sidebar .foot a, .railbtn { min-height: 32px; }
+  }
 
   /* ================================================================== Almanac (Paper / Night Ink)
      The sidebar becomes a printed table of contents: page numbers with dotted leaders, section marks,
@@ -673,6 +697,7 @@
       var(--glass-highlight),
       inset -1px -1px 0 rgba(255, 255, 255, .35),
       inset 0 -14px 26px -20px rgba(255, 255, 255, .95),
+      var(--glass-specular),
       var(--glass-shadow);
     -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(var(--glass-sat)) brightness(1.04);
     backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(var(--glass-sat)) brightness(1.04);
@@ -695,11 +720,17 @@
   :global(:root[data-style='glass']) .glow { background: radial-gradient(62px circle at var(--gx) var(--gy), rgba(255, 255, 255, .95), color-mix(in srgb, var(--accent) 14%, transparent) 46%, transparent 74%); }
   :global(:root[data-style='glass']) .bottom button { color: var(--text-3); }
   :global(:root[data-style='glass']) .bottom button.active { color: var(--text); }
-  :global(:root[data-style='glass']) .top.scrolled {
-    background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .26));
-    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .55);
+  /* the scrolled bar is a pane of glass that melts into the page: its fill and blur live on a pseudo-element
+     whose lower edge is masked away, so it never reads as a flat band with a hard line (the buttons stay crisp —
+     a mask on the bar itself would fade them too) */
+  :global(:root[data-style='glass']) .top.scrolled { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :global(:root[data-style='glass']) .top.scrolled::before {
+    content: ''; position: absolute; inset: 0 0 -16px; z-index: -1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .22));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
   }
-  :global(:root[data-style='glass']) .top::after { background: linear-gradient(180deg, rgba(240, 245, 255, .55), rgba(240, 245, 255, 0)); }
+  :global(:root[data-style='glass']) .top::after { display: none; }
   :global(:root[data-style='glass']) .gtabs a { background: rgba(255, 255, 255, .34); border-color: rgba(255, 255, 255, .7); color: var(--text-2); }
   :global(:root[data-style='glass']) .gpill {
     background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .62));
@@ -707,9 +738,15 @@
   }
   @media (prefers-reduced-transparency: reduce) {
     :global(:root[data-style='glass']) .sidebar, :global(:root[data-style='glass']) .bottom { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    :global(:root[data-style='glass']) .top.scrolled::before { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; inset: 0; }
   }
   :global(:root[data-style='glass'][data-reduce-transparency='true']) .sidebar,
   :global(:root[data-style='glass'][data-reduce-transparency='true']) .bottom { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) .top.scrolled::before { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; inset: 0; }
+  /* forced colours: the lens / pill backgrounds are dropped, so the current tab and page get a real outline */
+  @media (forced-colors: active) {
+    .bottom button.active, .gtabs a.on, .sidebar a.active { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
 
   /* ---- Nebula (liquid glass) ---------------------------------------------------- */
   :global(:root[data-style='nebula']) .sidebar { background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 24%), var(--glass-bg-strong); }

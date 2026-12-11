@@ -99,6 +99,16 @@ try {
   await box.waitFor();
   check((await box.inputValue()).includes('Call mom'), 'After Undo the list comes back as a draft');
 
+  // ---------------------------------------------------------------- lines that were not sorted stay in the box
+  await box.fill('Water the garden\ntomorrow\n#tag');
+  check(await poll(async () => (await list.getByRole('listitem').count()) === 1), 'A line that is only a date and one that is only a tag are not previewed');
+  await sortBtn.click();
+  check(await poll(async () => (await all('tasks')).some((x) => x.title === 'Water the garden')), 'The sortable line is saved');
+  check(await poll(async () => (await box.inputValue()) === 'tomorrow\n#tag'), 'The unsorted lines stay in the box (nothing vanishes)', await box.inputValue());
+  check((await dlg.count()) === 1 && /stayed in the box/.test(await dlg.innerText()), 'The sheet stays open and says what stayed');
+  const tallyText = await dlg.locator('.tally').count();
+  check(tallyText === 0, 'Only unsorted lines left: no tally');
+
   // ---------------------------------------------------------------- 100 lines, then empty
   await box.fill(Array.from({ length: 100 }, (_, i) => `thing number ${i + 1}`).join('\n'));
   check(await poll(async () => (await list.getByRole('listitem').count()) === 100), '100 lines → 100 preview items');
@@ -113,6 +123,8 @@ try {
   await sleep(500);
   const ro = await page.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? d.scrollWidth - d.clientWidth : -1; });
   check(ro <= 0, 'Phone 360px: the sheet does not scroll sideways', `${ro}px`);
+  const fit = await box.evaluate((el) => { const cs = getComputedStyle(el); return { h: el.clientHeight, need: 5 * parseFloat(cs.lineHeight) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) }; });
+  check(fit.h >= fit.need - 1, 'Phone: the box is tall enough for five full lines', JSON.stringify(fit));
   await box.fill('');
   await page.keyboard.press('Escape');
   await closed();

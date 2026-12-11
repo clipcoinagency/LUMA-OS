@@ -1,10 +1,46 @@
 <script lang="ts">
   // Single-choice segmented control: radio-group semantics, roving tabindex, arrow keys.
+  // Equal columns by default. If a label cannot fit its column (a look that never breaks words, five options on a
+  // 360px phone) the control switches to content-sized columns and scrolls sideways; the pill is then placed from
+  // the real button instead of a fraction of the width. Looks that wrap long labels never get there.
+  import { tick } from 'svelte';
+  import { overflowsColumns, scrollTarget } from './segFit';
+  import { reducedMotion } from '../motion';
   interface Option { value: string; label: string }
   interface Props { label: string; options: Option[]; value?: string; onchange?: (v: string) => void; size?: 'sm' | 'md' }
   let { label, options, value = $bindable(''), onchange, size = 'md' }: Props = $props();
   let buttons: HTMLButtonElement[] = $state([]);
+  let host: HTMLDivElement | undefined = $state();
+  let scroll = $state(false);
+  let pillAt = $state({ left: 0, width: 0 });
   const index = $derived(Math.max(0, options.findIndex((o) => o.value === value)));
+
+  function fit(move = false) {
+    const h = host;
+    if (!h) return;
+    const btns = buttons.filter(Boolean);
+    if (!scroll && overflowsColumns(btns.map((b) => ({ content: b.scrollWidth, box: b.clientWidth })))) scroll = true;
+    if (!scroll) return;
+    const b = buttons[index];
+    if (!b) return;
+    pillAt = { left: b.offsetLeft, width: b.offsetWidth };
+    if (move && h.scrollWidth > h.clientWidth + 1) {
+      const left = scrollTarget({ left: b.offsetLeft, width: b.offsetWidth }, h.clientWidth, h.scrollWidth);
+      if (Math.abs(h.scrollLeft - left) > 2) h.scrollTo({ left, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }
+  }
+  $effect(() => {
+    void index; void options.length;
+    void tick().then(() => fit(true));
+  });
+  $effect(() => {
+    const h = host;
+    if (!h || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => fit(false));
+    ro.observe(h);
+    void document.fonts?.ready.then(() => fit(false));
+    return () => ro.disconnect();
+  });
 
   function select(i: number, focus = false) {
     const o = options[i];
@@ -20,7 +56,8 @@
   }
 </script>
 
-<div class="seg {size}" role="radiogroup" aria-label={label} tabindex="-1" onkeydown={onkey} style="--n:{options.length};--i:{index}">
+<div class="seg {size}" class:scroll bind:this={host} role="radiogroup" aria-label={label} tabindex="-1" onkeydown={onkey}
+  style="--n:{options.length};--i:{index};--pl:{pillAt.left}px;--pw:{pillAt.width}px">
   <span class="pill" aria-hidden="true"></span>
   {#each options as o, i (o.value)}
     <button bind:this={buttons[i]} type="button" role="radio" aria-checked={o.value === value}
@@ -48,6 +85,11 @@
   .sm button { min-height: 32px; font-size: var(--text-sm); }
   @media (max-width: 420px) { button { padding: 4px 4px; } }
   button[aria-checked='true'] { color: var(--text); }
+  /* labels did not fit equal columns: content-sized columns, sideways scroll, pill placed from the real button */
+  .seg.scroll { grid-template-columns: repeat(var(--n), minmax(max-content, 1fr)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .seg.scroll::-webkit-scrollbar { display: none; }
+  .seg.scroll button { white-space: nowrap; }
+  .seg.scroll .pill { left: 0; width: var(--pw); transform: translateX(var(--pl)); transition: transform var(--dur-slow) var(--ease-out), width var(--dur-slow) var(--ease-out); }
 
   /* ---- Almanac ---------------------------------------------------------------- */
   :global(:root[data-style='almanac']) .seg { background: transparent; border: 1px solid var(--text); padding: 3px; border-radius: 999px; }

@@ -14,7 +14,7 @@
     let raf = 0;
     let px = 0, py = 0;
     const move = (e: PointerEvent) => {
-      if (reducedMotion() || e.pointerType === 'touch') return;
+      if (reducedMotion() || e.pointerType === 'touch' || document.documentElement.dataset.calm === 'true') return;
       px = e.clientX / window.innerWidth - 0.5;
       py = e.clientY / window.innerHeight - 0.5;
       if (!raf) raf = requestAnimationFrame(() => {
@@ -101,7 +101,8 @@
   }
 
   /* ---- Glass (clear liquid glass) -------------------------------------------------
-     A flowing mesh of four soft lights (sky, peach, mint, lilac) for the clear panels to bend. No time-of-day
+     A flowing mesh of four soft lights — two analogous cool hues (sky, ice-cyan) with a periwinkle neighbour and
+     one restrained warm glow low in the corner (see --aurora-* in tokens.css) — for the clear panels to bend. No time-of-day
      hue shift (it would muddy the mesh), no orbs (the panels are the glass), and a quiet white specular light
      that follows the pointer on desktop. Transform-only; still under reduced motion (base.css). */
   :global(:root[data-style='glass']) .aurora { filter: none; opacity: 1; background: var(--bg); }
@@ -129,4 +130,10 @@
   /* the lamp is a pointer light: no fine pointer (phones, tablets) or still motion → no lamp */
   @media (hover: none), (prefers-reduced-motion: reduce) { :global(:root[data-style='glass']) .lamp { display: none; } }
   :global(:root[data-style='glass'][data-reduce-motion='true']) .lamp { display: none; }
+  /* a sheet or dialog is open: nobody is looking at the drift, and the compositor has the sheet's own blur to do */
+  :global(:root[data-style='glass']:has(dialog[open])) .b { animation-play-state: paused; }
+  /* Calmer visuals (Settings → Calmer visuals, or automatic on a low-power touch device): the field stands
+     still and the pointer light is gone — base.css carries the same rule for every other look */
+  :global(html[data-calm='true']) .aurora :is(.b, .orb) { animation: none; }
+  :global(html[data-calm='true']) .lamp { display: none; }
 </style>

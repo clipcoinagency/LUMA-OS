@@ -40,6 +40,8 @@
 
   const active = $derived(rows?.filter((r) => !r.habit.archived) ?? []);
   const archived = $derived(rows?.filter((r) => r.habit.archived) ?? []);
+  // when any card shows a "Rest day" chip, every stat tile reserves its height, so the tiles line up across the cards
+  const room = $derived(active.some((r) => restLabel(r.stats)));
   const detail = $derived(rows?.find((r) => r.habit.id === detailId) ?? null);
   const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%`);
   const streakUnit = (s: HabitStats, n: number) => `${n} ${s.unit}${n === 1 ? '' : 's'}`;
@@ -96,7 +98,7 @@
             </button>
             <button type="button" class="edit" aria-label="Edit {h.name}" onclick={() => openQuick('habit', { habit: $state.snapshot(h) })}><Pencil size={16} /></button>
           </div>
-          <div class="stats">
+          <div class="stats" class:room>
             <div>
               <span class="v num">{streakUnit(r.stats, r.stats.current)}</span><span class="l">Current streak</span>
               {#if restLabel(r.stats)}<span class="rest" title="A missed {r.stats.unit} that didn’t break the streak. The next miss in a {r.stats.unit === 'week' ? '4-week' : '7-day'} window will."><Moon size={11} aria-hidden="true" />{restLabel(r.stats)}</span>{/if}
@@ -153,9 +155,11 @@
   .edit { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: var(--text-3); border-radius: var(--radius-sm); cursor: pointer; }
   .edit:hover { background: var(--surface-2); color: var(--text); }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
-  .stats > div { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); background: var(--surface-2); border-radius: var(--radius-sm); }
-  .v { font-weight: 700; }
-  .l { font-size: var(--text-xs); color: var(--text-3); }
+  .stats > div { display: grid; align-content: start; gap: 2px; padding: var(--space-2) var(--space-3); background: var(--surface-2); border-radius: var(--radius-sm); }
+  .stats.room > div { min-height: 5.25rem; }
+  .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .l { font-size: var(--text-xs); color: var(--text-2); }
+  .name .meta { color: var(--text-2); }
   .stripbtn { background: none; border: 0; padding: 0; cursor: pointer; }
   .stripbtn:focus-visible { border-radius: var(--radius-xs); }
   .arch { margin-top: var(--space-5); }

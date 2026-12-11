@@ -7,8 +7,8 @@ import {
   longestRun, markKinds, monthWeeks, moodByDay, normalizePlan, planKey, quarterOf, quarterRange, reviewStats, reviewYearFor, savePlan,
   topMood, weekdayLabels, yearDays, yearMarks, yearStatus, type ReviewSource,
 } from '../../src/lib/domain/year';
-import type { DateKey } from '../../src/lib/util/dates';
-import type { Goal } from '../../src/lib/db/schema';
+import { addDays, diffDays, type DateKey } from '../../src/lib/util/dates';
+import type { Goal, Habit } from '../../src/lib/db/schema';
 
 const D = (s: string) => s as DateKey;
 
@@ -143,6 +143,8 @@ describe('year: moods', () => {
   });
 });
 
+const daily = (id: string, name: string, frequency: Habit['frequency'] = { kind: 'daily' }): Pick<Habit, 'id' | 'name' | 'frequency' | 'createdOn'> => ({ id, name, frequency, createdOn: D('2026-01-01') });
+
 describe('year: review', () => {
   it('which year is reviewed', () => {
     expect(reviewYearFor(2027, D('2026-12-10'))).toEqual({ year: 2026, partial: true });
@@ -163,7 +165,7 @@ describe('year: review', () => {
         { habitId: 'h1', date: D('2026-05-01') }, { habitId: 'h1', date: D('2026-05-02') }, { habitId: 'h1', date: D('2026-05-03') },
         { habitId: 'h2', date: D('2026-05-01') }, { habitId: 'h2', date: D('2026-05-02') },
       ],
-      habits: [{ id: 'h1', name: 'Walk' }, { id: 'h2', name: 'Read' }],
+      habits: [daily('h1', 'Walk'), daily('h2', 'Read')],
       books: [{ finishedOn: D('2026-07-01'), status: 'finished' }, { finishedOn: D('2025-07-01'), status: 'finished' }, { finishedOn: null, status: 'reading' }],
       notes: [{ date: D('2026-01-01'), kind: 'journal', mood: 4 }, { date: D('2026-01-02'), kind: 'note' }],
       routines: [{ runs: [D('2025-12-30'), D('2026-01-01'), D('2026-01-02')] }],
@@ -184,6 +186,57 @@ describe('year: review', () => {
     const empty = reviewStats(2020, src);
     expect(hasReview(empty)).toBe(false);
     expect(empty.longestStreak).toBeNull();
+  });
+});
+
+describe('year: review streak follows the Habits page rules', () => {
+  const base: ReviewSource = { tasks: [], focus: [], habitLogs: [], habits: [], books: [], notes: [], routines: [], wellness: [] };
+  const run = (id: string, from: string, n: number, skip: string[] = []) => {
+    const out: { habitId: string; date: DateKey }[] = [];
+    for (let i = 0; i < n; i++) { const d = addDays(D(from), i); if (!skip.includes(d)) out.push({ habitId: id, date: d }); }
+    return out;
+  };
+  it('a rest day keeps a gentle streak going; strict mode splits it', () => {
+    const src = { ...base, habits: [daily('h1', 'Stretch')], habitLogs: run('h1', '2026-05-01', 10, ['2026-05-05']) };
+    expect(reviewStats(2026, { ...src, gentle: true }).longestStreak).toEqual({ days: 9, habit: 'Stretch' });
+    expect(reviewStats(2026, { ...src, gentle: false }).longestStreak).toEqual({ days: 5, habit: 'Stretch' });
+    expect(reviewStats(2026, src).longestStreak).toEqual({ days: 5, habit: 'Stretch' }); // bare source is strict
+  });
+  it('the longest of several habits wins, and a single day is not a streak', () => {
+    const src = { ...base, habits: [daily('a', 'Short'), daily('b', 'Long'), daily('c', 'Once')], habitLogs: [...run('a', '2026-03-01', 3), ...run('b', '2026-06-01', 6), ...run('c', '2026-07-01', 1)] };
+    expect(reviewStats(2026, src).longestStreak).toEqual({ days: 6, habit: 'Long' });
+    expect(reviewStats(2026, { ...base, habits: [daily('c', 'Once')], habitLogs: run('c', '2026-07-01', 1) }).longestStreak).toBeNull();
+  });
+  it('habits counted in weeks have no "days in a row" and are left out', () => {
+    const wk = daily('w', 'Gym', { kind: 'times-per-week', times: 4 });
+    const src = { ...base, habits: [wk], habitLogs: [...run('w', '2026-05-04', 4), ...run('w', '2026-05-11', 4)] };
+    expect(reviewStats(2026, src).longestStreak).toBeNull();
+  });
+});
+
+describe('year: overdue bills and trimmed routine runs', () => {
+  it('a weekly bill years overdue still marks the year (no step limit before the window)', () => {
+    const bill = { cadence: 'weekly' as const, anchor: D('2018-01-01'), nextDue: D('2018-01-01'), paused: false };
+    const days = billDueDates(bill, D('2027-01-01'), D('2027-12-31'));
+    expect(days).toHaveLength(52);
+    expect(days.every((d) => d >= '2027-01-01' && d <= '2027-12-31')).toBe(true);
+    expect(diffDays(days[0]!, days[1]!)).toBe(7);
+    expect(Math.abs(diffDays(D('2018-01-01'), days[0]!)) % 7).toBe(0); // stays on the bill's weekday
+  });
+  it('a monthly bill that is years overdue keeps its day of the month', () => {
+    const bill = { cadence: 'monthly' as const, anchor: D('2015-01-31'), nextDue: D('2015-01-31'), paused: false };
+    const days = billDueDates(bill, D('2027-01-01'), D('2027-12-31'));
+    expect(days).toHaveLength(12);
+    expect(days[1]).toBe('2027-02-28');
+    expect(days[2]).toBe('2027-03-31');
+  });
+  it('flags a routine count as "at least" when every kept run is newer than the year', () => {
+    const base: ReviewSource = { tasks: [], focus: [], habitLogs: [], habits: [], books: [], notes: [], routines: [], wellness: [] };
+    const runs = Array.from({ length: 120 }, (_, i) => addDays(D('2027-01-01'), i)); // newest 120 only
+    expect(reviewStats(2026, { ...base, routines: [{ runs }] }).routineRunsCapped).toBe(true);
+    expect(reviewStats(2026, { ...base, routines: [{ runs: runs.slice(0, 50) }] }).routineRunsCapped).toBe(false); // not full: nothing was trimmed
+    const early = [D('2025-12-20'), ...runs.slice(1)];
+    expect(reviewStats(2026, { ...base, routines: [{ runs: early }] }).routineRunsCapped).toBe(false); // the kept runs reach back into the year
   });
 });
 

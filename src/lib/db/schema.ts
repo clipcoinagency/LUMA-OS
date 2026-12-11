@@ -48,6 +48,7 @@ export interface Settings {
   readingGoal?: number;           // books to finish this year (0/undefined = no goal)
   notify?: NotifyPrefs;           // reminders & system notifications (undefined = never set up; see lib/notifications)
   almanacAuto?: boolean;          // Paper/Night Ink: turn to Night Ink after dark, back to Paper in the morning
+  calmVisuals?: boolean;          // "Calmer visuals": still background, no pointer light, lighter blurs (undefined = automatic: on for a low-power touch device)
   glassTint?: boolean;            // Glass: "Tinted" — frostier, higher-contrast glass for readability (default clear)
   gentleStreaks?: boolean;        // habits: one rest day a week doesn't break a streak (undefined = on)
   updatedAt: string;

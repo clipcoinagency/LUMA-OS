@@ -94,7 +94,7 @@
   .word:focus-visible { box-shadow: 0 2px 0 0 var(--mod-goals); border-radius: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .chip {
-    min-height: 34px; padding: 0 var(--space-4); border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-2);
+    min-height: 34px; padding: 0 var(--space-4); border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; color: color-mix(in srgb, var(--text-2) 55%, var(--text));
     font: 500 var(--text-sm) var(--font-display); cursor: pointer; transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out);
   }
   .chip:hover { color: var(--text); border-color: var(--mod-goals); background: color-mix(in srgb, var(--mod-goals) 10%, transparent); }

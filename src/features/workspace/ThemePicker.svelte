@@ -39,6 +39,9 @@
 <style>
   .grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
   .opt {
+    /* a <button> centres its content vertically: a tile with a longer caption (Dark) lifted its preview 10px above
+       its neighbours. Grid with start alignment pins every preview to the same top edge. */
+    display: grid; align-content: start; grid-template-rows: auto 1fr;
     position: relative; text-align: left; padding: var(--space-3); border-radius: var(--radius-xl); cursor: pointer;
     border: 2px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow-1);
     transition: border-color var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out);

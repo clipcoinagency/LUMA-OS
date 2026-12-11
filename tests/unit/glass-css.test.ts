@@ -95,3 +95,48 @@ describe('sidebar', () => {
     expect(shell).toMatch(/border-radius: var\(--radius-2xl\); overflow: hidden/);
   });
 });
+
+describe('cascade order (same specificity: the last rule wins)', () => {
+  it('the hero blur rule comes BEFORE the reduced-transparency and touch overrides', () => {
+    const heroBlur = glass.indexOf(":root[data-style='glass'] .hero.glass-strong {");
+    const reduced = glass.indexOf('@media (prefers-reduced-transparency: reduce)');
+    const touch = glass.indexOf('@media (hover: none)');
+    expect(heroBlur).toBeGreaterThan(-1);
+    expect(heroBlur).toBeLessThan(reduced);
+    expect(heroBlur).toBeLessThan(touch);
+  });
+});
+
+describe('contrast on glass', () => {
+  it('deepens the module colour on the 12px kickers and action pills', () => {
+    expect(glass).toMatch(/\.brief \.b \.ba \{ color: color-mix\(in srgb, var\(--t\) 62%, #000\)/);
+    expect(glass).toMatch(/\.ar \{ color: color-mix\(in srgb, var\(--c\) 62%, #000\)/);
+  });
+});
+
+describe('segmented controls (Glass)', () => {
+  it('tighten their padding and type on a phone, and never break a word', () => {
+    expect(glass).toMatch(/\.seg\[role='radiogroup'\] > button \{[^}]*white-space: nowrap/);
+    expect(mediaBlock(glass, '(max-width: 420px)')).toMatch(/padding-inline: 4px/);
+  });
+});
+
+describe('theme picker', () => {
+  const picker = read('features/workspace/ThemePicker.svelte');
+  it('pins every preview to the same top edge and height', () => {
+    expect(picker).toMatch(/\.opt \{[^}]*display: grid; align-content: start/s);
+    expect(picker).toMatch(/\.preview \{[^}]*height: 172px/s);
+  });
+});
+
+describe('Calmer visuals setting', () => {
+  const settings = read('features/settings/Settings.svelte');
+  const app = read('lib/app.svelte.ts');
+  it('has its own switch, stored as settings.calmVisuals', () => {
+    expect(settings).toContain('label="Calmer visuals"');
+    expect(settings).toContain('calmVisuals: v');
+  });
+  it('is applied at boot, on load and on every change', () => {
+    expect((app.match(/applyCalm\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
+  });
+});

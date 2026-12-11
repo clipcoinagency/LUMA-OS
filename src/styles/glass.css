@@ -40,6 +40,13 @@
   }
   :root[data-style='glass'][data-glass-tint='true'] { --glass-bg: rgba(248, 250, 255, .94); --glass-bg-strong: rgba(248, 250, 255, .96); }
 }
+/* the big hero is content-sized glass: keep its blur at the card level (cheap on phones). It sits ABOVE the
+   reduced-transparency and touch rules on purpose: they have the same specificity, so the last one wins. */
+:root[data-style='glass'] .hero.glass-strong {
+  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--card-blur)) saturate(var(--glass-sat));
+}
+
 /* Reduced transparency (OS setting or the app's own attribute): solid panels, no blur anywhere */
 @media (prefers-reduced-transparency: reduce) {
   :root[data-style='glass'] { --glass-fill: #f8faff; --card-bg: #f8faff; --glass-bg: #f8faff; --glass-bg-strong: #f8faff; }
@@ -73,12 +80,6 @@
 :root[data-style='glass'] .glass-strong {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 42%);
 }
-/* the big hero is content-sized glass: keep its blur at the card level (cheap on phones) */
-:root[data-style='glass'] .hero.glass-strong {
-  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(var(--glass-sat));
-  backdrop-filter: blur(var(--card-blur)) saturate(var(--glass-sat));
-}
-
 /* Touch devices (phones, tablets): the field behind the content panels is already soft, so a blur there changes
    little but costs a re-blur per card every frame while the field drifts. Drop it; the clear fill stays. The nav,
    top bar and sheets (floating over scrolled content) keep theirs. */

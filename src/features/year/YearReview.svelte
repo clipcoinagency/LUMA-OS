@@ -64,7 +64,7 @@
   .ic { width: 32px; height: 32px; border-radius: var(--radius-sm); display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); margin-bottom: var(--space-3); }
   .v { font: 500 var(--text-3xl) / 1 var(--font-display); letter-spacing: -0.04em; color: var(--text); font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
   .lead .v { font-size: var(--text-4xl); }
-  .mood .v { font-size: var(--text-2xl); color: var(--c); letter-spacing: -0.02em; }
+  .mood .v { font-size: var(--text-2xl); color: color-mix(in srgb, var(--c) 55%, var(--text)); letter-spacing: -0.02em; }
   .mood .sub { font-variant-numeric: tabular-nums; }
   .l { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
   .sub { color: var(--text-2); font-size: var(--text-xs); overflow-wrap: anywhere; }

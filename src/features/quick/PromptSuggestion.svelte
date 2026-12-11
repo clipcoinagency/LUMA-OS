@@ -19,12 +19,13 @@
   <span class="pk"><PenLine size={13} aria-hidden="true" />Prompt · {CATEGORY_LABEL[p.category]}</span>
   <div class="row">
     {#key p.id}
-      <button type="button" class="pt" in:fade={{ duration: dur(200) }} onclick={() => onuse(p.text)} aria-label="Use this prompt: {p.text}">
-        <span class="q">{p.text}</span><span class="use" aria-hidden="true">{used ? 'In your entry' : 'Use'}</span>
+      <button type="button" class="pt" in:fade={{ duration: dur(200) }} onclick={() => onuse(p.text)}>
+        <span class="q">{p.text}</span><span class="use">{used ? 'In your entry' : 'Use'}</span>
       </button>
     {/key}
     <button type="button" class="another" onclick={() => (shuffle += 1)} aria-label="Another prompt" title="Another prompt"><Shuffle size={15} aria-hidden="true" /></button>
   </div>
+  {#if shuffle > 0}<span class="sr-only" role="status">New prompt: {p.text}</span>{/if}
 </div>
 
 <style>

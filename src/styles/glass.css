@@ -69,6 +69,14 @@
   backdrop-filter: blur(var(--card-blur)) saturate(var(--glass-sat));
 }
 
+/* Touch devices (phones, tablets): the field behind the content panels is already soft, so a blur there changes
+   little but costs a re-blur per card every frame while the field drifts. Drop it; the clear fill stays. The nav,
+   top bar and sheets (floating over scrolled content) keep theirs. */
+@media (hover: none) {
+  :root[data-style='glass'] .gcard,
+  :root[data-style='glass'] main :is(.glass, .glass-strong) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
 /* ---- glass cards (dashboard widgets, Card) ------------------------------------------------------------------ */
 :root[data-style='glass'] .gcard {
   background:
@@ -140,6 +148,8 @@
   background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .82));
   box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .9), 0 1px 2px rgba(16, 28, 72, .1), 0 4px 12px -2px rgba(30, 48, 120, .16);
 }
+/* Nebula Sans runs wide: tighter side padding keeps one-word labels ("Tomorrow") whole instead of breaking mid-word */
+:root[data-style='glass'] .seg[role='radiogroup'] > button { padding-inline: 6px; overflow-wrap: normal; word-break: keep-all; white-space: nowrap; }
 /* the shared fields (TextField, Select: div.field) read as wells cut into the glass: a whiter fill with an inner
    shade on top. Borderless inputs inside their own bars (search, quick capture) are left alone. */
 :root[data-style='glass'] .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {

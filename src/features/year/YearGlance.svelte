@@ -117,7 +117,8 @@
   .legend li { display: inline-flex; align-items: center; gap: 5px; }
   .legend i, .dl i { width: 7px; height: 7px; border-radius: 50%; background: var(--k); flex: none; }
   .months { display: grid; gap: var(--space-5) var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); }
-  @container (max-width: 420px) { .months { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); } }
+  /* a phone: two months across, and day cells at least 26px tall so a thumb can pick one */
+  @container (max-width: 420px) { .months { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); } .d { aspect-ratio: auto; min-height: 26px; } }
   .mo { min-width: 0; }
   .mn { margin: 0 0 var(--space-2); font: 600 var(--text-sm) var(--font-display); color: var(--text); }
   .wd, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }

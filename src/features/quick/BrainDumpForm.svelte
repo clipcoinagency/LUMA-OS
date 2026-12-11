@@ -109,7 +109,7 @@
   <div class="bd">
     <div class="write">
       <label class="lbl" for="bd-text">Empty your head — one thing per line</label>
-      <textarea id="bd-text" bind:this={ta} bind:value={text} {onkeydown} spellcheck="true" autocomplete="off" aria-describedby="bd-hint"
+      <textarea id="bd-text" bind:this={ta} bind:value={text} {onkeydown} oninput={() => (restored = false)} spellcheck="true" autocomplete="off" aria-describedby="bd-hint"
         placeholder={'Call mom tomorrow 6pm\nBook dentist !high\nremind me to water plants 5pm\nIdeas for the trip #travel\n…'}></textarea>
       <p class="hint" id="bd-hint">
         Dates, times, <b>!high</b> and <b>#tags</b> are understood. Start a line with “remind me to” for a reminder.
@@ -226,6 +226,7 @@
   @media (max-width: 520px) {
     .item { grid-template-columns: 1fr; grid-template-areas: "title" "chips" "choice"; }
     .choice { width: 100%; }
+    .choice :global(.seg button) { min-height: 40px; } /* a finger-sized target on phones */
   }
   /* phones and narrow sheets: the list scrolls on its own, so Sort is never more than a short scroll away */
   @media (max-width: 759px) {

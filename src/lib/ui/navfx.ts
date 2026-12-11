@@ -72,16 +72,26 @@ const PRESSABLE = "button, [role='button'], [role='tab'], [role='radio'], [role=
 export function installPressSpring(): () => void {
   if (typeof document === 'undefined' || !hasScaleProp()) return () => {};
   let held: HTMLElement | null = null;
+  let from = ''; // the scale the press left the element at, read a frame after pointerdown
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
     const el = (e.target as Element | null)?.closest?.<HTMLElement>(PRESSABLE) ?? null;
     held = el && !el.matches('.btn, :disabled, [aria-disabled="true"], .bottom button') ? el : null;
+    from = '';
+    // Read what is computed once :active has been applied (it is already cleared by the time pointerup fires).
+    // A component that does its own press (a transform in its own :active rule) is never scaled by us, so it
+    // reads 'none' here and gets no release blip either.
+    const target = held;
+    if (target) requestAnimationFrame(() => {
+      if (held !== target) return;
+      const s = getComputedStyle(target).scale;
+      from = s && s !== 'none' && parseFloat(s) < 0.999 ? s : '';
+    });
   };
   const up = () => {
-    const el = held; held = null;
-    if (!el || !el.isConnected) return;
-    const from = getComputedStyle(el).getPropertyValue('--press-scale').trim() || '.97';
-    animateEl(el, [{ scale: from }, { scale: '1' }], { duration: 350, easing: springEasing('snappy') });
+    const el = held, s = from; held = null; from = '';
+    if (!el || !el.isConnected || !s) return;
+    animateEl(el, [{ scale: s }, { scale: '1' }], { duration: 350, easing: springEasing('snappy') });
   };
   document.addEventListener('pointerdown', down, { capture: true, passive: true });
   document.addEventListener('pointerup', up, { capture: true, passive: true });

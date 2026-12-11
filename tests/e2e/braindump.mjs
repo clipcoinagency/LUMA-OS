@@ -124,12 +124,12 @@ try {
     const j = page.getByRole('dialog', { name: 'New journal entry' });
     const pr = j.getByRole('group', { name: 'Writing prompt' });
     await pr.waitFor();
-    const use = pr.getByRole('button', { name: /^Use this prompt/ });
-    const before = await use.getAttribute('aria-label');
+    const q = pr.locator('.q');
+    const before = await q.innerText();
     await pr.getByRole('button', { name: 'Another prompt' }).click();
-    check(await poll(async () => (await pr.getByRole('button', { name: /^Use this prompt/ }).getAttribute('aria-label')) !== before), '"Another prompt" shows a different prompt');
-    const text = (await pr.getByRole('button', { name: /^Use this prompt/ }).getAttribute('aria-label')).replace(/^Use this prompt: /, '');
-    await pr.getByRole('button', { name: /^Use this prompt/ }).click();
+    check(await poll(async () => (await q.innerText()) !== before), '"Another prompt" shows a different prompt');
+    const text = await q.innerText();
+    await pr.locator('button.pt').click();
     check((await j.getByLabel('Title').inputValue()) === text, 'Tapping the prompt makes it the entry title');
     await page.keyboard.press('Escape');
     await closed();

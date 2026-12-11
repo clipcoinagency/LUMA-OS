@@ -66,7 +66,13 @@
    they are left out. The spring back on release is played from JS (installPressSpring in lib/ui/navfx.ts),
    only after a real pointer press — never on keyboard focus, hover or load. Big things (cards, list rows)
    give less than small ones. */
-:where(button, [role='button'], [role='tab'], [role='radio'], [role='checkbox'], [role='switch'], summary, a.card, a.tile, .gcard.lift):where(:not(.btn, :disabled, [aria-disabled='true'])):active {
+/* Components that already press themselves (a `transform: scale()` in their own :active rule — IconButton, the
+   dashboard's small round buttons, the pickers, the date/time chips …) are left out, so a press is never
+   compressed twice. */
+:where(button, [role='button'], [role='tab'], [role='radio'], [role='checkbox'], [role='switch'], summary, a.card, a.tile, .gcard.lift):where(:not(
+  .btn, :disabled, [aria-disabled='true'],
+  .ib, .ba, .go, .fb, .round, .rb, .k, .pt, .opt, .goal, .d, .nb, .done, .plus, .chip, button.tile, .pill, .trigger, button.card
+)):active {
   scale: var(--press-scale);
 }
 :where(a.card, .gcard.lift, li > a, li > button) { --press-scale: .985; }

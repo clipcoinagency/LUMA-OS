@@ -423,6 +423,9 @@
     transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
     --press-scale: .94; /* the press itself + its spring back come from styles/motion.css */
   }
+  /* once the bar itself blurs what is under it, its buttons need no second blur of their own (it would only
+     sample the bar) — one fewer backdrop pass per button while scrolled */
+  .top.scrolled .tbtn { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .tbtn.icon { width: 40px; }
   .tbtn:hover { border-color: var(--border-strong); }
   .newbtn { padding: 0 var(--space-4); background: var(--accent-grad); color: var(--on-accent); border-color: transparent; box-shadow: var(--shadow-1), var(--glow); }
@@ -432,7 +435,7 @@
   /* ---- phone: page pills for the current group ----
      ONE pill (.gpill, placed from JS) glides between them like a matched-geometry highlight; the links themselves
      stay put. Idle pills are see-through enough that the moving pill reads as passing behind them. */
-  .gtabs { display: flex; gap: var(--space-2); overflow-x: auto; margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: 2px var(--space-4); scrollbar-width: none; }
+  .gtabs { position: relative; display: flex; gap: var(--space-2); overflow-x: auto; margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: 2px var(--space-4); scrollbar-width: none; }
   .gtabs::-webkit-scrollbar { display: none; }
   .gtabs a {
     position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 var(--space-3); border-radius: 999px; text-decoration: none;
@@ -690,14 +693,14 @@
       0 6px 16px -6px rgba(30, 48, 120, .3);
   }
   :global(:root[data-style='glass']) .glow { background: radial-gradient(62px circle at var(--gx) var(--gy), rgba(255, 255, 255, .95), color-mix(in srgb, var(--accent) 14%, transparent) 46%, transparent 74%); }
-  :global(:root[data-style='glass']) .bottom button { color: #4d5878; }
+  :global(:root[data-style='glass']) .bottom button { color: var(--text-3); }
   :global(:root[data-style='glass']) .bottom button.active { color: var(--text); }
   :global(:root[data-style='glass']) .top.scrolled {
     background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .26));
     box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .55);
   }
   :global(:root[data-style='glass']) .top::after { background: linear-gradient(180deg, rgba(240, 245, 255, .55), rgba(240, 245, 255, 0)); }
-  :global(:root[data-style='glass']) .gtabs a { background: rgba(255, 255, 255, .34); border-color: rgba(255, 255, 255, .7); color: #3b4566; }
+  :global(:root[data-style='glass']) .gtabs a { background: rgba(255, 255, 255, .34); border-color: rgba(255, 255, 255, .7); color: var(--text-2); }
   :global(:root[data-style='glass']) .gpill {
     background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .62));
     box-shadow: inset 0 0 0 1px #fff, inset 0 -6px 12px -8px color-mix(in srgb, var(--pc, var(--accent)) 45%, transparent), 0 6px 14px -8px rgba(30, 48, 120, .35);

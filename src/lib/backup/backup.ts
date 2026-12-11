@@ -219,7 +219,15 @@ export async function resetWorkspace(): Promise<void> {
       if (s === 'meta') continue;
       t.objectStore(s).clear();
     }
-    t.objectStore('meta').put({ key: 'lastResetAt', value: nowIso() });
+    // meta holds device keys (kept) AND the user's own rows such as year:<YYYY> (the year plan): erase those
+    const meta = t.objectStore('meta');
+    meta.openCursor().onsuccess = (e) => {
+      const c = (e.target as IDBRequest<IDBCursorWithValue | null>).result;
+      if (!c) return;
+      if (!DEVICE_META_KEYS.includes(String(c.key))) c.delete();
+      c.continue();
+    };
+    meta.put({ key: 'lastResetAt', value: nowIso() });
   });
 }
 

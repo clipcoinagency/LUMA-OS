@@ -151,3 +151,18 @@ describe('reminders in backups', () => {
     expect(ov.ok).toBe(true);
   });
 });
+
+describe('the year plan and Reset everything', () => {
+  it('is erased by resetWorkspace, while device counters survive', async () => {
+    const { loadPlan, savePlan, emptyPlan } = await import('../../src/lib/domain/year');
+    await boot();
+    await savePlan(2027, { ...emptyPlan(), word: 'Steady', intention: 'Finish what I start' });
+    await savePlan(2026, { ...emptyPlan(), word: 'Rebuild' });
+    expect((await loadPlan(2027)).word).toBe('Steady');
+    await resetWorkspace();
+    expect(await loadPlan(2027)).toEqual(emptyPlan());
+    expect(await loadPlan(2026)).toEqual(emptyPlan());
+    expect((await get('meta', 'launches'))?.value).toBe(1); // device counter kept
+    expect((await get('meta', 'lastResetAt'))?.value).toBeTruthy();
+  });
+});

@@ -45,6 +45,32 @@ export function dumpLines(text: string): string[] {
 /** How many lines were dropped by the MAX_DUMP_LINES cap. */
 export const overflowLines = (text: string) => Math.max(0, dumpLines(text).length - MAX_DUMP_LINES);
 
+export interface DumpRemainder {
+  /** the lines that were NOT sorted, one per line — what goes back into the box */
+  text: string;
+  /** lines that had nothing to save (only a date, a time or a #tag) */
+  untitled: number;
+  /** lines past MAX_DUMP_LINES */
+  overflow: number;
+}
+
+/**
+ * What is left in the box after a sort. Sorting only ever handles the first MAX_DUMP_LINES lines that have a
+ * title; everything else — the lines past the cap and the lines that are only a date or a #tag — must stay in
+ * the box instead of silently vanishing. (Lines you chose to Drop are gone on purpose.)
+ */
+export function unsortedRemainder(text: string, today: DateKey): DumpRemainder {
+  const lines = dumpLines(text);
+  const keep: string[] = [];
+  let untitled = 0;
+  lines.slice(0, MAX_DUMP_LINES).forEach((line) => {
+    if (!parseCapture(line, today).title) { keep.push(line); untitled++; }
+  });
+  const overflow = Math.max(0, lines.length - MAX_DUMP_LINES);
+  keep.push(...lines.slice(MAX_DUMP_LINES));
+  return { text: keep.join('\n'), untitled, overflow };
+}
+
 export function suggestedChoice(c: Capture, today: DateKey): DumpChoice {
   if (c.dueDate && c.dueDate <= today) return 'today';
   return 'later';

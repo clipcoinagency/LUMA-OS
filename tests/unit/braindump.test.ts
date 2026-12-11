@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_DUMP_LINES, dumpLines, keptItems, overflowLines, parseDump, planDump, planItem, summarizePlan } from '../../src/lib/domain/braindump';
+import { MAX_DUMP_LINES, dumpLines, keptItems, overflowLines, parseDump, planDump, planItem, summarizePlan, unsortedRemainder } from '../../src/lib/domain/braindump';
 
 const today = '2026-12-10'; // Thursday
 const at = (h: number, m = 0) => new Date(2026, 11, 10, h, m);
@@ -84,5 +84,38 @@ describe('brain dump: what gets created', () => {
     const items = parseDump('a today\nb\nc\nremind me to d 5pm\ne', today);
     items[4]!.choice = 'drop';
     expect(summarizePlan(items)).toBe('1 for today, 2 for later, 1 reminder');
+  });
+});
+
+describe('brain dump: what stays in the box after a sort', () => {
+  it('keeps the lines past the cap, in order, and says how many', () => {
+    const text = Array.from({ length: 250 }, (_, i) => `thing ${i + 1}`).join('\n');
+    const r = unsortedRemainder(text, today);
+    expect(r.overflow).toBe(50);
+    expect(r.untitled).toBe(0);
+    expect(r.text.split('\n')).toHaveLength(50);
+    expect(r.text.split('\n')[0]).toBe('thing 201');
+    expect(r.text.split('\n')[49]).toBe('thing 250');
+    // sorting the remainder next round takes all of it
+    expect(parseDump(r.text, today)).toHaveLength(50);
+  });
+  it('keeps lines that are only a date or a tag (nothing to save yet)', () => {
+    const r = unsortedRemainder('Call mom\ntomorrow\n#tag\nBook dentist', today);
+    expect(r.untitled).toBe(2);
+    expect(r.overflow).toBe(0);
+    expect(r.text).toBe('tomorrow\n#tag');
+    expect(parseDump('Call mom\ntomorrow\n#tag\nBook dentist', today)).toHaveLength(2);
+  });
+  it('leaves nothing behind when every line was sorted', () => {
+    expect(unsortedRemainder('Call mom\nBook dentist !high', today)).toEqual({ text: '', untitled: 0, overflow: 0 });
+    expect(unsortedRemainder('', today).text).toBe('');
+  });
+  it('cap lines and untitled lines together: untitled first, then the overflow', () => {
+    const lines = ['tomorrow', ...Array.from({ length: MAX_DUMP_LINES + 2 }, (_, i) => `t${i}`)];
+    const r = unsortedRemainder(lines.join('\n'), today);
+    expect(r.untitled).toBe(1);
+    expect(r.overflow).toBe(3); // 'tomorrow' + 202 = 203 lines; lines 201..203 are over the cap
+    expect(r.text.split('\n')[0]).toBe('tomorrow');
+    expect(r.text.split('\n')).toHaveLength(4);
   });
 });

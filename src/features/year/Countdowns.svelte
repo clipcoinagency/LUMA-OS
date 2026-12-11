@@ -33,12 +33,9 @@
     </ol>
   {:else}
     <div class="empty">
-      <p class="et">Nothing on the horizon</p>
-      <p class="muted">Add an exam, a deadline or a goal with a date and it will count down here.</p>
-      <div class="acts">
-        {#if on('calendar')}<Button size="sm" variant="secondary" onclick={() => openQuick('event', { kind: 'deadline' })}>{#snippet icon()}<Flag />{/snippet}Add a deadline</Button>{/if}
-        {#if on('goals')}<Button size="sm" variant="ghost" onclick={() => openQuick('goal')}>{#snippet icon()}<Target />{/snippet}Add a goal</Button>{/if}
-      </div>
+      <p>Nothing on the horizon. An exam, a deadline or a goal with a date will count down here.</p>
+      {#if on('calendar')}<Button size="sm" variant="secondary" onclick={() => openQuick('event', { kind: 'deadline' })}>{#snippet icon()}<Flag />{/snippet}Add a deadline</Button>
+      {:else if on('goals')}<Button size="sm" variant="secondary" onclick={() => openQuick('goal')}>{#snippet icon()}<Target />{/snippet}Add a goal</Button>{/if}
     </div>
   {/if}
 </section>
@@ -53,14 +50,13 @@
   .big { display: grid; justify-items: start; line-height: 1; padding-left: var(--space-3); border-left: 3px solid var(--k); }
   .big b { white-space: nowrap; font: 500 var(--text-2xl) / 1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
   .big b.word { font-size: var(--text-md); letter-spacing: 0; font-weight: 700; color: var(--k); }
-  .big small { font: 600 10px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); margin-top: 3px; }
+  .big small { font: 600 10px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin-top: 3px; }
   .body { display: grid; gap: 2px; min-width: 0; }
   .t { font-weight: 650; overflow-wrap: anywhere; }
   .m { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-xs); color: var(--text-2); }
   .m :global(svg) { color: var(--k); flex: none; }
-  .empty { display: grid; gap: var(--space-2); }
-  .et { margin: 0; font: 600 var(--text-md) var(--font-display); }
-  .empty .muted { margin: 0; font-size: var(--text-sm); }
-  .acts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
-  :global(:root[data-style='almanac']) .cd { border-radius: 0; }
+  /* the one empty-state look on this page: a dashed box, one line, at most one action */
+  .empty { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); font-size: 13px; line-height: 1.4; color: var(--text-2); }
+  .empty p { margin: 0; }
+  :global(:root[data-style='almanac']) :is(.cd, .empty) { border-radius: 0; }
 </style>

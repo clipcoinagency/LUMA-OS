@@ -75,6 +75,9 @@ function depth(r: Route): number {
 
 class Router {
   route = $state<Route>(typeof location !== 'undefined' ? parse(location.hash) : { name: 'dashboard' });
+  /** The route the URL has asked for, updated synchronously. `route` (what is on screen) lags behind it
+   *  while a view transition waits for its frame, so "same page as before?" is judged against this. */
+  private target: Route = this.route;
   /** True while a View Transition is swapping the page: the page's own entrance animation stands down. */
   transitioning = false;
   private vtToken = 0;
@@ -92,7 +95,8 @@ class Router {
   }
 
   private set(next: Route) {
-    const prev = this.route;
+    const prev = this.target;
+    this.target = next;
     const doc = document as DocVT;
     const main = document.getElementById('main');
     if (!main || typeof doc.startViewTransition !== 'function' || pageKey(prev) === pageKey(next) || reducedMotion()
@@ -113,11 +117,13 @@ class Router {
     try {
       t = doc.startViewTransition(() => {
         this.transitioning = true;
-        try { flushSync(() => { this.route = next; }); } finally { this.transitioning = false; }
+        // apply the LATEST target, not the one captured here: a second navigation may arrive before this
+        // callback gets its frame (A -> B -> A must end on A, never on a stale B)
+        try { flushSync(() => { this.route = this.target; }); } finally { this.transitioning = false; }
       });
     } catch {
       cleanup();
-      this.route = next;
+      this.route = this.target;
       return;
     }
     // a transition can be skipped (another navigation, a hidden tab): the DOM update still happens

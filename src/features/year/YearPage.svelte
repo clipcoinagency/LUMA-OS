@@ -15,6 +15,7 @@
   import Countdowns from './Countdowns.svelte';
   import YearPixels from './YearPixels.svelte';
   import YearReview from './YearReview.svelte';
+  import { createSaveGuard } from './saveGuard';
 
   const thisYear = $derived(yearOf(clock.today));
   let picked = $state<number | null>(null);
@@ -29,19 +30,27 @@
     const y = year, t = clock.today, v = changes.version;
     void loadYear(y, t).then((d) => { if (v === changes.version && y === year) data = d; });
   });
-  // the plan only changes when it really differs, so a field being typed in is never overwritten by a reload
+  // the plan only changes when it really differs, so a field being typed in is never overwritten by a reload.
+  // While a save is in flight a reload is ignored too: it could carry the previous save and flicker the plan back.
+  const saves = createSaveGuard();
   $effect(() => {
     void changes.version;
     const y = year;
-    void loadPlan(y).then((p) => { if (y !== year) return; if (planYear !== y || !samePlan(p, plan)) { plan = p; planYear = y; } });
+    void loadPlan(y).then((p) => { if (y !== year || saves.busy) return; if (planYear !== y || !samePlan(p, plan)) { plan = p; planYear = y; } });
   });
 
   async function save(patch: Partial<YearPlan>) {
     const y = year;
     const next = { ...plan, ...patch };
     plan = next;
-    try { plan = await savePlan(y, next); }
-    catch { toast('Couldn’t save — your device storage may be full.', { tone: 'danger' }); }
+    const ticket = saves.begin();
+    try {
+      const saved = await savePlan(y, next);
+      if (saves.end(ticket) && y === year) plan = saved; // only the newest save writes back
+    } catch {
+      saves.end(ticket);
+      toast('Couldn’t save — your device storage may be full.', { tone: 'danger' });
+    }
   }
 
   const goalsOn = $derived(app.workspace?.enabledModules.includes('goals') ?? false);

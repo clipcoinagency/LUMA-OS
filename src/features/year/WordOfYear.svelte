@@ -81,14 +81,15 @@
   .woy { container-type: inline-size; padding: var(--space-2) 0 var(--space-7); border-bottom: 1px solid var(--border); margin-bottom: var(--space-7); }
   .in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); align-items: end; }
   .main { min-width: 0; display: grid; gap: var(--space-3); }
-  .eyebrow { margin: 0; font: 600 var(--text-xs) var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--mod-goals); }
+  /* the goals colour as small text: pulled toward the text colour so it clears 4.5:1 on any look (it brightens on dark ones) */
+  .eyebrow { margin: 0; font: 600 var(--text-xs) var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--mod-goals) 62%, var(--text)); }
   .word {
     width: 100%; border: 0; background: none; padding: 0; margin: 0 0 0 -0.04em; color: var(--text);
     font-family: var(--font-display); font-weight: var(--display-weight, 600); letter-spacing: -0.045em; line-height: 1;
     font-size: clamp(44px, min(15cqi, calc(190cqi / var(--len))), 132px); text-overflow: ellipsis;
     border-radius: var(--radius-sm); transition: box-shadow var(--dur) var(--ease-out);
   }
-  .word::placeholder { color: var(--text-3); opacity: .55; font-style: italic; }
+  .word::placeholder { color: var(--text-2); opacity: .7; font-style: italic; }
   .word:focus { outline: none; }
   .word:focus-visible { box-shadow: 0 2px 0 0 var(--mod-goals); border-radius: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -105,21 +106,24 @@
   }
   .intent:hover { border-bottom-color: var(--border-strong); }
   .intent:focus { outline: none; border-bottom-color: var(--mod-goals); color: var(--text); }
-  .intent::placeholder { color: var(--text-3); }
+  .intent::placeholder { color: var(--text-2); opacity: .85; }
 
   .meter { display: grid; justify-items: end; gap: var(--space-2); min-width: 0; }
   .num {
-    font: 300 clamp(56px, 9vw, 112px) / .85 var(--font-display); letter-spacing: -0.06em; color: transparent;
-    -webkit-text-stroke: 1.25px color-mix(in srgb, var(--mod-goals) 70%, var(--text)); font-variant-numeric: lining-nums;
+    font: 300 clamp(56px, 9vw, 112px) / .85 var(--font-display); letter-spacing: -0.06em; font-variant-numeric: lining-nums tabular-nums;
+    /* a faint fill and a darker outline so it holds on cyan/blue glass; the negative tracking would push the last
+       digit past the content edge, so the box is padded by the same amount */
+    color: color-mix(in srgb, var(--mod-goals) 10%, transparent);
+    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--mod-goals) 62%, var(--text)); padding-right: .07em;
   }
-  @supports not (-webkit-text-stroke: 1px black) { .num { color: color-mix(in srgb, var(--mod-goals) 40%, transparent); } }
+  @supports not (-webkit-text-stroke: 1px black) { .num { color: color-mix(in srgb, var(--mod-goals) 55%, var(--text)); } }
   .st { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
   .st b { font: 600 var(--text-lg) var(--font-display); color: var(--text); margin-right: 2px; font-variant-numeric: tabular-nums; }
   .bars { display: grid; grid-template-columns: repeat(12, 14px); gap: 4px; }
   .m { display: grid; gap: 4px; justify-items: center; }
   .m i { width: 100%; height: 30px; border-radius: 4px; background: linear-gradient(to top, var(--mod-goals) calc(var(--f) * 100%), color-mix(in srgb, var(--text) 9%, transparent) 0); }
   .m.now i { box-shadow: 0 0 0 1.5px var(--mod-goals); }
-  .m em { font: 600 9px var(--font-mono); font-style: normal; color: var(--text-3); }
+  .m em { font: 700 10px var(--font-mono); font-style: normal; color: var(--text-2); }
 
   @container (max-width: 620px) {
     .in { grid-template-columns: minmax(0, 1fr); }

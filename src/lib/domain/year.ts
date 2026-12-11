@@ -9,7 +9,8 @@ import { bump } from '../db/changes.svelte';
 import { addDays, diffDays, weekday, type DateKey } from '../util/dates';
 import { bucketInk, type InkDay } from './almanac';
 import { nextOccurrence } from './bills';
-import type { Bill, BookStatus, CalendarEvent, EventKind, Goal, WellnessDay } from '../db/schema';
+import { habitStats, loadGentleStreaks } from './habits';
+import type { Bill, BookStatus, CalendarEvent, EventKind, Goal, Habit, WellnessDay } from '../db/schema';
 
 // ---------------------------------------------------------------- the plan (meta row)
 export type QuarterId = 'q1' | 'q2' | 'q3' | 'q4';
@@ -124,6 +125,12 @@ export function billDueDates(bill: Pick<Bill, 'cadence' | 'anchor' | 'nextDue' |
   if (bill.paused) return [];
   const out: DateKey[] = [];
   let d = bill.nextDue;
+  if (d < from) {
+    // an old overdue bill: jump close to the window instead of walking every occurrence (a weekly bill that is
+    // years overdue would otherwise run out of steps before it ever reached the year)
+    if (bill.cadence === 'weekly') d = addDays(d, Math.floor(diffDays(d, from) / 7) * 7);
+    else { const n = nextOccurrence(bill, addDays(from, -1)); if (n > d) d = n; }
+  }
   for (let guard = 0; d <= to && guard < 400; guard++) {
     if (d >= from) out.push(d);
     const n = nextOccurrence(bill, d);
@@ -228,7 +235,9 @@ export interface ReviewSource {
   tasks: { completedOn: DateKey | null; done?: boolean }[];
   focus: { date: DateKey; seconds: number }[];
   habitLogs: { habitId: string; date: DateKey }[];
-  habits: { id: string; name: string }[];
+  habits: Pick<Habit, 'id' | 'name' | 'frequency' | 'createdOn'>[];
+  /** the Gentle streaks setting (default off here, so a bare source is strict) — the same rule as the Habits page */
+  gentle?: boolean;
   books: { finishedOn: DateKey | null; status: BookStatus }[];
   notes: { date: DateKey; kind?: string; mood?: number | null }[];
   routines: { runs: DateKey[] }[];
@@ -239,6 +248,7 @@ export interface ReviewStats {
   tasksDone: number;
   focusHours: number;           // one decimal
   habitCheckins: number;
+  /** best streak of a daily / weekday habit within the year, by the Habits page's own rules (gentle or strict) */
   longestStreak: { days: number; habit: string } | null;
   booksFinished: number;
   journalEntries: number;
@@ -258,19 +268,24 @@ export function reviewStats(year: number, src: ReviewSource): ReviewStats {
   const byHabit = new Map<string, DateKey[]>();
   for (const l of logs) { const x = byHabit.get(l.habitId); if (x) x.push(l.date); else byHabit.set(l.habitId, [l.date]); }
   let longestStreak: ReviewStats['longestStreak'] = null;
-  const names = new Map(src.habits.map((h) => [h.id, h.name]));
-  for (const [id, dates] of byHabit) {
-    const days = longestRun(dates);
-    if (days >= 2 && (!longestStreak || days > longestStreak.days)) longestStreak = { days, habit: names.get(id) ?? 'A habit' };
+  // the same streak rules as the Habits page ("best"): gentle rest days, and weekday-only habits skip the weekend.
+  // Habits counted in weeks have no "days in a row", so they are not part of this figure.
+  for (const h of src.habits) {
+    const dates = byHabit.get(h.id);
+    if (!dates || h.frequency.kind === 'times-per-week') continue;
+    const best = habitStats(h as Habit, new Set(dates), to, 1, { gentle: !!src.gentle }).best;
+    if (best >= 2 && (!longestStreak || best > longestStreak.days)) longestStreak = { days: best, habit: h.name };
   }
   const journal = src.notes.filter((n) => n.kind === 'journal' && inYear(n.date));
   const runs = src.routines.reduce((a, r) => a + r.runs.filter(inYear).length, 0);
-  const capped = src.routines.some((r) => r.runs.length >= 120 && (r.runs[0] ?? '') > from && (r.runs[0] ?? '') <= to);
+  // only the newest 120 runs are kept: if the oldest kept run is after the year began, earlier ones may be gone
+  const oldest = (r: { runs: DateKey[] }) => r.runs.reduce((m, d) => (d < m ? d : m), r.runs[0] ?? '' as DateKey);
+  const capped = src.routines.some((r) => r.runs.length >= 120 && oldest(r) > from);
   const moods = moodByDay(src.wellness.filter((w) => inYear(w.date)), journal);
   return {
     year, tasksDone, focusHours: Math.round(secs / 360) / 10, habitCheckins: logs.length, longestStreak,
     booksFinished: src.books.filter((b) => b.status === 'finished' && inYear(b.finishedOn)).length,
-    journalEntries: journal.length, routineRuns: runs, routineRunsCapped: capped && runs > 0,
+    journalEntries: journal.length, routineRuns: runs, routineRunsCapped: capped,
     topMood: topMood(moods.values()), moodDays: moods.size,
   };
 }
@@ -311,8 +326,8 @@ export async function loadYear(year: number, today: DateKey): Promise<YearData> 
   }).map((d) => [d.date, d]));
   let review: ReviewStats | null = null;
   if (rv) {
-    const [habits, books, routines] = await Promise.all([getAll('habits'), getAll('books'), getAll('routines')]);
-    const stats = reviewStats(rv.year, { tasks: tasksDone, focus, habitLogs, habits, books, notes, routines, wellness });
+    const [habits, books, routines, gentle] = await Promise.all([getAll('habits'), getAll('books'), getAll('routines'), loadGentleStreaks()]);
+    const stats = reviewStats(rv.year, { tasks: tasksDone, focus, habitLogs, habits, books, notes, routines, wellness, gentle });
     review = hasReview(stats) ? stats : null;
   }
   return {

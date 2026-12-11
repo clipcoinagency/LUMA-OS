@@ -1,7 +1,7 @@
 <script lang="ts">
   // The whole year on one screen: twelve small months, a dot for each kind of thing on a day (goal deadlines, exams,
-  // deadlines, meetings, events, bills due). One keyboard stop — the arrow keys walk the days — and choosing a day
-  // reads it back underneath with a shortcut to plan something on it.
+  // deadlines, meetings, events, bills due). One keyboard stop — the arrow keys only walk the focus across the days —
+  // and choosing a day (click, Enter or Space) reads it back underneath with a shortcut to plan something on it.
   import { tick } from 'svelte';
   import { CalendarPlus, CalendarDays } from '@lucide/svelte';
   import Button from '../../lib/ui/Button.svelte';
@@ -23,9 +23,11 @@
   const inYear = $derived(yearOf(clock.today) === year);
 
   let selected = $state<DateKey | null>(null);
-  // the roving keyboard stop: the chosen day, else today, else 1 January
-  const stop = $derived(selected && yearOf(selected) === year ? selected : inYear ? clock.today : dateOf(year, 1, 1));
-  $effect(() => { if (selected && yearOf(selected) !== year) selected = null; });
+  // where the arrow keys have taken the focus (this is NOT a choice: only Enter, Space or a click chooses a day)
+  let cursor = $state<DateKey | null>(null);
+  // the roving keyboard stop: where the focus was last, else the chosen day, else today, else 1 January
+  const stop = $derived(cursor && yearOf(cursor) === year ? cursor : selected && yearOf(selected) === year ? selected : inYear ? clock.today : dateOf(year, 1, 1));
+  $effect(() => { if (selected && yearOf(selected) !== year) selected = null; if (cursor && yearOf(cursor) !== year) cursor = null; });
 
   const used = $derived(MARK_ORDER.filter((k) => [...marks.values()].some((l) => l.some((x) => x.kind === k))));
   const dayMarks = $derived(selected ? marks.get(selected) ?? [] : []);
@@ -46,7 +48,7 @@
     if (!next) return;
     e.preventDefault();
     if (yearOf(next) !== year) return;
-    selected = next;
+    cursor = next;
     await tick();
     root?.querySelector<HTMLButtonElement>(`button[data-d="${next}"]`)?.focus();
   }
@@ -77,7 +79,7 @@
                 {@const kinds = markKinds(marks.get(d))}
                 <button type="button" class="d" data-d={d} class:today={d === clock.today} class:past={d < clock.today} class:sel={d === selected} class:has={kinds.length > 0}
                   tabindex={d === stop ? 0 : -1} aria-label={dayLabel(d)} aria-pressed={d === selected}
-                  onclick={() => { selected = selected === d ? null : d; }} onkeydown={(e) => move(e, d)}>
+                  onclick={() => { cursor = d; selected = selected === d ? null : d; }} onkeydown={(e) => move(e, d)}>
                   <span class="n">{Number(d.slice(8))}</span>
                   {#if kinds.length}<span class="dots" aria-hidden="true">{#each kinds.slice(0, 3) as k (k)}<i style="--k:{KIND_COLOR[k]}"></i>{/each}</span>{/if}
                 </button>
@@ -122,7 +124,7 @@
   .mo { min-width: 0; }
   .mn { margin: 0 0 var(--space-2); font: 600 var(--text-sm) var(--font-display); color: var(--text); }
   .wd, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .wd span { text-align: center; font: 600 9px/1.8 var(--font-mono); color: var(--text-3); text-transform: uppercase; }
+  .wd span { text-align: center; font: 600 10px/1.8 var(--font-mono); color: var(--text-2); text-transform: uppercase; }
   .d {
     position: relative; aspect-ratio: 1; min-width: 0; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer;
     border-radius: 999px; color: var(--text-2); font: 500 11px var(--font-body); font-variant-numeric: tabular-nums;
@@ -133,6 +135,8 @@
   .d.has { color: var(--text); font-weight: 700; }
   .d:hover:not(.blank) { background: color-mix(in srgb, var(--text) 8%, transparent); }
   .d:active:not(.blank) { transform: scale(.9); }
+  .d:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: none; }
+  .d.today:focus-visible { box-shadow: inset 0 0 0 1.5px var(--accent); }
   .d.today { color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 800; }
   .d.sel { background: var(--text); color: var(--bg); }
   .d.sel .dots i { box-shadow: 0 0 0 1px var(--bg); }
@@ -141,7 +145,7 @@
   .dots i { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--k); }
   .detail { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; min-height: 48px; }
   .dt { min-width: 0; flex: 1 1 240px; }
-  .dd { margin: 0 0 var(--space-2); font: 600 var(--text-md) var(--font-display); }
+  .dd { margin: 0 0 var(--space-2); font: 600 var(--text-md) var(--font-display); font-variant-numeric: tabular-nums; }
   .dl { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--text-sm); }
   .dl li { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
   .dl i { transform: translateY(-1px); }

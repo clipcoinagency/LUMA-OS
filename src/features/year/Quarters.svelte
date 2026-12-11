@@ -73,11 +73,16 @@
                 </li>
               {/each}
             </ul>
+            {#if !x.past}
+              <button type="button" class="add" onclick={() => openQuick('goal', { deadline: x.r.to })}><Plus size={15} aria-hidden="true" />Add a goal for Q{x.q}</button>
+            {/if}
+          {:else if x.past}
+            <p class="empty">No goals were due.</p>
           {:else}
-            <p class="none">{x.past ? 'No goals were due.' : 'No goals due yet.'}</p>
-          {/if}
-          {#if !x.past}
-            <button type="button" class="add" onclick={() => openQuick('goal', { deadline: x.r.to })}><Plus size={15} aria-hidden="true" />Add a goal for Q{x.q}</button>
+            <div class="empty">
+              <p>No goals due yet.</p>
+              <button type="button" class="add" onclick={() => openQuick('goal', { deadline: x.r.to })}><Plus size={15} aria-hidden="true" />Add a goal for Q{x.q}</button>
+            </div>
           {/if}
         {/if}
       </li>
@@ -100,9 +105,9 @@
   .q.past :is(.qn, .range, textarea, .goals) { opacity: .62; }
   .qh { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
   h3 { margin: 0; line-height: 1; }
-  .qn { font: 500 var(--text-3xl) / 1 var(--font-display); letter-spacing: -0.04em; color: var(--text); }
+  .qn { font: 500 var(--text-3xl) / 1 var(--font-display); letter-spacing: -0.04em; color: var(--text); font-variant-numeric: tabular-nums lining-nums; }
   .now .qn { color: var(--mod-goals); }
-  .range { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
+  .range { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
   .pill { margin-left: auto; padding: 2px 9px; border-radius: 999px; font: 700 10px/1.6 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--on-accent); background: var(--mod-goals); }
   .pill.done { color: var(--text-2); background: var(--surface-3); }
   .time { height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
@@ -126,16 +131,19 @@
   .goal:active { transform: scale(.985); }
   .gt { font-weight: 650; font-size: var(--text-sm); overflow-wrap: anywhere; }
   .gm { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
-  .due { font: 500 var(--text-xs) var(--font-mono); color: var(--text-2); }
-  .none { margin: 0; font-size: var(--text-sm); color: var(--text-3); }
+  .due { font: 500 var(--text-xs) var(--font-mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
+  /* the one empty-state look on this page: a dashed box, one line, at most one action */
+  .empty { margin: 0; display: grid; justify-items: start; gap: var(--space-1); padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); font-size: 13px; line-height: 1.4; color: var(--text-2); }
+  .empty p { margin: 0; }
+  .empty .add { margin-left: calc(-1 * var(--space-2)); padding: 0 var(--space-2); min-height: 32px; }
   .add {
     justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--space-3); margin-left: calc(-1 * var(--space-3));
-    border: 0; border-radius: 999px; background: none; color: var(--mod-goals); font-weight: 650; font-size: var(--text-sm); cursor: pointer;
+    border: 0; border-radius: 999px; background: none; color: color-mix(in srgb, var(--mod-goals) 62%, var(--text)); font-weight: 650; font-size: var(--text-sm); cursor: pointer;
   }
   .add:hover { background: color-mix(in srgb, var(--mod-goals) 12%, transparent); }
   .note { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--text-2); }
   .link { border: 0; background: none; padding: 0; color: var(--accent-ink); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-  :global(:root[data-style='almanac']) :is(textarea, .goal, .pill, .time) { border-radius: 0; }
+  :global(:root[data-style='almanac']) :is(textarea, .goal, .pill, .time, .empty) { border-radius: 0; }
   :global(:root[data-style='almanac']) .grid { border-radius: 0; }
 </style>

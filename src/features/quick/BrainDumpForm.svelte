@@ -11,7 +11,7 @@
   import { clock } from '../../lib/clock.svelte';
   import { timeLabel } from '../../lib/domain/home';
   import { REPEAT_LABEL } from '../../lib/domain/reminders';
-  import { keptItems, MAX_DUMP_LINES, overflowLines, parseDump, planDump, planItem, saveDump, summarizePlan, undoDump, type DumpChoice, type DumpItem, type SavedDump } from '../../lib/domain/braindump';
+  import { keptItems, MAX_DUMP_LINES, overflowLines, parseDump, planDump, planItem, saveDump, summarizePlan, undoDump, unsortedRemainder, type DumpChoice, type DumpItem, type SavedDump } from '../../lib/domain/braindump';
   import { enableDefaultNotifications, replanSoon } from '../../lib/notifications.svelte';
   import { notifyPermission, requestNotifyPermission } from '../../lib/notify';
   import { requestNotificationPermission } from '../../lib/reminders.svelte';
@@ -29,6 +29,8 @@
   let restored = $state(false);
   let saving = $state(false);
   let error = $state('');
+  /** shown after a sort that left lines behind in the box */
+  let left = $state('');
   let ta: HTMLTextAreaElement | undefined = $state();
 
   // on open: pick up the draft (this session) — or keep what is still in memory
@@ -38,7 +40,7 @@
       const d = readDraft();
       if (d && !text.trim()) { text = d.text; choices = d.choices; }
       restored = !!text.trim();
-      error = '';
+      error = ''; left = '';
       queueMicrotask(() => { ta?.focus(); if (ta) ta.selectionStart = ta.selectionEnd = ta.value.length; });
     }
     wasOpen = open;
@@ -81,10 +83,13 @@
       const plan = planDump(list, clock.today, new Date());
       const saved = await saveDump(plan);
       const n = kept.length;
-      text = ''; choices = {};
-      try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
-      open = false;
-      toast(`Sorted ${n} thing${n === 1 ? '' : 's'} — ${summarizePlan(list)}`, { tone: 'success', action: { label: 'Undo', run: () => void undo(saved, snap) } });
+      // anything that was not sorted (lines past the cap, lines with only a date or a #tag) stays in the box
+      const rest = unsortedRemainder(snap.text, clock.today);
+      left = restLine(rest.overflow, rest.untitled);
+      text = rest.text; choices = {};
+      restText = rest.text;
+      if (!rest.text) { try { sessionStorage.removeItem(KEY); } catch { /* ignore */ } open = false; }
+      toast(`Sorted ${n} thing${n === 1 ? '' : 's'} — ${summarizePlan(list)}${rest.text ? '. The rest is still in the box.' : ''}`, { tone: 'success', action: { label: 'Undo', run: () => void undo(saved, snap) } });
       if (plan.reminders.length) {
         if ((await notifyPermission()) === 'default') await requestNotifyPermission();
         if ((await notifyPermission()) === 'granted') await enableDefaultNotifications();
@@ -95,13 +100,24 @@
     } finally { saving = false; }
   }
 
+  /** what was left in the box by the last sort (so Undo knows whether the box is still untouched) */
+  let restText = '';
+  const restLine = (overflow: number, untitled: number) => {
+    const parts: string[] = [];
+    if (overflow) parts.push(`${overflow} more line${overflow === 1 ? ' was' : 's were'} past the ${MAX_DUMP_LINES}-line limit`);
+    if (untitled) parts.push(`${untitled} line${untitled === 1 ? ' has' : 's have'} nothing to save yet (only a date or a tag)`);
+    return parts.length ? `Sorted. ${parts.join(' and ')}, so ${overflow + untitled === 1 ? 'it stayed' : 'they stayed'} in the box.` : '';
+  };
+
   async function undo(saved: SavedDump, snap: Draft) {
     await undoDump(saved);
     replanSoon(300);
-    // the list comes back as the draft, so sorting again is one tap away
-    if (!text.trim()) { text = snap.text; choices = snap.choices; }
-    writeDraft(snap);
-    toast('Undone — your list is kept as a draft.');
+    // the list comes back as the draft, so sorting again is one tap away — unless you have typed since
+    if (text.trim() === restText.trim()) {
+      text = snap.text; choices = snap.choices; left = '';
+      writeDraft(snap);
+      toast('Undone — your list is kept as a draft.');
+    } else toast('Undone. What you typed since is untouched.');
   }
 </script>
 
@@ -109,21 +125,22 @@
   <div class="bd">
     <div class="write">
       <label class="lbl" for="bd-text">Empty your head — one thing per line</label>
-      <textarea id="bd-text" bind:this={ta} bind:value={text} {onkeydown} oninput={() => (restored = false)} spellcheck="true" autocomplete="off" aria-describedby="bd-hint"
+      <textarea id="bd-text" bind:this={ta} bind:value={text} {onkeydown} oninput={() => { restored = false; left = ''; }} spellcheck="true" autocomplete="off" aria-describedby="bd-hint"
         placeholder={'Call mom tomorrow 6pm\nBook dentist !high\nremind me to water plants 5pm\nIdeas for the trip #travel\n…'}></textarea>
       <p class="hint" id="bd-hint">
         Dates, times, <b>!high</b> and <b>#tags</b> are understood. Start a line with “remind me to” for a reminder.
         <span class="kbd"><CornerDownLeft size={12} aria-hidden="true" />Ctrl + Enter sorts</span>
       </p>
-      {#if over}<p class="warn" role="status">Only the first {MAX_DUMP_LINES} lines are sorted — {over} more wait in the box for the next round.</p>{/if}
+      {#if over}<p class="warn" role="status">Only the first {MAX_DUMP_LINES} lines are sorted — {over} more stay in the box for the next round.</p>{/if}
+      {#if left}<p class="note" role="status">{left}</p>{/if}
     </div>
 
     <section class="preview" aria-labelledby="bd-prev">
       <div class="phead">
         <h3 id="bd-prev">{items.length ? `${items.length} thing${items.length === 1 ? '' : 's'}` : 'Preview'}</h3>
         {#if items.length}
-          <span class="tally" aria-live="polite">
-            <span class="t-today">{counts.today} today</span><span class="t-later">{counts.later} later</span>{#if counts.drop}<span class="t-drop">{counts.drop} dropped</span>{/if}
+          <span class="tally" role="status">
+            <span class="t-today">{counts.today} today</span>{' '}<span class="t-later">{counts.later} later</span>{#if counts.drop}{' '}<span class="t-drop">{counts.drop} dropped</span>{/if}
           </span>
         {/if}
       </div>
@@ -181,7 +198,7 @@
   .write { display: grid; gap: var(--space-2); align-content: start; }
   .lbl { font-weight: 650; font-size: var(--text-sm); color: var(--text-2); }
   textarea {
-    width: 100%; min-height: 168px; resize: none; padding: var(--space-4); border-radius: var(--radius-lg);
+    width: 100%; min-height: max(168px, calc(5.5 * 1.75em + 2 * var(--space-4))); resize: none; padding: var(--space-4); border-radius: var(--radius-lg);
     border: 1px solid var(--border); background: color-mix(in srgb, var(--surface-2) 70%, transparent); color: var(--text);
     font: 450 var(--text-md)/1.75 var(--font-body); outline: none; scrollbar-width: thin;
     transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
@@ -192,6 +209,7 @@
   .hint b { color: var(--text-2); font-weight: 650; }
   .kbd { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; padding: 0 6px; border-radius: var(--radius-xs); border: 1px solid var(--border); color: var(--text-2); white-space: nowrap; }
   .warn { font-size: var(--text-xs); color: var(--warning); font-weight: 600; }
+  .note { font-size: var(--text-xs); color: var(--text-2); font-weight: 600; }
 
   .phead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
   h3 { font-size: var(--text-sm); font-weight: 700; letter-spacing: .01em; }
@@ -231,7 +249,7 @@
   /* phones and narrow sheets: the list scrolls on its own, so Sort is never more than a short scroll away */
   @media (max-width: 759px) {
     .list { max-height: 52dvh; overflow: auto; overscroll-behavior: contain; }
-    textarea { min-height: 150px; max-height: 34dvh; }
+    textarea { min-height: calc(5.5 * 1.75em + 2 * var(--space-4)); max-height: 34dvh; } /* five full lines always fit */
   }
   .empty { display: grid; place-content: center; justify-items: center; gap: var(--space-3); text-align: center; padding: var(--space-6) var(--space-4); margin-top: var(--space-2);
     border-radius: var(--radius-lg); border: 1px dashed var(--border-strong); color: var(--text-2); font-size: var(--text-sm); }

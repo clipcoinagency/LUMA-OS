@@ -105,7 +105,7 @@
             <div><span class="v num">{pct(r.stats.rate)}</span><span class="l">Last 30 days</span></div>
           </div>
           <button type="button" class="stripbtn" onclick={() => openDetail(h.id)} aria-label="Open {h.name} history">
-            <DayStrip end={clock.today} days={30} done={r.done} due={(d) => isDueOn(h.frequency, d) && d >= h.createdOn} color={h.color} label="{h.name}, last 30 days" />
+            <DayStrip end={clock.today} days={30} done={r.done} rest={r.stats.unit === 'day' ? r.stats.restDays : []} due={(d) => isDueOn(h.frequency, d) && d >= h.createdOn} color={h.color} label="{h.name}, last 30 days" />
           </button>
         </li>
       {/each}
@@ -134,12 +134,12 @@
     </div>
     <MonthGrid {month} today={clock.today} weekStartsOn={app.settings?.weekStartsOn ?? 1} label="{detail.habit.name} history" compact onselect={toggleDay}>
       {#snippet cell(d)}
-        {#if detail.done.has(d)}<span class="dot on" style="background:{detail.habit.color}" aria-label="done"></span>
-        {:else if detail.stats.unit === 'day' && detail.stats.restDays.includes(d)}<span class="dot rest" style="--c:{detail.habit.color}" aria-label="rest day"></span>
-        {:else if d <= clock.today && d >= detail.habit.createdOn && isDueOn(detail.habit.frequency, d)}<span class="dot miss" aria-label="missed"></span>{/if}
+        {#if detail.done.has(d)}<span class="dot on" style="background:{detail.habit.color}" role="img" aria-label="done"></span>
+        {:else if detail.stats.unit === 'day' && detail.stats.restDays.includes(d)}<span class="dot rest" style="--c:{detail.habit.color}" role="img" aria-label="rest day"></span>
+        {:else if d <= clock.today && d >= detail.habit.createdOn && isDueOn(detail.habit.frequency, d)}<span class="dot miss" role="img" aria-label="missed"></span>{/if}
       {/snippet}
     </MonthGrid>
-    <p class="meta legend"><span class="dot on" style="background:{detail.habit.color}"></span> done <span class="dot miss"></span> missed{#if detail.stats.gentle && detail.stats.unit === 'day'} <span class="dot rest" style="--c:{detail.habit.color}"></span> rest day{/if}. Future days can't be checked.</p>
+    <p class="meta legend"><span class="dot on" style="background:{detail.habit.color}" aria-hidden="true"></span> done <span class="dot miss" aria-hidden="true"></span> missed{#if detail.stats.gentle && detail.stats.unit === 'day'} <span class="dot rest" style="--c:{detail.habit.color}" aria-hidden="true"></span> rest day{/if}. Future days can't be checked.</p>
   {/if}
 </Modal>
 

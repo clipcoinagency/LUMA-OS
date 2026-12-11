@@ -11,7 +11,7 @@
   import { newId } from '../../lib/util/ids';
   import { nowIso, today } from '../../lib/util/dates';
 
-  let { open = $bindable(false), goal = null }: { open?: boolean; goal?: Goal | null } = $props();
+  let { open = $bindable(false), goal = null, deadline: presetDeadline = '' }: { open?: boolean; goal?: Goal | null; deadline?: string } = $props();
   let title = $state('');
   let description = $state('');
   let kind = $state('number');
@@ -29,7 +29,7 @@
       title = goal.title; description = goal.description; kind = goal.target !== null ? 'number' : 'milestones';
       target = goal.target !== null ? String(goal.target) : ''; unit = goal.unit; deadline = goal.deadline ?? '';
       milestones = goal.milestones.length ? goal.milestones.map((m) => m.title) : ['', ''];
-    } else { title = ''; description = ''; kind = 'number'; target = ''; unit = ''; deadline = ''; milestones = ['', '']; }
+    } else { title = ''; description = ''; kind = 'number'; target = ''; unit = ''; deadline = presetDeadline; milestones = ['', '']; }
   });
 
   async function save(e?: Event) {

@@ -132,7 +132,7 @@
       </span>
     </div>
   {/if}
-  <div in:fade={{ duration: dur(300) }}>
+  <div>
     <AppShell>
       {#key routeKey}
         <div class="page" in:pageIn>

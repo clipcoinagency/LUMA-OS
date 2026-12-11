@@ -51,7 +51,7 @@ try {
   await page.getByRole('heading', { name: 'Pick your look' }).waitFor();
   // count inside the theme picker only — on a slow runner the previous step's cards are still fading out
   const looks = page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio');
-  check((await looks.count()) === 6, 'Onboarding offers six looks', String(await looks.count()));
+  check((await looks.count()) === 7, 'Onboarding offers seven looks', String(await looks.count()));
   await themeRadio('Paper').click();
   await next().click();
   await page.getByLabel('What should we call you?').fill('Sam');
@@ -174,6 +174,18 @@ try {
   check(true, 'Nebula: "The year in light" on Home');
   check(await page.getByRole('heading', { name: 'Today, hour by hour' }).isVisible(), 'Nebula: the day timeline on Home');
 
+  // ---------------------------------------------------------------- Glass
+  await setTheme('Glass');
+  check((await page.evaluate(() => document.documentElement.dataset.style)) === 'glass', 'Glass uses its own style');
+  check(await page.getByRole('switch', { name: /Tinted glass/ }).isVisible(), 'Glass: Settings shows the Tinted glass switch');
+  await page.getByRole('switch', { name: /Tinted glass/ }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.glassTint === 'true');
+  check(true, 'Glass: Tinted glass sets data-glass-tint');
+  await page.getByRole('switch', { name: /Tinted glass/ }).click();
+  await go('dashboard');
+  check(await page.getByRole('heading', { name: 'Today, hour by hour' }).isVisible(), 'Glass: the day timeline on Home');
+  check(await page.locator('nav.bottom, aside.sidebar').first().evaluate((el) => getComputedStyle(el).backdropFilter !== 'none' || getComputedStyle(el).webkitBackdropFilter !== 'none'), 'Glass: the navigation is glass (blurred)');
+
   // ---------------------------------------------------------------- the original themes now have every feature too
   await setTheme('Light');
   check((await page.evaluate(() => document.documentElement.dataset.style)) === 'aurora', 'Light keeps its own style');
@@ -250,6 +262,12 @@ try {
     await go(h); await sleep(600);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(over <= 0, `Phone 360px: no horizontal scrolling on ${h} (Nebula)`, over > 0 ? `${over}px: ${await overflowers()}` : '0px');
+  }
+  await setTheme('Glass');
+  for (const h of ['dashboard', 'close', 'year', 'routines']) {
+    await go(h); await sleep(600);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check(over <= 0, `Phone 360px: no horizontal scrolling on ${h} (Glass)`, over > 0 ? `${over}px: ${await overflowers()}` : '0px');
   }
   await setTheme('Paper');
   for (const h of ['dashboard', 'close']) {

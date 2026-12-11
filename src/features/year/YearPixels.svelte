@@ -74,7 +74,7 @@
   </header>
 
   <div class="wrap">
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <div class="px-grid" role="img" aria-label={`${year} in pixels, by ${shown}. ${summary}`} onpointerover={onpoint} onpointerleave={() => { peek = null; }} onclick={onpoint}>
       {#each { length: 31 } as _, j (j)}<span class="hd" style="--a:1;--b:{j + 2}" aria-hidden="true">{(j + 1) % 5 === 0 || j === 0 ? j + 1 : ''}</span>{/each}
       {#each months as mo (mo.m)}

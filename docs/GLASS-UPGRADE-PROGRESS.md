@@ -30,3 +30,9 @@ Steps:
 - [x] 4. Integrated (commit 0acf527): unit 451 pass, build ok, full e2e sweep green incl. routines/study/year/braindump, theme count 7 + Glass section in newlooks, CI workflow lists year+braindump
 - [~] 5. Review done (reports in scratchpad/b/rev2-*.md: router race, reset leaves year plan, brain-dump data loss, contrast, focus rings, sidebar clip, glass too frosted...). FIXING via workflow wf_1defe6e9-ec7 (3 fixers + verifiers; script lifeos-glass-fix-wf_1defe6e9-ec7.js; resume with resumeFromRunId). After it: commit, rebuild, unit + full e2e sweep, then step 6.
 - [ ] 6. Screenshots/preview for the user (all 7 looks, phone + desktop, nav motion clip) — then STOP and ask whether to push
+
+## Status 11 Dec ~18:30 (WEEKLY usage limit hit; resets 14 Dec 08:30; resume cron set for 14 Dec 08:41)
+- Local commits on upgrade-10 up to 250b9a5 + a small test fix. NOTHING pushed.
+- Fix workflow wf_1defe6e9-ec7: data-router package DONE+VERIFIED (router race, reset clears year plan, brain-dump remainder + in-sheet Undo, year review streak, bills, prompts). year-habits-ui fix DONE but its verifier did not run. glass-shell fix was cut off mid-way (partial edits are in AppShell/glass.css/tokens/base.css/Settings/Aurora/Segmented/ThemePicker/schema/app.svelte + tests/unit/glass-css.test.ts, segFit.ts) — needs a verifier pass against rev2-design.md / rev2-perf-a11y.md (scratchpad/b): segmented clip at 360, focus ring, reduced transparency for .top.scrolled/.hero, hero blur under hover:none, contrast (.eyebrow .add .ba .ar), print h1, forced-colors, sidebar clipping Settings/Search at 1440x900, calmer clearer Glass material + calm Aurora, Calmer visuals setting.
+- Unit: 500 pass; svelte-check 0 errors; build ok (1776 KB). e2e sweep result: see temp sweep4.txt.
+- Then step 6: screenshots of all 7 looks (desktop + phone) + nav motion frames, show user, ask before pushing.

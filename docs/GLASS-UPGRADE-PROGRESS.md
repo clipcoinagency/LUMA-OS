@@ -27,6 +27,6 @@ Steps:
 - [x] 1. Research + maps (workflow wf_a5c7b77c-04c)
 - [x] 2. Scaffold (commit acc0968): ThemeId glass, THEMES, styleOf, THEME_COLORS, glass.css/motion.css imports, Year route + nav item + placeholder page, settings fields
 - [x] 3. Build packages (all four built + reviewed; local commits up to 68148... on upgrade-10). Reports in scratchpad/b/*.md
-- [ ] 4. (IN PROGRESS 11 Dec 10:35: GoalForm deadline preset, no shell fade, RecentNotes glass fix done; unit 451 pass, build ok; running e2e sweep -> sweep3.txt in temp; then update e2e expectations theme count 6->7 / nav lists / add year+braindump to CI workflow) Integrate: svelte-check, unit, build, fix e2e expectations (theme count 6→7, nav lists now include "Your year"), full e2e sweep
-- [ ] 5. Adversarial review (design + correctness + perf) and fixes
+- [x] 4. Integrated (commit 0acf527): unit 451 pass, build ok, full e2e sweep green incl. routines/study/year/braindump, theme count 7 + Glass section in newlooks, CI workflow lists year+braindump
+- [~] 5. Review done (reports in scratchpad/b/rev2-*.md: router race, reset leaves year plan, brain-dump data loss, contrast, focus rings, sidebar clip, glass too frosted...). FIXING via workflow wf_1defe6e9-ec7 (3 fixers + verifiers; script lifeos-glass-fix-wf_1defe6e9-ec7.js; resume with resumeFromRunId). After it: commit, rebuild, unit + full e2e sweep, then step 6.
 - [ ] 6. Screenshots/preview for the user (all 7 looks, phone + desktop, nav motion clip) — then STOP and ask whether to push

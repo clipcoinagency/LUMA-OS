@@ -6,6 +6,7 @@
   import PageKicker from '../modules/PageKicker.svelte';
   import Card from '../../lib/ui/Card.svelte';
   import Button from '../../lib/ui/Button.svelte';
+  import PromptSuggestion from '../quick/PromptSuggestion.svelte';
   import { app } from '../../lib/app.svelte';
   import { clock } from '../../lib/clock.svelte';
   import { changes } from '../../lib/db/changes.svelte';
@@ -23,6 +24,15 @@
   let mood = $state<1 | 2 | 3 | 4 | 5 | null>(null);
   let seeded = false;
   let saving = $state(false);
+  let lineEl: HTMLTextAreaElement | undefined = $state();
+  let usedPrompt = $state('');
+  // tonight's prompt starts the line; you finish the sentence
+  function usePrompt(text: string) {
+    const rest = usedPrompt && line.startsWith(usedPrompt) ? line.slice(usedPrompt.length).trimStart() : line.trim();
+    line = `${text} ${rest}`.slice(0, 280);
+    usedPrompt = text;
+    queueMicrotask(() => { lineEl?.focus(); if (lineEl) lineEl.selectionStart = lineEl.selectionEnd = lineEl.value.length; });
+  }
   $effect(() => {
     const v = changes.version, day = clock.today;
     void loadDaySummary(day).then((r) => {
@@ -96,8 +106,9 @@
     </Card>
 
     <Card title="3 · One line about today">
+      {#if !s.closing}<div class="cprompt"><PromptSuggestion place="evening" onuse={usePrompt} used={!!usedPrompt && line.startsWith(usedPrompt)} /></div>{/if}
       <label class="line"><span class="sr-only">One line about today</span>
-        <textarea bind:value={line} rows="2" maxlength="280" placeholder="What mattered today? A win, a thought, a thank-you…"></textarea>
+        <textarea bind:this={lineEl} bind:value={line} rows="2" maxlength="280" placeholder="What mattered today? A win, a thought, a thank-you…"></textarea>
       </label>
       <div class="moods" role="radiogroup" aria-label="How was today?">
         {#each MOODS as m (m.value)}
@@ -151,6 +162,7 @@
   .la button.ok { color: var(--success); border-color: color-mix(in srgb, var(--success) 50%, transparent); }
   .clear { display: flex; align-items: center; gap: var(--space-2); color: var(--text-2); font-size: var(--text-sm); }
   .clear :global(svg) { color: var(--accent); }
+  .cprompt { margin-bottom: var(--space-3); }
   .line textarea { width: 100%; resize: vertical; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; line-height: 1.5; }
   .line textarea:focus-visible { border-color: var(--accent); box-shadow: var(--focus); }
   .moods { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-3); }

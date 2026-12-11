@@ -4,7 +4,7 @@
   import { fade } from 'svelte/transition';
   import { app } from './lib/app.svelte';
   import { router } from './lib/router.svelte';
-  import { dur, reducedMotion, springOut, SPRINGS } from './lib/motion';
+  import { dur, reducedMotion, springOut } from './lib/motion';
   import Button from './lib/ui/Button.svelte';
   import ErrorState from './lib/ui/ErrorState.svelte';
   import Toaster from './lib/ui/Toaster.svelte';
@@ -93,7 +93,7 @@
   // flash every glass card inside it. Stands down while a View Transition is doing the job.
   function pageIn(_node: Element) {
     if (router.transitioning || reducedMotion()) return { duration: 0 };
-    return { duration: dur(SPRINGS.smooth.ms), easing: springOut, css: (t: number) => `transform: translateY(${((1 - t) * 12).toFixed(2)}px)` };
+    return { duration: dur(460), easing: springOut, css: (t: number) => `transform: translateY(${((1 - t) * 12).toFixed(2)}px)` };
   }
   // move focus to the new page for keyboard + screen-reader users
   $effect(() => {

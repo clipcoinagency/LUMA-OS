@@ -14,6 +14,7 @@
   import BillForm from './BillForm.svelte';
   import ReminderForm from './ReminderForm.svelte';
   import RoutineForm from './RoutineForm.svelte';
+  import BrainDumpForm from './BrainDumpForm.svelte';
   import { quick, type QuickKind } from './quick.svelte';
   import type { Bill, Book, BookStatus, CalendarEvent, Debt, DebtDirection, Deck, Goal, Habit, Project, Reminder, Routine, Task, Transaction, TransactionType, Workout } from '../../lib/db/schema';
   const pre = <T,>(k: string) => (quick.preset[k] as T | undefined) ?? null;
@@ -39,4 +40,5 @@
 <BillForm bind:open={is('bill'), set('bill')} bill={pre<Bill>('bill')} />
 <RoutineForm bind:open={is('routine'), set('routine')} routine={pre<Routine>('routine')} preset={(quick.preset.preset as { name: string; time: string | null; days: number[]; steps: [string, number][] } | undefined) ?? null} />
 <ReminderForm bind:open={is('reminder'), set('reminder')} reminder={pre<Reminder>('reminder')} draft={quick.preset.draft as { title?: string } | undefined ?? null} />
+<BrainDumpForm bind:open={is('braindump'), set('braindump')} />
 <DebtForm bind:open={is('debt'), set('debt')} debt={pre<Debt>('debt')} direction={(quick.preset.direction as DebtDirection | undefined) ?? 'owe'} />

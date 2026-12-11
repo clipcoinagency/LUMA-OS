@@ -28,6 +28,18 @@
   const meterLabel = $derived(st.kind === 'ahead' ? `${year} starts in ${st.days} day${st.days === 1 ? '' : 's'}` : st.kind === 'now' ? `Day ${st.day} of ${st.total} — ${st.left} day${st.left === 1 ? '' : 's'} left in ${year}` : `${year} is complete`);
   const len = $derived(Math.max(5, draft.length || 8));
 
+  // the intention wraps onto as many lines as it needs (one line, no inner scrollbar)
+  let intentEl: HTMLTextAreaElement | undefined = $state();
+  function fit() { if (!intentEl) return; intentEl.style.height = 'auto'; intentEl.style.height = `${intentEl.scrollHeight}px`; }
+  $effect(() => {
+    void plan.intention;
+    if (!intentEl) return;
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(intentEl.parentElement ?? intentEl);
+    return () => ro.disconnect();
+  });
+
   function commitWord(v: string) { const w = v.replace(/\s+/g, ' ').trim().slice(0, WORD_MAX); draft = w; if (w !== plan.word) onsave({ word: w }); }
   function enterBlurs(e: KeyboardEvent) { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }
 </script>
@@ -46,10 +58,10 @@
     {/if}
     <label class="intent-wrap">
       <span class="sr-only">Your intention for {year}</span>
-      <input class="intent" type="text" maxlength={INTENTION_MAX} autocomplete="off" value={plan.intention}
-        placeholder={`One line: how do you want ${year} to feel?`}
+      <textarea bind:this={intentEl} class="intent" rows="1" maxlength={INTENTION_MAX} autocomplete="off" value={plan.intention}
+        placeholder={`How do you want ${year} to feel?`} oninput={fit}
         onchange={(e) => { const v = e.currentTarget.value.replace(/\s+/g, ' ').trim(); if (v !== plan.intention) onsave({ intention: v }); }}
-        onkeydown={enterBlurs} />
+        onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}></textarea>
     </label>
   </div>
 
@@ -88,8 +100,8 @@
   .chip:active { transform: scale(.96); }
   .intent-wrap { display: block; }
   .intent {
-    width: 100%; border: 0; border-bottom: 1px dashed transparent; background: none; padding: 4px 0; color: var(--text-2);
-    font: italic 400 var(--text-xl) / 1.3 var(--font-display); letter-spacing: -0.01em; transition: border-color var(--dur) var(--ease-out);
+    display: block; width: 100%; resize: none; overflow: hidden; border: 0; border-bottom: 1px dashed transparent; border-radius: 0; background: none; padding: 4px 0; color: var(--text-2);
+    font: italic 400 clamp(var(--text-md), calc(3cqi + 8px), var(--text-xl)) / 1.3 var(--font-display); letter-spacing: -0.01em; transition: border-color var(--dur) var(--ease-out);
   }
   .intent:hover { border-bottom-color: var(--border-strong); }
   .intent:focus { outline: none; border-bottom-color: var(--mod-goals); color: var(--text); }

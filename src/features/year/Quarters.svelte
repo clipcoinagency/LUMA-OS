@@ -48,7 +48,7 @@
         <div class="qh">
           <h3 id={`q-${x.id}-h`}><span class="qn">Q{x.q}</span><span class="sr-only"> {year}</span></h3>
           <span class="range">{x.label}</span>
-          {#if now === x.q}<span class="pill">Now</span>{:else if x.past}<span class="pill done">Done</span>{/if}
+          {#if now === x.q}<span class="pill">Now</span>{:else if x.past}<span class="pill done">Ended</span>{/if}
         </div>
         {#if x.elapsed !== null}
           <div class="time" role="img" aria-label={`${Math.round(x.elapsed * 100)}% of this quarter has passed`}><i style="width:{x.elapsed * 100}%"></i></div>

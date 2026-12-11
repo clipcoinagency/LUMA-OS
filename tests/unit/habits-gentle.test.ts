@@ -150,3 +150,14 @@ describe('gentle streaks: times per week', () => {
     expect(s.restDays).toEqual([]);
   });
 });
+
+describe('gentle streaks: every consumer uses the same rule', () => {
+  it('the week report counts a streak bridged by a rest day only when gentle is on', async () => {
+    const { computeWeekReport } = await import('../../src/lib/domain/weekReport');
+    const habitLogs = [...without(days('2026-09-10', 18), '2026-09-20')].map((d) => ({ id: `h|${d}`, habitId: 'h', date: d, createdAt: at }));
+    const raw = { start: '2026-09-21', weekStartsOn: 1 as const, enabled: ['habits' as const], currency: 'USD', tasks: [], habits: [daily], habitLogs, sessions: [], workouts: [], wellness: [], transactions: [], goals: [], goalProgress: [] };
+    // the report ends Sunday 09-27: 21..27 done = 7 strict; gentle bridges the 20th: 17 days (10..27 minus the 20th)
+    expect(computeWeekReport(raw).streaks[0]?.current).toBe(7);
+    expect(computeWeekReport({ ...raw, gentleStreaks: true }).streaks[0]?.current).toBe(17);
+  });
+});

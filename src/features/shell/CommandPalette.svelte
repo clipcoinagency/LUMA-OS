@@ -25,7 +25,8 @@
   import { listReminders } from '../../lib/domain/reminders';
   import { listRoutines } from '../../lib/domain/routines';
   import { openRunner } from '../routines/runner.svelte';
-  import { ListOrdered } from '@lucide/svelte';
+  import { ListOrdered, CalendarRange } from '@lucide/svelte';
+  import { openWordOfYear } from '../year/yearUi.svelte';
 
   interface Cmd { id: string; label: string; hint: string; icon: Component; color: string; run: () => void }
 
@@ -52,6 +53,7 @@
     });
     if (ws.enabledModules.includes('tasks')) out.push({ id: 'a-plan', label: 'Plan my day', hint: 'Plan', icon: CalendarClock, color: 'var(--mod-tasks)', run: openPlanDay });
     if (ws.enabledModules.includes('tasks')) out.push({ id: 'a-triage', label: 'Triage tasks', hint: 'Plan', icon: ListChecks, color: 'var(--mod-tasks)', run: openTriage });
+    out.push({ id: 'a-word', label: 'Set your word of the year', hint: 'Your year', icon: CalendarRange, color: 'var(--mod-goals)', run: openWordOfYear });
     out.push({ id: 'a-keys', label: 'Keyboard shortcuts', hint: 'Help', icon: Keyboard, color: 'var(--text-2)', run: () => { shortcuts.open = true; } });
     return out;
   });

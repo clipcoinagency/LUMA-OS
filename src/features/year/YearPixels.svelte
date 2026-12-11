@@ -25,7 +25,10 @@
     return { m, name, long: formatDateKey(dateOf(year, m, 1), { month: 'long' }, locale), days };
   }));
   const activeDays = $derived([...ink.values()].filter((d) => d.score > 0).map((d) => d.date));
-  const summary = $derived(shown === 'mood'
+  const ahead = $derived(dateOf(year, 1, 1) > clock.today);
+  const summary = $derived(ahead
+    ? `${year} hasn’t started yet. From 1 January, every day you ${shown === 'mood' ? 'log a mood' : 'get something done'} fills a square.`
+    : shown === 'mood'
     ? (moods.size ? `${moods.size} day${moods.size === 1 ? '' : 's'} with a mood in ${year}; most often ${MOODS[(topMood(moods.values()) ?? 3) - 1]!.label}.` : `No moods recorded in ${year} yet.`)
     : (activeDays.length ? `${activeDays.length} active day${activeDays.length === 1 ? '' : 's'} in ${year}; longest run ${longestRun(activeDays)} days.` : `Nothing recorded in ${year} yet.`));
 

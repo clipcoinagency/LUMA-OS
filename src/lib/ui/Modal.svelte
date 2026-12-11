@@ -1,7 +1,10 @@
 <script lang="ts">
   // Native <dialog>: real modal focus trapping, Esc to close, inert background — accessible by default.
   // Bottom sheet on phones, centred card on larger screens.
+  // Motion: the sheet springs up from the bottom edge on phones and settles in from .96 on larger screens;
+  // closing plays a quick exit (see lib/ui/modalfx.ts) while the real dialog closes at once.
   import type { Snippet } from 'svelte';
+  import { playDialogExit } from './modalfx';
 
   interface Props {
     open?: boolean;
@@ -20,7 +23,7 @@
   $effect(() => {
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    else if (!open && dialog.open) { playDialogExit(dialog); dialog.close(); }
   });
 
   function close() {
@@ -58,11 +61,11 @@
     padding: 0; border: 0; background: transparent; color: var(--text); max-width: 100vw; max-height: 100dvh;
     width: 100%; margin: auto auto 0; overflow: visible;
   }
-  dialog::backdrop { background: var(--scrim); backdrop-filter: blur(3px); animation: fade var(--dur) var(--ease-out); }
+  dialog::backdrop { background: var(--scrim); backdrop-filter: blur(3px); animation: fade var(--dur-slow) var(--ease-out); }
   .sheet {
     background: var(--surface); border: var(--card-border); box-shadow: var(--shadow-3);
     border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: var(--space-5) var(--space-5) max(var(--space-5), env(safe-area-inset-bottom));
-    max-height: 92dvh; overflow: auto; animation: up var(--dur-slow) var(--ease-out);
+    max-height: 92dvh; overflow: auto; animation: up 480ms var(--spring-smooth);
   }
   header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   h2 { font-size: var(--text-lg); }
@@ -78,11 +81,13 @@
     dialog.sm { max-width: 420px; }
     dialog.md { max-width: 540px; }
     dialog.lg { max-width: 760px; }
-    .sheet { border-radius: var(--radius-xl); padding: var(--space-6); animation: pop var(--dur-slow) var(--ease-out); }
+    /* transform rides the snappy spring; opacity never bounces, so it has its own short ease */
+    .sheet { border-radius: var(--radius-xl); padding: var(--space-6); animation: pop var(--spring-snappy-dur) var(--spring-snappy), fade 180ms var(--ease-out); }
   }
   @keyframes fade { from { opacity: 0; } }
-  @keyframes up { from { transform: translateY(24px); opacity: 0; } }
-  @keyframes pop { from { transform: translateY(8px) scale(.98); opacity: 0; } }
+  /* phone: the sheet rises from the bottom edge, like a native sheet */
+  @keyframes up { from { transform: translateY(100%); } }
+  @keyframes pop { from { transform: translateY(6px) scale(.96); } }
 
   /* ---- Almanac ---------------------------------------------------------------- */
   :global(:root[data-style='almanac']) dialog::backdrop { backdrop-filter: none; }

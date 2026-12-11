@@ -48,10 +48,10 @@
   h2 { margin: 0 0 var(--space-4); font-size: var(--text-xl); display: flex; align-items: center; gap: var(--space-2); }
   h2 :global(svg) { color: var(--mod-study); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; }
-  .list li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+  .list li { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
   .list li:first-child { border-top: 0; padding-top: 0; }
   .big { display: grid; justify-items: start; line-height: 1; padding-left: var(--space-3); border-left: 3px solid var(--k); }
-  .big b { font: 500 var(--text-2xl) / 1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
+  .big b { white-space: nowrap; font: 500 var(--text-2xl) / 1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
   .big b.word { font-size: var(--text-md); letter-spacing: 0; font-weight: 700; color: var(--k); }
   .big small { font: 600 10px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); margin-top: 3px; }
   .body { display: grid; gap: 2px; min-width: 0; }

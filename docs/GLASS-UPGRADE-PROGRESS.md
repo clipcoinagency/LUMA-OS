@@ -26,7 +26,7 @@ Decisions:
 Steps:
 - [x] 1. Research + maps (workflow wf_a5c7b77c-04c)
 - [x] 2. Scaffold (commit acc0968): ThemeId glass, THEMES, styleOf, THEME_COLORS, glass.css/motion.css imports, Year route + nav item + placeholder page, settings fields
-- [ ] 3. Build packages in parallel (Glass theme / Motion+nav / Year page / Brain dump+prompts+gentle streaks) — RUNNING as workflow wf_5e5efee4-d84 (script in the session workflows/scripts folder). If it was interrupted, resume it with Workflow({scriptPath, resumeFromRunId:"wf_5e5efee4-d84"}); results are in its journal.jsonl.
+- [ ] 3. Build packages in parallel (Glass theme / Motion+nav / Year page / Brain dump+prompts+gentle streaks) — first run (wf_5e5efee4-d84) was cut off by the usage limit; partial work saved as local commit 3053037. RESUMED 11 Dec 03:55 as workflow wf_3f26ac46-691 (same script; agents told to continue the partial work). If interrupted again: Workflow({scriptPath:<session workflows/scripts/lifeos-glass-build-wf_5e5efee4-d84.js>, resumeFromRunId:"wf_3f26ac46-691"}).
 - [ ] 4. Integrate: svelte-check, unit, build, fix e2e expectations (theme count 6→7, nav lists now include "Your year"), full e2e sweep
 - [ ] 5. Adversarial review (design + correctness + perf) and fixes
 - [ ] 6. Screenshots/preview for the user (all 7 looks, phone + desktop, nav motion clip) — then STOP and ask whether to push

@@ -3,6 +3,7 @@
   import Modal from '../../lib/ui/Modal.svelte';
   import Button from '../../lib/ui/Button.svelte';
   import TextField from '../../lib/ui/TextField.svelte';
+  import PromptSuggestion from './PromptSuggestion.svelte';
   import { toast } from '../../lib/ui/toast.svelte';
   import { put } from '../../lib/db/idb';
   import { bump } from '../../lib/db/changes.svelte';
@@ -17,8 +18,18 @@
   let mood = $state<1 | 2 | 3 | 4 | 5 | null>(null);
   let error = $state('');
   let saving = $state(false);
+  let usedPrompt = $state('');
 
-  $effect(() => { if (!open) { title = ''; content = ''; mood = null; error = ''; } });
+  $effect(() => { if (!open) { title = ''; content = ''; mood = null; error = ''; usedPrompt = ''; } });
+
+  // a journal prompt becomes the entry's title (or, with a title already there, the first line), then you write
+  function usePrompt(text: string) {
+    if (!title.trim() || title === usedPrompt) title = text;
+    else if (!content.includes(text)) content = content.trim() ? `${text}\n${content}` : `${text}\n`;
+    usedPrompt = text;
+    error = '';
+    queueMicrotask(() => { const el = document.getElementById('note-content') as HTMLTextAreaElement | null; el?.focus(); if (el) el.selectionStart = el.selectionEnd = el.value.length; });
+  }
 
   async function save(e?: Event) {
     e?.preventDefault();
@@ -50,8 +61,9 @@
         </div>
       </div>
     {/if}
+    {#if journal}<PromptSuggestion place="journal" onuse={usePrompt} used={!!usedPrompt && (title === usedPrompt || content.includes(usedPrompt))} />{/if}
     <TextField label="Title" bind:value={title} placeholder={journal ? 'Optional' : 'Untitled'} maxlength={120} />
-    <TextField label={journal ? 'Today' : 'Note'} bind:value={content} multiline rows={8} placeholder={journal ? 'How was your day? What is on your mind?' : 'Start writing…'} error={error} oninput={() => (error = '')} />
+    <TextField id="note-content" label={journal ? 'Today' : 'Note'} bind:value={content} multiline rows={8} placeholder={journal ? 'How was your day? What is on your mind?' : 'Start writing…'} error={error} oninput={() => (error = '')} />
   </form>
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (open = false)}>Cancel</Button>

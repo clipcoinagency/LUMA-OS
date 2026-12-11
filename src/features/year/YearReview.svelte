@@ -58,12 +58,13 @@
   .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); grid-auto-flow: dense; }
   .st { display: grid; align-content: start; gap: 2px; padding: var(--space-4) var(--space-5) var(--space-5); min-width: 0; }
   .st.lead { grid-column: span 2; }
-  @media (max-width: 400px) { .st.lead { grid-column: auto; } }
+  @media (max-width: 320px) { .st.lead { grid-column: auto; } }
   .ic { width: 32px; height: 32px; border-radius: var(--radius-sm); display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); margin-bottom: var(--space-3); }
   .v { font: 500 var(--text-3xl) / 1 var(--font-display); letter-spacing: -0.04em; color: var(--text); font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
   .lead .v { font-size: var(--text-4xl); }
   .mood .v { font-size: var(--text-2xl); color: var(--c); letter-spacing: -0.02em; }
   .l { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
   .sub { color: var(--text-3); font-size: var(--text-xs); overflow-wrap: anywhere; }
+  @media (max-width: 520px) { .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); } .st { padding: var(--space-4); } .v { font-size: var(--text-2xl); } .lead .v { font-size: var(--text-3xl); } }
   :global(:root[data-style='almanac']) .ic { border-radius: 0; }
 </style>

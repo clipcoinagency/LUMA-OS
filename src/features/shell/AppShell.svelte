@@ -89,8 +89,15 @@
   }
   function sidebarClick(e: MouseEvent) {
     const a = (e.target as Element | null)?.closest?.('a[href]');
-    if (a && !a.classList.contains('brand')) markUserNav('side');
+    if (a && !a.classList.contains('brand') && !a.classList.contains('active')) markUserNav('side');
   }
+  let asideEl: HTMLElement | undefined = $state();
+  $effect(() => {
+    const el = asideEl;
+    if (!el) return;
+    el.addEventListener('click', sidebarClick);
+    return () => el.removeEventListener('click', sidebarClick);
+  });
   $effect(() => {
     void router.route; void groups;
     void tick().then(() => { placeIndicator(true); popSidebarIcon(); placePill(true); });
@@ -157,6 +164,8 @@
   let scrubbing = $state(false);
   let dragX = $state<number | null>(null);     // lens offset in px while sliding
   let glow = $state<{ x: number; y: number } | null>(null);
+  let glowAt = $state({ x: 0, y: 0 });         // where the glow last was (kept while it fades out)
+  $effect(() => { if (glow) glowAt = glow; });
   let ptr: { id: number; x0: number; slot: number } | null = null;
   let suppressClick = false;
   let releaseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -220,6 +229,23 @@
     if (!suppressClick) return;
     suppressClick = false; e.stopPropagation(); e.preventDefault();
   }
+  // down on the bar; move/up/cancel on the window, so a finger that leaves the bar still ends the press
+  $effect(() => {
+    const bar = barEl;
+    if (!bar) return;
+    bar.addEventListener('pointerdown', barDown);
+    bar.addEventListener('click', barClickCapture, true);
+    window.addEventListener('pointermove', barMove, { passive: true });
+    window.addEventListener('pointerup', barUp);
+    window.addEventListener('pointercancel', barCancel);
+    return () => {
+      bar.removeEventListener('pointerdown', barDown);
+      bar.removeEventListener('click', barClickCapture, true);
+      window.removeEventListener('pointermove', barMove);
+      window.removeEventListener('pointerup', barUp);
+      window.removeEventListener('pointercancel', barCancel);
+    };
+  });
   function selectSlot(slot: number) {
     if (slot >= tabs.length) { pressSlot = null; openMore(); return; }
     const t = tabs[slot]!;
@@ -274,20 +300,20 @@
 </script>
 
 <div class="shell">
-  <aside class="sidebar glass-strong" aria-label="Main navigation">
+  <aside class="sidebar glass-strong" aria-label="Main navigation" bind:this={asideEl}>
     <a class="brand" href={href({ name: 'dashboard' })}><Logo size={34} />Life OS</a>
     <p class="vol kicker" aria-hidden="true">Vol. II · A personal almanac</p>
     <nav bind:this={navEl}>
-      <span class="indicator" aria-hidden="true"></span>
+      <span class="indicator" aria-hidden="true" bind:this={indicatorEl}></span>
       <a href={href({ name: 'dashboard' })} class:active={homeActive} aria-current={homeActive ? 'page' : undefined} style="--c:var(--accent)" title={prefs.rail ? 'Home' : undefined}>
-        <span class="ico"><House size={18} /></span><span class="lbl">Home</span><span class="lead" aria-hidden="true"></span><span class="pg" aria-hidden="true" data-pg="i"></span>
+        <span class="ico" use:drawable><House size={18} /></span><span class="lbl">Home</span><span class="lead" aria-hidden="true"></span><span class="pg" aria-hidden="true" data-pg="i"></span>
       </a>
       {#each groups as g (g.id)}
         <p class="group">{g.label}</p>
         {#each g.items as it (it.id)}
           {@const on = itemIsActive(it, router.route)}
           <a href={href(it.route)} class:active={on} aria-current={on ? 'page' : undefined} style="--c:{it.color}" title={prefs.rail ? it.label : undefined}>
-            <span class="ico mod"><it.icon size={18} /></span><span class="lbl">{it.label}</span><span class="lead" aria-hidden="true"></span><span class="pg" aria-hidden="true" data-pg={toc[it.id]?.no}></span>
+            <span class="ico mod" use:drawable><it.icon size={18} /></span><span class="lbl">{it.label}</span><span class="lead" aria-hidden="true"></span><span class="pg" aria-hidden="true" data-pg={toc[it.id]?.no}></span>
           </a>
         {/each}
       {/each}
@@ -300,9 +326,9 @@
         <Search size={15} aria-hidden="true" /><span>Search…</span><kbd><Command size={11} aria-hidden="true" />K</kbd>
       </button>
       <a href={href({ name: 'settings' })} class:active={where === 'settings'} aria-current={where === 'settings' ? 'page' : undefined} style="--c:var(--text-2)" title={prefs.rail ? 'Settings' : undefined}>
-        <span class="ico"><SettingsIcon size={18} /></span>Settings
+        <span class="ico" use:drawable><SettingsIcon size={18} /></span>Settings
       </a>
-      <button type="button" class="railbtn" onclick={() => { prefs.toggleRail(); void tick().then(placeIndicator); }} aria-pressed={prefs.rail} aria-label={prefs.rail ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}>
+      <button type="button" class="railbtn" onclick={() => { prefs.toggleRail(); void tick().then(() => placeIndicator()); }} aria-pressed={prefs.rail} aria-label={prefs.rail ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}>
         <ChevronsLeft size={15} aria-hidden="true" /><span class="rtxt">Collapse</span>
       </button>
     </div>
@@ -318,7 +344,8 @@
     </header>
 
     {#if currentGroup && currentGroup.items.length > 1}
-      <nav class="gtabs" aria-label="{currentGroup.label} pages">
+      <nav class="gtabs" aria-label="{currentGroup.label} pages" bind:this={gtabsEl}>
+        <span class="gpill" aria-hidden="true" bind:this={gpillEl}></span>
         {#each currentGroup.items as it (it.id)}
           {@const on = itemIsActive(it, router.route)}
           <a href={href(it.route)} class:on aria-current={on ? 'page' : undefined} style="--c:{it.color}"><it.icon size={15} aria-hidden="true" />{it.label}</a>
@@ -329,14 +356,18 @@
     <main id="main" tabindex="-1">{@render children()}</main>
   </div>
 
-  <nav class="bottom glass-strong" aria-label="Main navigation" style="--slots:{slots};--lens:{lens}">
-    {#if showLens}<span class="lens" aria-hidden="true"></span>{/if}
-    {#each tabs as t (t.id)}
-      <button type="button" class:active={t.on} aria-current={t.on ? 'page' : undefined} onclick={t.go}>
-        <t.icon size={21} /><span>{t.label}</span>
+  <nav class="bottom glass-strong" class:compact class:scrubbing aria-label="Main navigation" bind:this={barEl}
+    style="--slots:{slots};--lens:{lens}{dragX !== null ? `;--drag:${dragX}px` : ''}">
+    <span class="lens" class:idle={!showLens && pressSlot === null} class:drag={dragX !== null} class:lit={glow !== null}
+      aria-hidden="true" bind:this={lensBody}><span class="glow" style="--gx:{glowAt.x}px;--gy:{glowAt.y}px"></span></span>
+    {#each tabs as t, i (t.id)}
+      <button type="button" data-tab={t.id} class:active={t.on} class:pressed={pressing === i} class:hot={hotSlot === i}
+        aria-current={t.on ? 'page' : undefined} onclick={() => tapTab(t)}>
+        <span class="tic" use:drawable><t.icon size={21} /></span><span class="tl">{t.label}</span>
       </button>
     {/each}
-    <button type="button" class:active={moreActive} onclick={() => (more = true)} aria-haspopup="dialog"><Ellipsis size={21} /><span>More</span></button>
+    <button type="button" data-tab="more" class:active={moreActive} class:pressed={pressing === tabs.length} class:hot={hotSlot === tabs.length}
+      onclick={openMore} aria-haspopup="dialog"><span class="tic" use:drawable><Ellipsis size={21} /></span><span class="tl">More</span></button>
   </nav>
 </div>
 
@@ -370,57 +401,97 @@
   .top {
     position: sticky; top: var(--banner-offset, 0px); z-index: var(--z-nav); display: flex; align-items: center; gap: var(--space-2);
     margin: 0 calc(-1 * var(--space-4)); padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-4) var(--space-3);
-    border-bottom: 1px solid transparent; transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+    border-bottom: 1px solid transparent; transition: background-color var(--dur-slow) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out);
   }
   .top.scrolled {
-    background: var(--glass-bg-strong); border-bottom-color: var(--glass-edge);
+    background: var(--glass-bg-strong);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
   }
+  /* scroll edge: content fades softly into the bar instead of meeting a hard line (Almanac keeps its rule, below) */
+  .top::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 22px; pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 58%, transparent), color-mix(in srgb, var(--bg) 0%, transparent));
+    transition: opacity var(--dur-slow) var(--ease-out);
+  }
+  .top.scrolled::after { opacity: 1; }
   .mbrand { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-md); color: var(--text); text-decoration: none; }
   .spacer { flex: 1; }
   .tbtn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: var(--radius-btn); cursor: pointer;
     border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text); font-weight: 600; font-size: var(--text-sm);
     box-shadow: var(--glass-highlight); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+    transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+    --press-scale: .94; /* the press itself + its spring back come from styles/motion.css */
   }
   .tbtn.icon { width: 40px; }
   .tbtn:hover { border-color: var(--border-strong); }
-  .tbtn:active { transform: scale(.95); }
   .newbtn { padding: 0 var(--space-4); background: var(--accent-grad); color: var(--on-accent); border-color: transparent; box-shadow: var(--shadow-1), var(--glow); }
   :global(:is([data-theme='soft'], [data-theme='light'])) .newbtn { color: #fff; }
   .newbtn:hover { filter: brightness(1.06); border-color: transparent; }
 
-  /* ---- phone: page pills for the current group ---- */
+  /* ---- phone: page pills for the current group ----
+     ONE pill (.gpill, placed from JS) glides between them like a matched-geometry highlight; the links themselves
+     stay put. Idle pills are see-through enough that the moving pill reads as passing behind them. */
   .gtabs { display: flex; gap: var(--space-2); overflow-x: auto; margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: 2px var(--space-4); scrollbar-width: none; }
   .gtabs::-webkit-scrollbar { display: none; }
   .gtabs a {
-    display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 var(--space-3); border-radius: 999px; text-decoration: none;
-    font-weight: 600; font-size: var(--text-sm); color: var(--text-2); border: 1px solid var(--border); background: var(--surface);
+    position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 var(--space-3); border-radius: 999px; text-decoration: none;
+    font-weight: 600; font-size: var(--text-sm); color: var(--text-2); border: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 62%, transparent);
     transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
   }
-  .gtabs a.on { color: var(--text); border-color: color-mix(in srgb, var(--c) 55%, var(--border)); background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
+  .gtabs a.on { color: var(--text); border-color: transparent; background: transparent; }
   .gtabs a :global(svg) { color: var(--c); }
+  .gpill {
+    position: absolute; z-index: 0; left: 0; top: 2px; width: 0; height: 36px; border-radius: 999px; pointer-events: none; opacity: 0;
+    transform-origin: 0 50%; will-change: transform;
+    background: color-mix(in srgb, var(--pc, var(--accent)) 14%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc, var(--accent)) 55%, var(--border));
+    transition: opacity var(--dur) var(--ease-out), background-color var(--dur-slow) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out);
+  }
 
-  /* ---- phone: floating tab bar ---- */
+  /* ---- phone: floating tab bar ----
+     The lens glides on the bounce spring (`translate`), stretches along its travel (`scale`, from JS) and glows
+     where you touch it. Press and slide across the bar: the lens follows the finger, the icon under it grows,
+     letting go picks it. While you scroll down the bar settles a touch smaller; it comes back on the way up. */
   .bottom {
     position: fixed; z-index: var(--z-nav); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right));
     bottom: max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(var(--slots), 1fr); padding: 6px;
-    border-radius: var(--radius-2xl);
+    border-radius: var(--radius-2xl); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    transform-origin: 50% 100%; transition: scale var(--spring-bounce-dur) var(--spring-bounce), translate var(--spring-bounce-dur) var(--spring-bounce);
   }
+  .bottom.compact { scale: .93; translate: 0 5px; }
   .lens {
     position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--slots)); border-radius: calc(var(--radius-2xl) - 6px);
+    overflow: hidden; pointer-events: none;
     background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent), var(--glow);
-    transform: translateX(calc(var(--lens) * 100%)); transition: transform var(--dur-xslow) var(--ease-emphasis);
+    translate: calc(var(--lens) * 100%) 0;
+    transition: translate var(--spring-bounce-dur) var(--spring-bounce), scale var(--spring-bounce-dur) var(--spring-bounce), opacity var(--dur-slow) var(--ease-out);
   }
+  .lens.drag { translate: var(--drag) 0; transition: translate 90ms linear, scale var(--spring-bounce-dur) var(--spring-bounce), opacity var(--dur-slow) var(--ease-out); }
+  .bottom.scrubbing .lens { scale: 1.06 1.1; }
+  .lens.idle { opacity: .32; }
+  @supports not (translate: 0) {
+    .lens { transform: translateX(calc(var(--lens) * 100%)); transition: transform var(--dur-xslow) var(--ease-emphasis), opacity var(--dur-slow) var(--ease-out); }
+    .lens.drag { transform: translateX(var(--drag)); transition: none; }
+  }
+  .glow {
+    position: absolute; inset: 0; opacity: 0; transition: opacity 420ms var(--ease-out);
+    background: radial-gradient(58px circle at var(--gx) var(--gy), color-mix(in srgb, var(--accent) 34%, transparent), transparent 72%);
+  }
+  .lens.lit .glow { opacity: 1; transition-duration: 90ms; }
   .bottom button {
     position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; border-radius: var(--radius-lg);
-    color: var(--text-3); font-size: 11px; font-weight: 650; background: none; border: 0; cursor: pointer;
-    transition: color var(--dur) var(--ease-out);
+    color: var(--text-3); font-size: 11px; font-weight: 650; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    scale: 1; transition: color var(--dur) var(--ease-out), scale var(--spring-pop-dur) var(--spring-pop);
   }
+  .bottom button.pressed { scale: .92; transition: color var(--dur) var(--ease-out), scale 130ms var(--ease-out); }
   .bottom button.active { color: var(--text); }
-  .bottom button.active :global(svg) { color: var(--accent-ink); transform: translateY(-1px); }
-  .bottom button :global(svg) { transition: transform var(--dur) var(--ease-emphasis), color var(--dur) var(--ease-out); }
+  .tic { display: grid; place-items: center; transition: scale var(--spring-bounce-dur) var(--spring-bounce), translate var(--spring-bounce-dur) var(--spring-bounce); }
+  .tic :global(svg) { transition: color var(--dur) var(--ease-out), stroke-width var(--dur) var(--ease-out); }
+  .bottom button.active .tic { translate: 0 -1px; }
+  .bottom button.active .tic :global(svg) { color: var(--accent-ink); stroke-width: 2.3; }
+  .bottom button.hot .tic { scale: 1.2; translate: 0 -2px; }
+  .tl { transition: opacity var(--dur) var(--ease-out); }
   :global(.toaster) { --toast-offset: 92px; }
 
   .sidebar { display: none; }
@@ -444,9 +515,13 @@
   nav { position: relative; display: grid; gap: 2px; }
   .indicator {
     position: absolute; left: 0; right: 0; top: 0; height: var(--ind-h, 0px); border-radius: var(--radius-sm); pointer-events: none; opacity: var(--ind-o, 0);
-    transform: translateY(var(--ind-y, 0px)); background: color-mix(in srgb, var(--ind-c, var(--accent)) 13%, transparent);
+    translate: 0 var(--ind-y, 0px); background: color-mix(in srgb, var(--ind-c, var(--accent)) 13%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ind-c, var(--accent)) 26%, transparent);
-    transition: transform var(--dur-slow) var(--ease-glide), height var(--dur-slow) var(--ease-glide), opacity var(--dur) var(--ease-out), background-color var(--dur-slow) var(--ease-out);
+    /* glides on the bounce spring; the stretch along the way is a `scale` animation from JS (navfx.stretch) */
+    transition: translate var(--spring-bounce-dur) var(--spring-bounce), opacity var(--dur) var(--ease-out), background-color var(--dur-slow) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out);
+  }
+  @supports not (translate: 0) {
+    .indicator { transform: translateY(var(--ind-y, 0px)); transition: transform var(--dur-slow) var(--ease-glide), opacity var(--dur) var(--ease-out); }
   }
   .group { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--text-3); padding: var(--space-4) var(--space-3) var(--space-1); }
   .sidebar a, .sheet-links a, .sheet-links button {
@@ -459,15 +534,20 @@
   .ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-xs); color: var(--text-2); flex: none; }
   .ico.mod, .sidebar a.active .ico { color: var(--c); }
   .ico.mod { background: color-mix(in srgb, var(--c) 12%, transparent); }
+  /* the icon tile answers the pointer: leans in on hover, gives on press, springs back */
+  .sidebar .ico { transition: scale var(--spring-pop-dur) var(--spring-pop), background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out); }
+  .sidebar a:hover .ico { scale: 1.07; }
+  .sidebar a:active .ico { scale: .9; transition-duration: 120ms; transition-timing-function: var(--ease-out); }
+  .sidebar a.active .ico :global(svg) { stroke-width: 2.25; }
+  .sidebar a.active .ico.mod { background: color-mix(in srgb, var(--c) 20%, transparent); }
   .foot { margin-top: auto; display: grid; gap: var(--space-2); border-top: 1px solid var(--glass-edge); padding-top: var(--space-3); }
   .focusbtn {
     display: flex; align-items: center; justify-content: center; gap: var(--space-2); height: 42px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 700; font-size: var(--text-sm);
     color: var(--text); border: 1px solid color-mix(in srgb, var(--mod-focus) 40%, transparent);
     background: linear-gradient(135deg, color-mix(in srgb, var(--mod-focus) 20%, transparent), color-mix(in srgb, var(--accent) 12%, transparent));
-    transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+    transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
   }
   .focusbtn:hover { border-color: var(--mod-focus); box-shadow: 0 0 22px color-mix(in srgb, var(--mod-focus) 28%, transparent); }
-  .focusbtn:active { transform: scale(.97); }
   .focusbtn :global(svg) { color: var(--mod-focus); }
   .searchpill {
     display: flex; align-items: center; gap: var(--space-2); height: 38px; padding: 0 var(--space-3); border-radius: var(--radius-sm); cursor: pointer;
@@ -532,13 +612,101 @@
 
   :global([data-style='almanac']) .gtabs { gap: var(--space-5); border-bottom: 1px solid var(--border-strong); padding-bottom: 0; margin-bottom: var(--space-5); }
   :global([data-style='almanac']) .gtabs a { height: 42px; padding: 0 1px; border: 0; border-radius: 0; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
-  :global([data-style='almanac']) .gtabs a.on { background: none; color: var(--text); border-bottom-color: var(--accent); }
+  :global([data-style='almanac']) .gtabs a.on { background: none; color: var(--text); border-bottom-color: transparent; }
   :global([data-style='almanac']) .gtabs a :global(svg) { display: none; }
+  /* the gliding pill becomes the vermilion underline: a 2px rule that slides under the current page */
+  :global([data-style='almanac']) .gpill { top: auto; bottom: 0; height: 2px; border-radius: 0; background: var(--accent); box-shadow: none; z-index: 2; }
+  :global([data-style='almanac']) .top::after { display: none; }
 
   :global([data-style='almanac']) .bottom { left: 0; right: 0; bottom: 0; border-radius: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--bg); border: 0; border-top: 1px solid var(--text); }
   :global([data-style='almanac']) .lens { top: -1px; bottom: auto; left: 0; height: 3px; width: calc(100% / var(--slots)); border-radius: 0; background: var(--accent); box-shadow: none; }
   :global([data-style='almanac']) .bottom button { min-height: 60px; border-radius: 0; font: 500 9.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
   :global([data-style='almanac']) .bottom button.active :global(svg) { color: var(--accent-ink); }
+  /* print stays print: the bar never shrinks, the bookmark doesn't swell or glow */
+  :global([data-style='almanac']) .bottom.compact { scale: 1; translate: 0 0; }
+  :global([data-style='almanac']) .bottom.scrubbing .lens { scale: 1; }
+  :global([data-style='almanac']) .glow { display: none; }
+  :global([data-style='almanac']) .bottom button.active .tic :global(svg) { stroke-width: 2; }
+
+  /* ---- Soft / Light / Dark (Studio structure): "a bit glassy" ------------------------------------------
+     Only the floating nav layer — sidebar, tab bar and the scrolled top bar — turns gently translucent over the
+     page, keeping each look's own ink outline and offset shadow. Cards and content stay solid Studio panels.
+     Every colour here is the look's own token (surface / bg / ink); nothing is recoloured. */
+  :global(:root[data-style='aurora']) .sidebar,
+  :global(:root[data-style='aurora']) .bottom {
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+    border: var(--card-border);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent), var(--shadow-2);
+  }
+  :global(:root[data-style='aurora']) .top.scrolled {
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  }
+  :global(:root[data-style='aurora']) .tbtn:not(.newbtn) { background: color-mix(in srgb, var(--surface) 80%, transparent); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :global(:root[data-style='aurora']) .sidebar, :global(:root[data-style='aurora']) .bottom { background: var(--surface); }
+    :global(:root[data-style='aurora']) .top.scrolled { background: var(--bg); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :global(:root[data-style='aurora']) .sidebar, :global(:root[data-style='aurora']) .bottom { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    :global(:root[data-style='aurora']) .top.scrolled { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  :global(:root[data-style='aurora'][data-reduce-transparency='true']) .sidebar,
+  :global(:root[data-style='aurora'][data-reduce-transparency='true']) .bottom { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :global(:root[data-style='aurora'][data-reduce-transparency='true']) .top.scrolled { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+  /* ---- Glass: the full liquid-glass chrome --------------------------------------------------------------
+     Clear panels that bend light rather than frost it: a specular rim (bright top-left, a glint bottom-right),
+     a lensing glow pooled inside the lower edge, and a lens that is itself clear glass with a bright rim.
+     Tokens (--glass-*) come from the Glass look; Tinted / reduced transparency raise their opacity there. */
+  :global(:root[data-style='glass']) .sidebar,
+  :global(:root[data-style='glass']) .bottom {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 38%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, .18)),
+      var(--glass-bg);
+    border-color: var(--glass-border);
+    box-shadow:
+      var(--glass-highlight),
+      inset -1px -1px 0 rgba(255, 255, 255, .35),
+      inset 0 -14px 26px -20px rgba(255, 255, 255, .95),
+      var(--glass-shadow);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(var(--glass-sat)) brightness(1.04);
+    backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(var(--glass-sat)) brightness(1.04);
+  }
+  /* the tab bar gets a true gradient rim (the sidebar scrolls, so it keeps the inset one) */
+  :global(:root[data-style='glass']) .bottom::before {
+    content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.25px; pointer-events: none;
+    background: linear-gradient(118deg, #fff, rgba(255, 255, 255, .3) 26%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, .18) 74%, rgba(255, 255, 255, .95));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
+  }
+  :global(:root[data-style='glass']) .lens,
+  :global(:root[data-style='glass']) .indicator {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .3));
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .95), inset 0 1.5px 0 #fff, inset 0 -1px 0 rgba(20, 40, 110, .08),
+      inset 0 -10px 18px -12px color-mix(in srgb, var(--accent) 30%, transparent),
+      0 6px 16px -6px rgba(30, 48, 120, .3);
+  }
+  :global(:root[data-style='glass']) .glow { background: radial-gradient(62px circle at var(--gx) var(--gy), rgba(255, 255, 255, .95), color-mix(in srgb, var(--accent) 14%, transparent) 46%, transparent 74%); }
+  :global(:root[data-style='glass']) .bottom button { color: #4d5878; }
+  :global(:root[data-style='glass']) .bottom button.active { color: var(--text); }
+  :global(:root[data-style='glass']) .top.scrolled {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .26));
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .55);
+  }
+  :global(:root[data-style='glass']) .top::after { background: linear-gradient(180deg, rgba(240, 245, 255, .55), rgba(240, 245, 255, 0)); }
+  :global(:root[data-style='glass']) .gtabs a { background: rgba(255, 255, 255, .34); border-color: rgba(255, 255, 255, .7); color: #3b4566; }
+  :global(:root[data-style='glass']) .gpill {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .62));
+    box-shadow: inset 0 0 0 1px #fff, inset 0 -6px 12px -8px color-mix(in srgb, var(--pc, var(--accent)) 45%, transparent), 0 6px 14px -8px rgba(30, 48, 120, .35);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :global(:root[data-style='glass']) .sidebar, :global(:root[data-style='glass']) .bottom { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) .sidebar,
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) .bottom { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
 
   /* ---- Nebula (liquid glass) ---------------------------------------------------- */
   :global(:root[data-style='nebula']) .sidebar { background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 24%), var(--glass-bg-strong); }

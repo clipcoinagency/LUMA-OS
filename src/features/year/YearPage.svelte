@@ -78,6 +78,10 @@
   .acts { display: flex; gap: var(--space-2); width: 200px; max-width: 100%; }
   .acts > :global(*) { flex: 1; }
   .pair { container-type: inline-size; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-4); }
-  @media (min-width: 1180px) { .pair { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } }
+  @media (min-width: 1180px) {
+    .pair { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+    /* the countdown list is short beside twelve months: it rides along while the months scroll */
+    .pair > :global(.cd) { position: sticky; top: calc(64px + var(--space-4)); }
+  }
   :global(:root[data-style='almanac']) .ico { border-radius: 0; box-shadow: none; }
 </style>

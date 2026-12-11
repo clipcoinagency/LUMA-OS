@@ -8,6 +8,7 @@
   import { app } from '../../../lib/app.svelte';
   import { listProjects } from '../../../lib/domain/projects';
   import PageHeader from '../PageHeader.svelte';
+  import PromptSuggestion from '../../quick/PromptSuggestion.svelte';
   import Button from '../../../lib/ui/Button.svelte';
   import SearchField from '../../../lib/ui/SearchField.svelte';
   import EmptyState from '../../../lib/ui/EmptyState.svelte';
@@ -45,6 +46,16 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   // the save that is still being written, so opening another note never shows (or builds on) text from before it landed
   let pendingSave: Promise<unknown> | null = null;
+  // journal prompts: offered on a note that was empty when it was opened (so it never jumps away mid-sentence)
+  let promptNote = $state<string | null>(null);
+  let usedPrompt = $state('');
+  function usePrompt(text: string) {
+    if (!title.trim() || title === usedPrompt) title = text;
+    else if (!content.includes(text)) content = content.trim() ? `${text}\n${content}` : `${text}\n`;
+    usedPrompt = text;
+    schedule();
+    queueMicrotask(() => { ta?.focus(); if (ta) ta.selectionStart = ta.selectionEnd = ta.value.length; trackCaret(); });
+  }
 
   $effect(() => { void changes.version; void getAll('notes').then((n) => { notes = n; }); if (hasProjects) void listProjects().then((p) => { projects = p; }); });
 
@@ -77,11 +88,13 @@
   function leave() {
     flush();
     const n = current;
-    if (wasNew && n && !title.trim() && !content.trim()) void deleteRecord('notes', n.id);
+    // (a title that is only the journal prompt you tapped, with nothing written, counts as empty too)
+    if (wasNew && n && (!title.trim() || (!!usedPrompt && title === usedPrompt)) && !content.trim()) void deleteRecord('notes', n.id);
   }
   /** Show a note in the editor. */
   function show(n: Note) {
     selectedId = n.id; title = n.title; content = n.content; date = n.date; saved = ''; wasNew = false;
+    promptNote = n.content.trim() ? null : n.id; usedPrompt = '';
     kind = n.kind ?? 'note'; mood = n.mood ?? null; tagText = n.tags.join(', '); projectId = n.projectId ?? '';
     // On the phone-width split view the list pane is hidden once an editor is open, which would
     // otherwise drop focus to <body> (an ancestor going display:none takes any focused descendant
@@ -105,7 +118,7 @@
     // Show the new note at once, THEN write it: if the editor kept showing the old note until the write finished, anything
     // typed in that moment (on a slow disk, easily half a second) would land in — and rename — the note being left.
     notes = [...(notes ?? []), n];
-    selectedId = n.id; title = presetTitle; content = ''; date = n.date; wasNew = true; saved = ''; kind = k; mood = null; tagText = ''; projectId = '';
+    selectedId = n.id; title = presetTitle; content = ''; date = n.date; wasNew = true; promptNote = n.id; usedPrompt = ''; saved = ''; kind = k; mood = null; tagText = ''; projectId = '';
     queueMicrotask(() => document.getElementById('note-title')?.focus());
     await saveRecord('notes', n);
   }
@@ -205,6 +218,7 @@
               {/each}
             </div>
           {/if}
+          {#if kind === 'journal' && promptNote === selectedId}<div class="jprompt"><PromptSuggestion place="journal" onuse={usePrompt} used={!!usedPrompt && (title === usedPrompt || content.includes(usedPrompt))} /></div>{/if}
           <textarea class="body" bind:this={ta} bind:value={content} oninput={() => { schedule(); trackCaret(); }} onkeyup={trackCaret} onclick={trackCaret} placeholder={kind === 'journal' ? 'How was your day? What is on your mind?' : 'Start writing…'} aria-label="Note text"></textarea>
           {#if suggestions.length}
             <ul class="sugg" aria-label="Link to a note">
@@ -285,6 +299,7 @@
   }
   .emeta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
   .moods { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .jprompt { margin-top: var(--space-3); max-width: 640px; }
   .moods button { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--c); transition: all var(--dur) var(--ease-emphasis); }
   .moods button:hover { transform: scale(1.08); }
   .moods button.on { background: color-mix(in srgb, var(--c) 18%, var(--surface)); border-color: var(--c); transform: scale(1.12); }

@@ -37,10 +37,14 @@
    state shows at once and its own CSS glides (lens, indicator) keep playing live. */
 ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-old(root) { display: none; }
+/* the new DOM is already in place underneath: let taps reach it (a quick second tap on the tab bar mid-transition
+   must still work — by default the transition overlay swallows every pointer event until it ends) */
+::view-transition { pointer-events: none; }
 ::view-transition-group(page) { animation: none; }
-::view-transition-old(page) { animation: vt-page-out 130ms var(--ease-out) both; }
+::view-transition-old(page) { animation: vt-page-out 120ms var(--ease-out) both; }
 ::view-transition-new(page) {
-  animation: vt-page-rise var(--spring-smooth-dur) var(--spring-smooth) both, vt-page-fade 260ms var(--ease-out) both;
+  /* the spring's long settle tail is invisible, so the page uses a shorter run of the same curve */
+  animation: vt-page-rise 460ms var(--spring-smooth) both, vt-page-fade 240ms var(--ease-out) 30ms both;
 }
 /* going "back" (to a shallower page): the new page settles down from above instead of rising */
 :root[data-vt='back']::view-transition-new(page) { animation-name: vt-page-drop, vt-page-fade; }

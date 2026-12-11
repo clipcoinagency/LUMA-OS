@@ -483,7 +483,7 @@
   --border-strong: rgba(20, 34, 84, .22);
   --text: #0f1630;
   --text-2: #3b4566;   /* ≥ 6.5:1 on the clear glass over the brightest part of the field */
-  --text-3: #626c8a;   /* decorative / meta only */
+  --text-3: #4f5876;   /* meta: still ≥ 4.5:1 on clear glass over the sky light */
 
   --accent: #1652f0;       /* electric cobalt; white text on it = 6.0:1 */
   --accent-hover: #0f44d6;
@@ -494,10 +494,10 @@
   --accent-2-soft: rgba(255, 106, 77, .14);
   --accent-grad: linear-gradient(135deg, #2563ff 0%, #1450f0 55%, #0f3cc8 100%);
 
-  --success: #0c8459; --success-soft: rgba(12, 160, 108, .14);
-  --warning: #a84d00; --warning-soft: rgba(240, 140, 30, .16);
-  --danger: #d1361f;  --danger-soft: rgba(255, 90, 60, .14);
-  --info: #1d5fd6;    --info-soft: rgba(29, 95, 214, .12);
+  --success: #066b47; --success-soft: rgba(12, 160, 108, .14);
+  --warning: #8a5000; --warning-soft: rgba(240, 160, 30, .16);
+  --danger: #b3261a;  --danger-soft: rgba(255, 90, 60, .14);
+  --info: #1748c4;    --info-soft: rgba(29, 95, 214, .12);
 
   --focus: 0 0 0 2px rgba(255, 255, 255, .95), 0 0 0 4.5px #1652f0;
   --shadow-1: inset 0 1px 0 rgba(255, 255, 255, .75), 0 1px 2px rgba(20, 34, 90, .05), 0 6px 18px rgba(30, 48, 120, .07);

@@ -178,14 +178,6 @@
 
 <style>
   .bd { display: grid; gap: var(--space-5); }
-  @media (min-width: 760px) {
-    .bd { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: stretch; }
-    .write, .preview { height: min(58dvh, 480px); }
-    .write { display: flex; flex-direction: column; }
-    .write textarea { flex: 1; min-height: 0; }
-    .preview { display: flex; flex-direction: column; min-height: 0; }
-    .list, .empty { flex: 1; min-height: 0; overflow: auto; }
-  }
   .write { display: grid; gap: var(--space-2); align-content: start; }
   .lbl { font-weight: 650; font-size: var(--text-sm); color: var(--text-2); }
   textarea {
@@ -213,30 +205,49 @@
   .bulk button:hover { color: var(--text); border-color: var(--accent); }
 
   .list { list-style: none; margin: var(--space-2) 0 0; padding: 0 2px 2px 0; display: grid; gap: 6px; align-content: start; scrollbar-width: thin; }
-  .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: 10px 10px 10px var(--space-3);
-    border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-1);
+  .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title choice" "chips chips"; align-items: center; gap: 6px var(--space-3); padding: 10px 10px 10px var(--space-3);
+    border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-2) 55%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
     animation: bd-in var(--dur) var(--ease-out); transition: opacity var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
-  .item.today { border-color: color-mix(in srgb, var(--accent) 38%, var(--border)); box-shadow: inset 3px 0 0 var(--accent), var(--shadow-1); }
+  .item.today { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); box-shadow: inset 3px 0 0 var(--accent); }
   .item.drop { opacity: .55; box-shadow: none; background: transparent; border-style: dashed; }
   .item.drop .title { text-decoration: line-through; text-decoration-color: var(--text-3); }
   @keyframes bd-in { from { opacity: 0; transform: translateY(4px); } }
-  .what { display: grid; gap: 4px; min-width: 0; }
+  .what { display: contents; }
+  .what > .title { grid-area: title; }
+  .what > .chips { grid-area: chips; }
   .title { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--text-sm); min-width: 0; overflow-wrap: anywhere; }
   .title :global(svg) { color: var(--mod-reset); flex: none; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 650; color: var(--accent-ink); background: var(--accent-soft); }
   .chip.soft { color: var(--text-3); background: var(--surface-2); }
   .chip.prio { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
-  .choice { width: 198px; }
+  .choice { grid-area: choice; width: 192px; }
+  .choice :global(.seg button) { padding: 0 6px; white-space: nowrap; overflow-wrap: normal; }
   @media (max-width: 520px) {
-    .item { grid-template-columns: 1fr; }
+    .item { grid-template-columns: 1fr; grid-template-areas: "title" "chips" "choice"; }
     .choice { width: 100%; }
+  }
+  /* phones and narrow sheets: the list scrolls on its own, so Sort is never more than a short scroll away */
+  @media (max-width: 759px) {
+    .list { max-height: 52dvh; overflow: auto; overscroll-behavior: contain; }
+    textarea { min-height: 150px; max-height: 34dvh; }
   }
   .empty { display: grid; place-content: center; justify-items: center; gap: var(--space-3); text-align: center; padding: var(--space-6) var(--space-4); margin-top: var(--space-2);
     border-radius: var(--radius-lg); border: 1px dashed var(--border-strong); color: var(--text-2); font-size: var(--text-sm); }
   .empty p { max-width: 30ch; line-height: 1.55; }
   .eico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-md); color: var(--accent-ink); background: var(--accent-soft); }
   .err { margin-top: var(--space-3); color: var(--danger); font-size: var(--text-sm); font-weight: 600; }
+
+  /* a little more room on big screens (engines without :has() keep the standard large sheet) */
+  @media (min-width: 1000px) { :global(dialog.lg:has(.bd)) { max-width: 940px; } }
+  @media (min-width: 760px) {
+    .bd { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: stretch; }
+    .write, .preview { height: min(58dvh, 480px); }
+    .write { display: flex; flex-direction: column; }
+    .write textarea { flex: 1; min-height: 0; }
+    .preview { display: flex; flex-direction: column; min-height: 0; }
+    .list, .empty { flex: 1; min-height: 0; overflow: auto; }
+  }
 
   /* ---- Almanac ---------------------------------------------------------------- */
   :global(:root[data-style='almanac']) textarea { border-radius: 0; border: 0; border-bottom: 1px solid var(--text); background: repeating-linear-gradient(transparent 0 calc(1.75em - 1px), var(--border) calc(1.75em - 1px) 1.75em); background-attachment: local; font-family: var(--font-display); font-style: italic; padding-left: 0; }

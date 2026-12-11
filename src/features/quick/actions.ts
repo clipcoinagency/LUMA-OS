@@ -1,6 +1,6 @@
 // The one-tap actions shared by the dashboard, the "New" sheet and the command palette.
 import type { Component } from 'svelte';
-import { CheckSquare, Repeat, Target, CalendarPlus, NotebookPen, Droplet, Wallet, Dumbbell, Focus, Briefcase, GraduationCap, BookHeart, BookOpen, Layers, HandCoins, Receipt, BellRing, ListOrdered } from '@lucide/svelte';
+import { CheckSquare, Repeat, Target, CalendarPlus, NotebookPen, Droplet, Wallet, Dumbbell, Focus, Briefcase, GraduationCap, BookHeart, BookOpen, Layers, HandCoins, Receipt, BellRing, ListOrdered, Brain } from '@lucide/svelte';
 import { focus } from '../../lib/focus.svelte';
 import { app } from '../../lib/app.svelte';
 import { clock } from '../../lib/clock.svelte';
@@ -31,6 +31,7 @@ async function addWater() {
 export const QUICK_ACTIONS: QuickAction[] = [
   { id: 'focus', module: null, label: 'Start focus', icon: Focus, color: 'var(--mod-focus)', run: () => focus.openFor() },
   { id: 'task', module: 'tasks', label: 'Add task', icon: CheckSquare, color: 'var(--mod-tasks)', run: () => openQuick('task') },
+  { id: 'braindump', module: null, label: 'Brain dump', icon: Brain, color: 'var(--mod-notes)', run: () => openQuick('braindump') },
   { id: 'reminder', module: null, label: 'New reminder', icon: BellRing, color: 'var(--mod-reset)', run: () => openQuick('reminder') },
   { id: 'routine', module: null, label: 'New routine', icon: ListOrdered, color: 'var(--mod-focus)', run: () => openQuick('routine') },
   { id: 'habit', module: 'habits', label: 'Habits', icon: Repeat, color: 'var(--mod-habits)', run: () => router.go({ name: 'module', module: 'habits' }) },

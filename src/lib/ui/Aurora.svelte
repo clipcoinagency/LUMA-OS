@@ -121,10 +121,10 @@
   @keyframes g3 { from { transform: translate3d(-10vw, 0, 0) scale(.9); } 50% { transform: translate3d(4vw, -12vh, 0) scale(1.08); } to { transform: translate3d(-18vw, -6vh, 0) scale(1.14); } }
   @keyframes g4 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(14vw, 16vh, 0) scale(1.12); } }
   :global(:root[data-style='glass']) .lamp {
-    display: block; position: absolute; width: 40vmax; height: 40vmax; border-radius: 50%; pointer-events: none;
-    left: calc((var(--px) + .5) * 100vw - 20vmax); top: calc((var(--py) + .5) * 100vh - 20vmax);
+    display: block; position: absolute; width: 40vmax; height: 40vmax; border-radius: 50%; pointer-events: none; left: 0; top: 0;
+    translate: calc((var(--px) + .5) * 100vw - 20vmax) calc((var(--py) + .5) * 100vh - 20vmax);   /* compositor-only */
     background: radial-gradient(closest-side, rgba(255, 255, 255, .42), rgba(255, 255, 255, .12) 50%, transparent 100%);
-    transition: left 1.1s var(--ease-glide), top 1.1s var(--ease-glide);
+    transition: translate 1.1s var(--ease-glide);
   }
   /* the lamp is a pointer light: no fine pointer (phones, tablets) or still motion → no lamp */
   @media (hover: none), (prefers-reduced-motion: reduce) { :global(:root[data-style='glass']) .lamp { display: none; } }

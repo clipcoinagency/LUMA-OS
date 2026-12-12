@@ -326,7 +326,8 @@
     box-shadow: inset 0 1.5px 3px rgba(14, 21, 48, .10), inset 0 0 0 .5px rgba(14, 21, 48, .10), 0 1px 0 #fff; }
   .groove i { position: absolute; top: 22px; bottom: 22px; width: 1px; margin-left: 20px; background: rgba(14, 21, 48, .09); }
   .groove i.h { top: 12px; bottom: 12px; background: rgba(14, 21, 48, .18); }
-  .empty { position: absolute; left: 0; right: 0; text-align: center; color: var(--text-2); font-size: 15px; }
+  /* empty day: the line sits on the left half of the groove so the NOW lens (centred on now) never covers it */
+  .empty { position: absolute; left: 24px; max-width: calc(50% - 96px); text-align: left; color: var(--text-2); font-size: 15px; line-height: 1.35; }
   .layer, .mag { position: absolute; inset: 0; }
 
   /* ---- slabs: tinted glass that casts its colour onto the paper ---- */

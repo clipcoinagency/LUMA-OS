@@ -197,3 +197,15 @@ describe('inkSafe', () => {
 
 // keep the type import used
 export type _S = Slab;
+
+describe('briefing wording', () => {
+  it('never calls an unticked task "done" just because its time passed', () => {
+    const slabs = [
+      { id: 'a', kind: 'task', refId: 'a', title: 'Design review', start: 14 * 60 + 30, end: 15 * 60 + 15, color: 'x', icon: 'work', group: 'Work', done: false, lane: 0 },
+      { id: 'b', kind: 'task', refId: 'b', title: 'Cook dinner', start: 19 * 60 + 30, end: 20 * 60 + 30, color: 'x', icon: 'food', group: 'Home', done: false, lane: 0 },
+    ] as unknown as Parameters<typeof briefing>[0];
+    const t = briefing(slabs, 15 * 60 + 30, 0).map((r) => r.text).join('');
+    expect(t).toContain('Design review is behind you, so');
+    expect(t).not.toContain('is done');
+  });
+});

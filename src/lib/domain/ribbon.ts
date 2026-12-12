@@ -220,7 +220,8 @@ export function briefing(slabs: Slab[], now: number, openUntimed: number, fmt: (
     out.push({ text: 'You are in ' }, { text: cur.title, bold: true }, { text: ` until ${fmt(cur.end)}` });
     out.push({ text: next ? `, then ${next.title}.` : '.' });
   } else if (next) {
-    if (lastDone) out.push({ text: `${lastDone.title} is done, so ` }, { text: next.title, bold: true }, { text: ' is next' });
+    // only say "done" for something actually ticked off — a block whose time has simply passed is "behind you"
+    if (lastDone) out.push({ text: `${lastDone.title} ${lastDone.done || lastDone.kind === 'event' ? 'is done' : 'is behind you'}, so ` }, { text: next.title, bold: true }, { text: ' is next' });
     else out.push({ text: 'First up: ' }, { text: next.title, bold: true }, { text: ` at ${fmt(next.start)}` });
     out.push({ text: after ? `, then ${after.title}.` : '.' });
   } else if (openUntimed > 0) {

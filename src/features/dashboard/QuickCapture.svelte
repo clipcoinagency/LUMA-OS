@@ -3,6 +3,7 @@
   // you press Enter, so nothing surprising is saved.
   import { CornerDownLeft, CalendarDays, Clock, Hash, Flag, BellRing } from '@lucide/svelte';
   import { parseCapture } from '../../lib/domain/capture';
+  import { takeDuration } from '../../lib/domain/ribbon';
   import { createTask } from '../../lib/domain/tasks';
   import { addReminder, REPEAT_LABEL } from '../../lib/domain/reminders';
   import { enableDefaultNotifications, replanSoon } from '../../lib/notifications.svelte';
@@ -15,7 +16,8 @@
 
   let text = $state('');
   let busy = $state(false);
-  const parsed = $derived(text.trim() ? parseCapture(text, clock.today) : null);
+  // "for 45 min" / "for 1 hour" becomes the task's length (and leaves the title)
+  const parsed = $derived.by(() => { if (!text.trim()) return null; const d = takeDuration(text); return { ...parseCapture(d.rest, clock.today), estimate: d.minutes }; });
   const dayLabel = (k: string) => (k === clock.today ? 'Today' : k === addDays(clock.today, 1) ? 'Tomorrow' : formatDateKey(k as never, { weekday: 'short', day: 'numeric', month: 'short' }));
   const PRIO = { high: 'High', medium: 'Medium', low: 'Low', none: '' } as const;
 
@@ -24,6 +26,8 @@
     const p = parsed;
     if (!p || !p.title || busy) return;
     busy = true;
+    // only clear the box if it still holds what was sent — a fast typist may already be on the next line
+    const sent = text;
     try {
       if (p.kind === 'reminder') {
         // a reminder needs a minute: use the one typed, otherwise an hour from now (and tomorrow if today's time has gone)
@@ -39,13 +43,13 @@
         if ((await notifyPermission()) === 'granted') await enableDefaultNotifications();
         replanSoon(300);
         toast(`Reminder set — ${dayLabel(day)}, ${timeLabel(time)}${p.repeat ? ` · ${REPEAT_LABEL[p.repeat].toLowerCase()}` : ''}`, { tone: 'success' });
-        text = '';
+        if (text === sent) text = '';
         return;
       }
-      await createTask({ title: p.title, dueDate: p.dueDate ?? clock.today, dueTime: p.dueTime, reminder: p.reminder, priority: p.priority ?? 'none', tags: p.tags });
+      await createTask({ title: p.title, dueDate: p.dueDate ?? clock.today, dueTime: p.dueTime, reminder: p.reminder, priority: p.priority ?? 'none', tags: p.tags, estimateMin: p.estimate });
       if (p.reminder) requestNotificationPermission();
       toast(`Added “${p.title}” — ${dayLabel(p.dueDate ?? clock.today)}${p.dueTime ? `, ${timeLabel(p.dueTime)}` : ''}`);
-      text = '';
+      if (text === sent) text = '';
     } finally { busy = false; }
   }
 </script>

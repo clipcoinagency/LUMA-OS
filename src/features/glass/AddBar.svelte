@@ -23,7 +23,8 @@
     const p = parsed;
     if (!p?.title || busy) return;
     busy = true;
-    try { if (await saveLine(p, p.kind, clock.today)) text = ''; } finally { busy = false; }
+    const sent = text;   // a fast typist may already be on the next line: only clear what was sent
+    try { if (await saveLine(p, p.kind, clock.today) && text === sent) text = ''; } finally { busy = false; }
   }
   function listen() {
     if (!SpeechCtor) return;

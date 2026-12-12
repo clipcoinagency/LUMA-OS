@@ -87,8 +87,8 @@
     const b = frameEl.querySelector<HTMLElement>(`button[data-d="${d}"]`);
     if (!b) { lp = null; return; }
     const f = frameEl.getBoundingClientRect(), r = b.getBoundingClientRect();
-    const x = Math.max(120, Math.min(f.width - 120, r.left - f.left + r.width / 2));
-    const below = r.top - f.top < 96;
+    const x = Math.max(150, Math.min(f.width - 150, r.left - f.left + r.width / 2));
+    const below = r.top - f.top < 132;
     lp = { x, y: below ? r.bottom - f.top + 10 : r.top - f.top - 10, below };
   }
   function describe(d: DateKey): string {
@@ -104,6 +104,17 @@
     if (x.reading) parts.push(`${x.reading} reading`);
     if (x.notes) parts.push(`${x.notes} note${x.notes === 1 ? '' : 's'}`);
     return `${when} — ${parts.join(' · ')}`;
+  }
+  /** the panes around a day, as the loupe sees them (5 × 5, the day in the middle; rows are months on a wide window) */
+  function near(d: DateKey): ({ d: DateKey; col: string | null; future: boolean } | null)[] {
+    const m = Number(d.slice(5, 7)), day = Number(d.slice(8)), out: ({ d: DateKey; col: string | null; future: boolean } | null)[] = [];
+    for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+      const mm = narrow ? m + c : m + r, dd = narrow ? day + r : day + c;
+      if (mm < 1 || mm > 12 || dd < 1 || dd > monthLength(year, mm)) { out.push(null); continue; }
+      const k = dateOf(year, mm, dd);
+      out.push({ d: k, col: colorOf(k), future: k > clock.today });
+    }
+    return out;
   }
   const finePointer = () => typeof matchMedia !== 'undefined' && matchMedia('(hover: hover)').matches;
   function onpoint(e: PointerEvent) { if (e.pointerType === 'mouse' || finePointer()) { const d = (e.target as HTMLElement).dataset?.d; if (d) place(d); } }
@@ -200,10 +211,14 @@
           {/each}
         </div>
         {#if peek && lp}
-          {@const col = colorOf(peek)}
+
           {@const v = moods.get(peek)}
           <div class="loupe" class:below={lp.below} style="--x:{lp.x}px; --y:{lp.y}px" aria-hidden="true">
-            <span class="sw" class:f={!!col} style={col ? `--v:${col}` : ''}></span>
+            <span class="lens">
+              <span class="mag">
+                {#each near(peek) as p, i (i)}<i class:f={!!p?.col} class:none={!p} class:fut={p?.future} class:mid={i === 12} style={p?.col ? `--v:${p.col}` : ''}></i>{/each}
+              </span>
+            </span>
             <span class="lt">
               <b>{formatDateKey(peek, { weekday: 'short', day: 'numeric', month: 'short' }, locale)}</b>
               <em>{peek > clock.today ? 'Still to come' : shown === 'mood' ? (v ? MOODS[v - 1]!.label : 'No mood logged') : describe(peek).split(' — ')[1]}</em>
@@ -306,7 +321,7 @@
   /* the loupe: a small clear-glass card that holds the pane at 1.6× and reads the day back */
   .loupe {
     position: absolute; left: var(--x); top: var(--y); z-index: 5; transform: translate(-50%, -100%); transform-origin: 50% 100%;
-    display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; border-radius: 22px; max-width: 280px; pointer-events: none;
+    display: flex; align-items: center; gap: 14px; padding: 8px 18px 8px 8px; border-radius: 64px; width: max-content; max-width: 300px; pointer-events: none;
     background: linear-gradient(180deg, rgba(255, 255, 255, .94), rgba(255, 255, 255, .8));
     -webkit-backdrop-filter: blur(14px) saturate(1.9); backdrop-filter: blur(14px) saturate(1.9);
     box-shadow: var(--g-inner, inset 0 1px 0 #fff), 0 0 0 .5px rgba(14, 21, 48, .12), 0 18px 40px -18px rgba(14, 21, 48, .35);
@@ -314,11 +329,27 @@
   }
   .loupe.below { transform: translate(-50%, 0); transform-origin: 50% 0; }
   @keyframes lp-in { from { opacity: 0; scale: .92; } }
-  .sw { flex: none; width: 36px; height: 36px; border-radius: 10px; background: rgba(14, 21, 48, .05); box-shadow: inset 0 0 0 1px rgba(14, 21, 48, .08); }
-  .sw.f {
-    background: radial-gradient(120% 90% at 30% 8%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 55%), linear-gradient(160deg, color-mix(in srgb, var(--v) 76%, #fff), var(--v));
-    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .8), inset 0 -3px 5px color-mix(in srgb, var(--v) 72%, #000), 0 0 0 .5px color-mix(in srgb, var(--v) 70%, #000), 0 8px 14px -8px var(--v);
+  /* the lens itself: a round loupe that holds the window at 1.6× — the day in the middle, its neighbours running off
+     the rim — with a domed highlight and a bright edge, like a jeweller's glass laid on the pane */
+  .lens {
+    flex: none; position: relative; width: 104px; height: 104px; border-radius: 50%; overflow: hidden;
+    background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 .5px rgba(14, 21, 48, .16), 0 10px 22px -12px rgba(14, 21, 48, .45);
   }
+  .lens::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(70% 45% at 34% 18%, rgba(255, 255, 255, .62), rgba(255, 255, 255, 0) 70%), radial-gradient(circle, transparent 58%, rgba(255, 255, 255, .5) 74%, rgba(255, 255, 255, .95) 97%);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .95), inset 0 -6px 12px -6px rgba(14, 21, 48, .25);
+  }
+  .mag { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(5, 34px); grid-auto-rows: 34px; gap: 6px; }
+  .mag i { border-radius: 10px; background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 1px rgba(14, 21, 48, .08); }
+  .mag i.none { background: none; box-shadow: none; }
+  .mag i.f {
+    background: radial-gradient(120% 90% at 30% 8%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 55%), linear-gradient(160deg, color-mix(in srgb, var(--v) 76%, #fff), var(--v));
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .8), inset 0 -3px 5px color-mix(in srgb, var(--v) 72%, #000), 0 0 0 .5px color-mix(in srgb, var(--v) 70%, #000);
+  }
+  .mag i:not(.mid) { opacity: .78; }
+  .mag i.mid { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .8), inset 0 -3px 5px color-mix(in srgb, var(--v, #8d96ad) 72%, #000), 0 0 0 2px #fff, 0 0 0 3px var(--text); }
+  .mag i.mid:not(.f) { box-shadow: inset 0 0 0 1px rgba(14, 21, 48, .1), 0 0 0 2px #fff, 0 0 0 3px var(--text); }
   .lt { display: grid; gap: 1px; min-width: 0; }
   .lt b { font: 650 14px var(--font-body); color: var(--text); white-space: nowrap; }
   .lt em { font: 500 13px var(--font-body); font-style: normal; color: var(--text-2); }

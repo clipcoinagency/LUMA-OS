@@ -162,7 +162,11 @@
   :global(:root[data-style='glass']) .glh { margin-bottom: 22px; }
   :global(:root[data-style='glass']) .gl h2 { font: 700 30px/1.1 var(--font-display); letter-spacing: -0.035em; }
   :global(:root[data-style='glass']) .legend { font: 600 13px var(--font-body); color: var(--text-3); }
-  :global(:root[data-style='glass']) .months { grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr)); gap: 28px 26px; }
+  /* the year in even rows — 6 × 2 on a desk, 4 × 3 on a tablet, 2 × 6 on a phone (thumb-sized days): never an orphan row */
+  :global(:root[data-style='glass']) .months { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 22px; }
+  @container (min-width: 460px) { :global(:root[data-style='glass']) .months { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container (min-width: 640px) { :global(:root[data-style='glass']) .months { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 30px 20px; } }
+  @container (max-width: 420px) { :global(:root[data-style='glass']) .months { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; } }
   :global(:root[data-style='glass']) .mn { font: 650 14px var(--font-body); margin-bottom: 10px; }
   :global(:root[data-style='glass']) .wd { display: none; }
   :global(:root[data-style='glass']) .days { gap: 1px; }

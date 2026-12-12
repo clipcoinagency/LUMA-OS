@@ -175,7 +175,8 @@
   .card .ttl { font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
   .bar { height: 8px; border-radius: 4px; margin: 14px 0 8px; background: rgba(14, 21, 48, .08); overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c)); }
-  .times { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; font: 500 12px/1.3 var(--font-mono, ui-monospace, monospace); color: var(--text-3); }
+  .times { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; font: 500 12px/1.3 var(--font-mono, ui-monospace, monospace); color: var(--text-3); min-width: 0; }
+  @media (max-width: 374px) { .times { font-size: 11px; letter-spacing: -.02em; gap: 2px 6px; flex-wrap: wrap; } }
   .times b { color: var(--text); font-weight: 650; }
   .done { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; height: 40px; padding: 0 16px; border-radius: 999px; border: 0; cursor: pointer; font-weight: 600; color: var(--text);
     background: rgba(255, 255, 255, .9); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px var(--border-strong), 0 4px 12px -6px rgba(14, 21, 48, .25); }

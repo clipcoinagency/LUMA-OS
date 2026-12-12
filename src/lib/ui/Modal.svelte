@@ -112,13 +112,15 @@
   /* an open sheet is Regular glass + .15 (it turns more opaque as it grows: modalfx animates the base fill up from clear) */
   :global(:root[data-style='glass']) dialog > .sheet {
     border: 0; border-radius: var(--sheet-r); animation: none; margin: 0;
-    background: linear-gradient(var(--light, 180deg), rgba(255, 255, 255, .9), rgba(255, 255, 255, .76)) rgba(255, 255, 255, .14);
+    background: linear-gradient(var(--light, 180deg), rgba(255, 255, 255, .92), rgba(255, 255, 255, .82)) rgba(255, 255, 255, .14);
     box-shadow:
       var(--g-inner, inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -14px 24px -18px #fff),
       var(--hairline-out, 0 0 0 .5px rgba(14, 21, 48, .1)),
       0 30px 80px -24px rgba(14, 21, 48, .3), 0 8px 20px -10px rgba(14, 21, 48, .12);
-    -webkit-backdrop-filter: blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9));
-    backdrop-filter: var(--lens, ) blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9));
+    /* a sheet carries a whole form: a wider blur and a milder saturate than the bars, so a slab passing under it
+       reads as a soft warm glow, not a coral smear */
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    backdrop-filter: var(--lens, ) blur(22px) saturate(1.4);
   }
   :global(:root[data-style='glass']) dialog::after {
     content: ''; position: absolute; inset: 0; border-radius: var(--sheet-r); padding: 1.2px; pointer-events: none;

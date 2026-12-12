@@ -303,9 +303,29 @@
   });
 </script>
 
+<!-- Glass: the mark is a small hexagonal prism, part-poured with the day's colours (the Day crystal in miniature) -->
+{#snippet prism(size: number, u: string)}
+  <svg class="prism" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+    <defs>
+      <linearGradient id="{u}-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" /><stop offset="1" stop-color="#dde2ee" /></linearGradient>
+      <clipPath id="{u}-c"><path d="M7 9.2 12 11.2h8l5-2V25l-5 2.4h-8L7 25Z" /></clipPath>
+    </defs>
+    <path d="M16 1.6 25 9.2V25l-5 2.4h-8L7 25V9.2Z" fill="url(#{u}-g)" />
+    <g clip-path="url(#{u}-c)">
+      <rect x="6" y="15.6" width="20" height="3.2" fill="#7b4fe0" /><rect x="6" y="18.8" width="20" height="3" fill="#2463eb" />
+      <rect x="6" y="21.8" width="20" height="2.6" fill="#f2a12c" /><rect x="6" y="24.4" width="20" height="4" fill="#0a9a6c" />
+      <path d="M6 15.6h20v1H6Z" fill="#fff" opacity=".5" />
+      <path d="M12 11.2h8v17h-8Z" fill="#fff" opacity=".16" />
+    </g>
+    <path d="M16 1.6 12 11.2M16 1.6l4 9.6M7 9.2l5 2h8l5-2M12 11.2v16.2M20 11.2v16.2" fill="none" stroke="#fff" stroke-width=".9" stroke-linejoin="round" />
+    <path d="M16 1.6 25 9.2V25l-5 2.4h-8L7 25V9.2Z" fill="none" stroke="rgba(14,21,48,.34)" stroke-width=".9" stroke-linejoin="round" />
+    <path d="M9.3 11.6v8.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".9" />
+  </svg>
+{/snippet}
+
 <div class="shell">
   <aside class="sidebar glass-strong" aria-label="Main navigation" bind:this={asideEl} use:glassLens={{ bezel: 22, disp: 14, radius: 28 }}>
-    <a class="brand" href={href({ name: 'dashboard' })}><Logo size={34} />Life OS</a>
+    <a class="brand" href={href({ name: 'dashboard' })}>{#if glass}{@render prism(30, "pb")}{:else}<Logo size={34} />{/if}Life OS</a>
     <p class="vol kicker" aria-hidden="true">Vol. II · A personal almanac</p>
     <nav bind:this={navEl}>
       <span class="indicator" aria-hidden="true" bind:this={indicatorEl}></span>
@@ -324,10 +344,10 @@
     </nav>
     <div class="foot">
       <button type="button" class="focusbtn press" onclick={() => focus.openFor()}>
-        <Focus size={17} aria-hidden="true" />{focus.active ? 'Focus in progress' : 'Start focus'}
+        <Focus size={17} aria-hidden="true" /><span class="flbl">{focus.active ? 'Focus in progress' : 'Start focus'}</span>{#if focus.active}<i class="fdot" aria-hidden="true"></i>{/if}
       </button>
       <button type="button" class="searchpill press" onclick={() => palette.show()} aria-label="Search or jump to…">
-        <Search size={15} aria-hidden="true" /><span>Search…</span><kbd><Command size={11} aria-hidden="true" />K</kbd>
+        <Search size={15} aria-hidden="true" /><span>Search…</span><kbd>{#if glass && modKey !== '⌘'}Ctrl&nbsp;{:else}<Command size={11} aria-hidden="true" />{/if}K</kbd>
       </button>
       <a href={href({ name: 'settings' })} class="press" class:active={where === 'settings'} aria-current={where === 'settings' ? 'page' : undefined} style="--c:var(--text-2)" title={prefs.rail ? 'Settings' : undefined}>
         <span class="ico" use:drawable><SettingsIcon size={18} /></span>Settings
@@ -341,7 +361,7 @@
   <div class="main">
     <div class="sentinel" bind:this={sentinel} aria-hidden="true"></div>
     <header class="top" class:scrolled>
-      <a class="mbrand" href={href({ name: 'dashboard' })} aria-label="Life OS home"><Logo size={28} /><span>Life OS</span></a>
+      <a class="mbrand" href={href({ name: 'dashboard' })} aria-label="Life OS home">{#if glass}{@render prism(28, "pm")}{:else}<Logo size={28} />{/if}<span>Life OS</span></a>
       <span class="spacer"></span>
       <button type="button" class="tbtn icon press" onclick={() => palette.show()} aria-label="Search or jump to…"><Search size={18} aria-hidden="true" /></button>
       <button type="button" class="tbtn newbtn press" class:slab={glass} onclick={() => (creating = true)} aria-haspopup="dialog"><Plus size={17} aria-hidden="true" /><span>New</span></button>
@@ -742,7 +762,11 @@
     }
   }
   :global(:root[data-style='glass']) .brand { font-family: var(--font-body); font-size: 17px; font-weight: 650; letter-spacing: -0.02em; gap: 10px; padding: 2px 10px 12px; }
-  :global(:root[data-style='glass']) .sidebar nav { gap: 2px; padding-bottom: 4px; }
+  /* the list scrolls on a laptop: it melts into the foot instead of slicing the next row's icon at the edge */
+  :global(:root[data-style='glass']) .sidebar nav {
+    gap: 2px; padding-bottom: 16px;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent);
+  }
   :global(:root[data-style='glass']) .sidebar nav a {
     min-height: 40px; padding: 0 12px; gap: 12px; border-radius: 20px; font-weight: 500; color: var(--text-2); letter-spacing: -0.006em;
     --press-scale: 1.015;
@@ -762,12 +786,18 @@
   :global(:root[data-style='glass']) .group { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; color: var(--text-3); padding: 14px 12px 4px; }
   /* foot: Start focus · Settings + collapse · Search (last, at the very bottom) */
   :global(:root[data-style='glass']) .foot { border-top: 0; padding-top: 8px; gap: 6px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  /* Start focus is a quiet row like Settings (a second white pill read as a second "current page") */
   :global(:root[data-style='glass']) .focusbtn {
-    grid-column: 1 / -1; order: 1; height: 40px; border: 0; border-radius: 20px; font-weight: 600; color: var(--text);
-    background: rgba(255, 255, 255, .62); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(14, 21, 48, .1), 0 4px 10px -6px rgba(14, 21, 48, .18);
+    grid-column: 1 / -1; order: 1; justify-content: flex-start; gap: 12px; height: 40px; padding: 0 12px; border: 0; border-radius: 20px;
+    font-weight: 500; font-size: inherit; color: var(--text-2); background: none; box-shadow: none; letter-spacing: -0.006em;
   }
-  :global(:root[data-style='glass']) .focusbtn:hover { box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(14, 21, 48, .16), 0 6px 14px -6px rgba(14, 21, 48, .24); background: rgba(255, 255, 255, .85); }
-  :global(:root[data-style='glass']) .focusbtn :global(svg) { color: var(--mod-focus); }
+  :global(:root[data-style='glass']) .focusbtn:hover { background: rgba(255, 255, 255, .55); color: var(--text); box-shadow: none; border: 0; }
+  :global(:root[data-style='glass']) .focusbtn :global(svg) { flex: none; width: 22px; color: var(--mod-focus); }
+  .fdot { display: none; }
+  :global(:root[data-style='glass']) .fdot {
+    display: block; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--mod-focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mod-focus) 18%, transparent);
+  }
   :global(:root[data-style='glass']) .foot a { order: 2; min-height: 40px; border-radius: 20px; font-weight: 500; }
   :global(:root[data-style='glass']) .foot a:hover { background: rgba(255, 255, 255, .55); color: var(--text); }
   :global(:root[data-style='glass']) .foot a .ico { width: 22px; height: 22px; background: none; color: var(--text-3); }
@@ -784,10 +814,12 @@
   :global(:root[data-style='glass']) .searchpill:hover { color: var(--text-2); background: rgba(255, 255, 255, .7); }
   :global(:root[data-style='glass']) kbd { font: 500 11px var(--font-mono, ui-monospace, monospace); border: 0; background: rgba(14, 21, 48, .05); box-shadow: inset 0 0 0 .5px var(--border-strong); color: var(--text-3); }
   @media (min-width: 1024px) and (max-height: 940px) {
-    :global(:root[data-style='glass']) .sidebar nav a { min-height: 36px; }
-    :global(:root[data-style='glass']) .group { padding-top: 10px; }
-    :global(:root[data-style='glass']) :is(.focusbtn, .searchpill) { height: 38px; }
-    :global(:root[data-style='glass']) .foot a { min-height: 38px; }
+    :global(:root[data-style='glass']) .sidebar nav a { min-height: 34px; }
+    :global(:root[data-style='glass']) .sidebar nav { padding-bottom: 10px; }
+    :global(:root[data-style='glass']) .brand { padding-bottom: 8px; }
+    :global(:root[data-style='glass']) .group { padding-top: 8px; }
+    :global(:root[data-style='glass']) :is(.focusbtn, .searchpill) { height: 36px; }
+    :global(:root[data-style='glass']) .foot a { min-height: 36px; }
     :global(:root[data-style='glass']) .railbtn { width: 38px; height: 38px; }
   }
   @media (min-width: 1024px) and (max-height: 760px) {
@@ -825,7 +857,8 @@
   /* a soft paper veil that melts away (no hard edge); the blur itself is the scroll edge below */
   :global(:root[data-style='glass']) .top.scrolled::before {
     content: ''; position: absolute; inset: 0 0 -20px; z-index: -1; pointer-events: none;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, transparent), color-mix(in srgb, var(--bg) 0%, transparent));
+    /* strong enough at the top that a headline passing under the buttons never competes with them */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 94%, transparent), color-mix(in srgb, var(--bg) 84%, transparent) 50%, color-mix(in srgb, var(--bg) 0%, transparent));
     -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
   }
   :global(:root[data-style='glass']) .top::after { display: none; }
@@ -867,7 +900,9 @@
   }
   :global(:root[data-style='glass']) .glow { background: radial-gradient(56px circle at var(--gx) var(--gy), rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 72%); }
   :global(:root[data-style='glass']) .bottom button { min-height: 0; height: 100%; border-radius: 27px; gap: 1px; color: var(--text-2); font-size: 10.5px; font-weight: 600; letter-spacing: 0; }
-  :global(:root[data-style='glass']) .bottom button.active { color: var(--accent-ink); }
+  /* the current tab is ink on the white blob (the accent belongs to the + alone; two reds competed) */
+  :global(:root[data-style='glass']) .bottom button.active { color: var(--text); }
+  :global(:root[data-style='glass']) .bottom button.active .tic :global(svg) { color: var(--text); stroke-width: 2.25; }
   :global(:root[data-style='glass']) .bottom button .tic :global(svg) { width: 22px; height: 22px; }
   :global(:root[data-style='glass']) .bottom button.active .tic { translate: 0 0; scale: 1.08; }
   :global(:root[data-style='glass']) .bottom button.hot .tic { scale: 1.22; translate: 0 -2px; }
@@ -879,10 +914,25 @@
     transition: width 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), height 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), bottom 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1));
   }
   :global(:root[data-style='glass']) .fab::before {
-    content: ''; position: absolute; left: 18%; top: 7%; width: 64%; height: 38%; border-radius: 50%; pointer-events: none;
+    content: ''; position: absolute; left: 20%; top: 4%; width: 60%; height: 26%; border-radius: 50%; pointer-events: none; /* stays above the glyph */
     background: radial-gradient(closest-side, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); opacity: .8;
   }
+  /* the + carries no text, only a 26px glyph (non-text contrast ≥ 3:1), so it can be the bright signal vermilion of
+     the prototypes rather than the darker text-safe slab: white on #ff4a1c is 3.4:1, on the #f0441a mid-zone 3.6:1 */
+  :global(:root[data-style='glass']) .fab.slab {
+    background:
+      radial-gradient(120% 70% at 50% 108%, rgba(255, 196, 150, .55), rgba(255, 196, 150, 0) 60%),
+      linear-gradient(180deg, #ff8a5c 0%, #ff5326 30%, #f0441a 62%, #d6350d 100%);
+    box-shadow:
+      inset 0 1.2px 0 rgba(255, 255, 255, .75), inset 0 -2px 3px rgba(120, 20, 0, .28), inset 0 0 0 .5px rgba(150, 30, 0, .45),
+      0 14px 24px -10px rgba(255, 74, 28, .6), 0 4px 8px -4px rgba(150, 30, 0, .3);
+  }
   :global(:root[data-style='glass']) .fab.compact { width: 48px; height: 48px; }
+  /* a sheet is open: the dock (bar, + and the Now pill) bows out instead of smearing coral through the sheet's glass */
+  :global(:root[data-style='glass']:has(dialog:modal)) .bottom,
+  :global(:root[data-style='glass']:has(dialog:modal)) .fab { opacity: 0; translate: 0 16px; pointer-events: none; }
+  :global(:root[data-style='glass']) .bottom { transition: height 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), right 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), opacity 200ms var(--ease-out), translate 320ms var(--ease-out); }
+  :global(:root[data-style='glass']) .fab { transition: width 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), height 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), bottom 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), opacity 200ms var(--ease-out), translate 320ms var(--ease-out); }
   .fab :global(svg) { stroke-width: 2.3; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22)); }
   :global(:root[data-style='glass']) .fab:focus-visible { box-shadow: var(--focus); }
   @media (min-width: 1024px) { :global(:root[data-style='glass']) .fab { display: none; } }
@@ -895,6 +945,11 @@
   }
 
   /* ---- phone page pills: the current page is a white pill that glides; the others are quiet paper wells ---- */
+  /* the row scrolls sideways: it melts out at the right edge (and at the left once scrolled) instead of slicing a pill */
+  :global(:root[data-style='glass']) .gtabs {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 36px), transparent);
+  }
   :global(:root[data-style='glass']) .gtabs a { height: 36px; border: 0; border-radius: 18px; background: rgba(14, 21, 48, .035); color: var(--text-2); font-weight: 550; }
   :global(:root[data-style='glass']) .gtabs a.on { color: var(--text); background: transparent; font-weight: 600; }
   :global(:root[data-style='glass']) .gpill {

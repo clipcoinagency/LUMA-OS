@@ -117,6 +117,8 @@
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
   }
   .nowpill.tucked { translate: 0 30px; scale: .86; opacity: 0; pointer-events: none; }
+  /* a sheet is open over it: bow out with the tab bar and the + (AppShell) rather than tint the sheet's glass */
+  :global(:root:has(dialog:modal)) .nowpill { translate: 0 16px; opacity: 0; pointer-events: none; }
   @keyframes np-in { from { translate: 0 14px; scale: .92; opacity: 0; } }
 
   .main {

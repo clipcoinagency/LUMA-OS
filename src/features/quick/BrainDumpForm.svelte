@@ -371,7 +371,7 @@
         <div class="tonight" aria-hidden="true">
           <p class="pv-h"><b>{win.tonight ? 'Tonight' : 'Today'}, {counts.today ? `with your ${numberWord(counts.today)}` : 'as it stands'}</b><span>now → midnight</span></p>
           <div class="rib">
-            {#each ticks as t (t)}<i class="tick" class:major={t % 3 === 0} style="left:{xOf(t)}%">{#if t % 3 === 0 && xOf(t) - xOf(Math.max(win.now, t - 3)) > 7}<span>{hhmm(t)}</span>{/if}</i>{/each}
+            {#each ticks as t (t)}<i class="tick" class:major={t % 3 === 0} style="left:{xOf(t)}%"></i>{/each}
             {#each planned.filter((b) => b.e > win.start && b.s < win.end) as b, i (i)}
               <i class="pb" style="left:{xOf(b.s)}%; width:{xOf(b.e) - xOf(b.s)}%; --c:{b.c}"><span>{b.title}</span></i>
             {/each}
@@ -380,6 +380,7 @@
             {/each}
             <i class="nowline" style="left:{xOf(win.now)}%"></i>
           </div>
+          <div class="hrs">{#each ticks.filter((t) => t % 3 === 0 && xOf(t) - xOf(Math.max(win.now, t - 3)) > 7) as t (t)}<span style="left:{xOf(t)}%">{hhmm(t)}</span>{/each}</div>
         </div>
         <div class="acts">
           {#if items.length > 1}<button type="button" class="alllater" onclick={() => all('later')}>All later</button>{:else}<button type="button" class="alllater" onclick={() => (open = false)}>Close</button>{/if}
@@ -562,7 +563,9 @@
   @keyframes bd-drop { from { transform: translateY(-14px) scale(.9); opacity: 0; } }
   .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(14, 21, 48, .06); }
   .tick.major { background: rgba(14, 21, 48, .1); }
-  .tick span { position: absolute; left: 4px; bottom: 2px; font: 500 9.5px var(--font-mono); color: var(--text-3); white-space: nowrap; }
+  /* the hours sit under the ribbon, so a slab dropping in never hides one */
+  .hrs { position: relative; height: 14px; margin-top: -4px; }
+  .hrs span { position: absolute; top: 0; transform: translateX(-50%); font: 500 11px var(--font-mono); color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .nowline { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent-signal, var(--accent)); }
   .acts { display: flex; align-items: center; gap: 12px; }
   .alllater { height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: 600 15px var(--font-body); cursor: pointer; }

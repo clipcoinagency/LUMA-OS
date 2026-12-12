@@ -47,6 +47,8 @@
 
   let phone = $state(typeof matchMedia !== 'undefined' && matchMedia('(max-width: 719px)').matches);
   $effect(() => { const mq = matchMedia('(max-width: 719px)'); const f = () => (phone = mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); });
+  let wide = $state(typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1280px)').matches);
+  $effect(() => { const mq = matchMedia('(min-width: 1280px)'); const f = () => (wide = mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); });
 
   $effect(() => {
     const v = changes.version, day = clock.today;
@@ -174,7 +176,7 @@
     </div>
     <figure class="dc" aria-labelledby="dc-cap">
       <span class="cw" data-pour-target>
-        <Crystal layers={crystal.layers} size={phone ? 96 : 176} label="Today’s crystal, {pct}% poured" />
+        <Crystal layers={crystal.layers} size={phone ? 96 : wide ? 204 : 176} label="Today’s crystal, {pct}% poured" />
       </span>
       <figcaption id="dc-cap">
         <span class="pct num">{pct}<small>% poured</small></span>
@@ -309,10 +311,11 @@
   }
   /* phone: greeting 52px, crystal 96px top-right, the river, then the columns stacked */
   @media (max-width: 719px) {
+    /* the beam and caustic leave the crystal toward the screen edge, never past it */
     .head { gap: 8px; }
     .hello h1.greet { font-size: 52px; letter-spacing: -.05em; line-height: .98; margin-top: 8px; }
     .brief { font-size: 17px; margin-top: 12px; }
-    .dc { flex-direction: column; gap: 10px; margin: 30px 0 0; }
+    .dc { flex-direction: column; gap: 10px; margin: 30px 0 0; overflow-x: clip; overflow-clip-margin: 16px; }
     figcaption { min-width: 0; align-items: center; }
     .pct { font-size: 15px; font-weight: 600; letter-spacing: 0; font-family: var(--font-mono, ui-monospace, monospace); }
     .pct small { font-size: 12px; margin: 0 0 0 1px; }

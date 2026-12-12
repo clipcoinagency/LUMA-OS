@@ -45,7 +45,7 @@
   use:lens={{ bezel: 18, disp: 12, ca: 0, radius: 32 }}>
   <span class="spark" aria-hidden="true"><Sparkles size={20} /></span>
   <CaptureInput bind:value={text} bind:inputEl onsubmit={() => void add()} label="Add anything"
-    placeholder="Add anything — “Call mum tomorrow 6pm”, “remind me to stretch at 7”" />
+    placeholder="Add anything — “Call mum tomorrow 6pm”, “gym Fri 7am”" />
   <button type="button" class="kbd" onclick={() => palette.show()} aria-label="Search or jump to ({mac ? '⌘' : 'Ctrl'} K)"><kbd>{mac ? '⌘' : 'Ctrl'} K</kbd></button>
   {#if SpeechCtor}
     <button type="button" class="mic" class:on={listening} onclick={listen} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Speak instead of typing'}><Mic size={18} /></button>

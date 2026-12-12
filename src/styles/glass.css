@@ -127,18 +127,22 @@
   --cz: color-mix(in oklab, var(--sc) 78%, #000);   /* the text zone (fallback: the spec's fixed darkening) */
   color: #fff; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
   /* the bright glass (the hue itself) shows in the top and bottom bands; the middle — where a label sits — is the
-     clamped text zone. The sheen stops at 22% so it never lifts the top of a glyph. */
+     clamped text zone. The window sheen is a soft oval up top-left that dies out by 24%, so it never lifts a glyph;
+     the bottom band catches light that has passed through the slab (an inner caustic, not a dark rim). */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 22%),
-    linear-gradient(180deg, color-mix(in oklab, var(--sc) 86%, #fff) 0%, var(--sc) 10%, var(--cz) 24%, var(--cz) 78%, var(--sc) 95%, color-mix(in oklab, var(--sc) 80%, #000) 100%);
+    radial-gradient(70% 24% at 30% 0%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 100%),
+    linear-gradient(180deg, color-mix(in oklab, var(--sc) 78%, #fff) 0%, var(--sc) 11%, var(--cz) 24%, var(--cz) 77%, var(--sc) 92%, color-mix(in oklab, var(--sc) 86%, #fff) 100%);
   box-shadow:
-    inset 0 1.2px 0 rgba(255, 255, 255, .72), inset 0 -2px 0 color-mix(in srgb, var(--cz) 70%, #000), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 60%, #000),
-    0 16px 26px -14px color-mix(in srgb, var(--sc) 85%, transparent), var(--contact, 0 0 #0000);
+    inset 0 1.2px 0 rgba(255, 255, 255, .78), inset 0 -1px 0 rgba(255, 255, 255, .35), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 55%, #000),
+    0 16px 26px -14px color-mix(in srgb, var(--sc) 85%, transparent), 0 3px 6px -3px color-mix(in srgb, var(--cz) 50%, transparent), var(--contact, 0 0 #0000);
 }
 /* relative colour: clamp the text zone's lightness only where it is too light, so blue stays blue and only the
-   bright hues (goals, habits, study, the vermilion) deepen — every --mod-* then carries white at ≥ 4.6:1 */
+   bright hues (goals, habits, study) deepen — every --mod-* then carries white at ≥ 4.6:1 (measured: greens are the
+   tightest at .53). The accent slab (no --c: the New button, the +) is a red, which reads darker than a green at the
+   same L, so it may sit at .55, nudged 6° toward orange (white on it 5.3:1, and ≥ 4.5:1 under the New button's hover brightening) and stay a luminous vermilion rather than a brick red. */
 @supports (color: oklch(from red l c h)) {
-  :root[data-style='glass'] .slab { --cz: oklch(from var(--sc) min(l, .53) c h); }
+  :root[data-style='glass'] .slab { --cz: oklch(from var(--sc) min(l, var(--zl, .53)) c calc(h + var(--zh, 0))); }
+  :root[data-style='glass'] .slab:not([style*='--c:']) { --zl: .55; --zh: 6; }
 }
 @supports not (color: color-mix(in srgb, red, blue)) {
   :root[data-style='glass'] .slab { background: var(--sc); }

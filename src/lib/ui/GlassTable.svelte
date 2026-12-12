@@ -97,12 +97,20 @@
   }
   :global(:root:not([data-style='glass'])) .table { display: none; }
   /* golden hour: warm window light falling in from the top-right, banded by the glazing bars */
+  /* The shafts always fall on a diagonal (108°–140°): a straight-down shaft at mid-afternoon read as a vertical stain,
+     not as light. They tilt a little further as the sun lowers (--light 150° ≈ 14:00 → 195° ≈ 19:00). Three soft
+     shafts of different widths (window panes, not stripes), plus a faint warm pool where they land. */
   .wash {
     inset: -20%;
-    opacity: calc(var(--warm, 0) * .9);
-    background: repeating-linear-gradient(calc(var(--light, 180deg) - 60deg), rgba(255, 214, 170, 0) 0 120px, rgba(255, 210, 160, .34) 170px, rgba(255, 214, 170, 0) 230px 330px);
-    -webkit-mask: radial-gradient(70% 60% at 85% 20%, #000, transparent 75%);
-    mask: radial-gradient(70% 60% at 85% 20%, #000, transparent 75%);
+    opacity: calc(var(--warm, 0) * .85);
+    --ang: clamp(108deg, calc(120deg + (var(--light, 180deg) - 150deg) * .45), 140deg);
+    background:
+      linear-gradient(var(--ang), rgba(255, 214, 170, 0) 30%, rgba(255, 206, 156, .32) 36%, rgba(255, 214, 170, 0) 41%,
+        rgba(255, 214, 170, 0) 45%, rgba(255, 210, 160, .24) 48.5%, rgba(255, 214, 170, 0) 52%,
+        rgba(255, 214, 170, 0) 55%, rgba(255, 214, 170, .18) 60%, rgba(255, 214, 170, 0) 66%),
+      radial-gradient(60% 50% at 82% 26%, rgba(255, 226, 196, .3), rgba(255, 226, 196, 0) 70%);
+    -webkit-mask: radial-gradient(64% 58% at 84% 18%, #000, transparent 78%);
+    mask: radial-gradient(64% 58% at 84% 18%, #000, transparent 78%);
     transition: opacity 30s linear;
   }
   .grain {

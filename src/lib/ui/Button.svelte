@@ -84,21 +84,24 @@
     --cz: color-mix(in oklab, var(--sc) 78%, #000);
     color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 22%),
-      linear-gradient(180deg, color-mix(in oklab, var(--sc) 86%, #fff) 0%, var(--sc) 10%, var(--cz) 24%, var(--cz) 78%, var(--sc) 95%, color-mix(in oklab, var(--sc) 80%, #000) 100%);
+      radial-gradient(70% 24% at 30% 0%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 100%),
+      linear-gradient(180deg, color-mix(in oklab, var(--sc) 78%, #fff) 0%, var(--sc) 11%, var(--cz) 24%, var(--cz) 77%, var(--sc) 92%, color-mix(in oklab, var(--sc) 86%, #fff) 100%);
     box-shadow:
-      inset 0 1.2px 0 rgba(255, 255, 255, .72), inset 0 -2px 0 color-mix(in srgb, var(--cz) 70%, #000), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 60%, #000),
-      0 14px 24px -12px color-mix(in srgb, var(--sc) 80%, transparent);
+      inset 0 1.2px 0 rgba(255, 255, 255, .78), inset 0 -1px 0 rgba(255, 255, 255, .35), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 55%, #000),
+      0 14px 24px -12px color-mix(in srgb, var(--sc) 80%, transparent), 0 3px 6px -3px color-mix(in srgb, var(--cz) 50%, transparent);
   }
   :global(:root[data-style='glass']) .danger { --sc: #d8321f; }
+  /* a red reads darker than its OKLab L suggests, so the vermilion text zone can sit at L .57, nudged 6° toward orange (white 4.86:1,
+     measured on rendered pixels) — a luminous vermilion, not a brick red. Hover does not brighten the text zone. */
   @supports (color: oklch(from red l c h)) {
-    :global(:root[data-style='glass']) .primary, :global(:root[data-style='glass']) .danger { --cz: oklch(from var(--sc) min(l, .53) c h); }
+    :global(:root[data-style='glass']) .primary, :global(:root[data-style='glass']) .danger { --cz: oklch(from var(--sc) min(l, .57) c calc(h + var(--zh, 0))); }
+    :global(:root[data-style='glass']) .primary { --zh: 6; }
   }
   :global(:root[data-style='glass']) .primary:hover:not(:disabled), :global(:root[data-style='glass']) .danger:hover:not(:disabled) {
-    filter: brightness(1.05) saturate(1.04); transform: none;
+    transform: none;
     box-shadow:
-      inset 0 1.2px 0 rgba(255, 255, 255, .8), inset 0 -2px 0 color-mix(in srgb, var(--cz) 70%, #000), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 60%, #000),
-      0 18px 30px -12px color-mix(in srgb, var(--sc) 90%, transparent);
+      inset 0 1.2px 0 #fff, inset 0 -1px 0 rgba(255, 255, 255, .45), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 55%, #000),
+      0 18px 30px -12px color-mix(in srgb, var(--sc) 95%, transparent), 0 3px 6px -3px color-mix(in srgb, var(--cz) 50%, transparent);
   }
   :global(:root[data-style='glass']) .secondary {
     color: var(--text);

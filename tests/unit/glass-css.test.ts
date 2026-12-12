@@ -167,7 +167,11 @@ describe('published utility classes', () => {
     expect(glass).toMatch(/:is\(\.g-reg, \.g-clear\)::before \{[^}]*background: var\(--rim\);[^}]*mask: [^}]*exclude/s);
   });
   it('a slab clamps its text zone so a white label passes on every module colour', () => {
-    expect(glass).toContain('oklch(from var(--sc) min(l, .53) c h)');
+    // module colours clamp at L .53 (greens are the tightest: 4.79:1 measured); only the accent slab (no inline --c:
+    // the New button, the +) may sit at .55, nudged 6° toward orange (5.3:1, 4.6:1 under the New button's hover)
+    expect(glass).toContain('oklch(from var(--sc) min(l, var(--zl, .53)) c calc(h + var(--zh, 0)))');
+    expect(glass).toMatch(/\.slab:not\(\[style\*='--c:'\]\) \{ --zl: \.55; --zh: 6; \}/);
+    expect(glass).not.toMatch(/--zl: \.(5[6-9]|[6-9])/);
     expect(glass).toContain('color-mix(in oklab, var(--sc) 78%, #000)');
     expect(glass).toMatch(/\.slab \{[^}]*color: #fff/s);
   });

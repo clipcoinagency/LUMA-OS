@@ -35,6 +35,7 @@
     return fisheye(now, cx, K, S);
   });
   const textW = (s: Slab) => Math.min(190, Math.max(s.title.length * 7.3, 46) + 6);
+  const EDGE = 56;                                  // the paper fades out over this many px at each end
 
   // the visible state of a slab: a finished thing is 'done' (frosted + check); a task whose time passed without
   // being ticked is 'open' (frosted, an empty ring to tick it — nothing is "late"); otherwise past/current/future
@@ -62,17 +63,22 @@
       fit.set(r.s.id, [x0, x0 + w]);
       prevEnd = x0 + w + 3;
     });
+    // labels never start inside the faded ends of the paper (EDGE px each side); one that would run off the right
+    // end slides left so it ends inside it
     const rows = raw.map(({ s, rx0, rx1 }) => {
       let [x0, x1] = fit.get(s.id) ?? [rx0, rx1];
       if (s.lane && x1 - x0 < 14) { const c = (x0 + x1) / 2; x0 = c - 7; x1 = c + 7; }
-      return { s, x0, x1, lx: Math.max(12, x0) };
+      return { s, x0, x1, lx: Math.max(EDGE, Math.min(x0, W - EDGE - textW(s))) };
     }).filter((r) => r.x1 > -60 && r.x0 < W + 60);
     const sides = layoutLabels(rows.map((r) => ({ id: r.s.id, x0: r.lx, x1: r.s.lane ? r.lx : Math.max(r.lx, r.x1), text: textW(r.s) })), 66, 10, 0);
     return rows.map((r) => {
       const v = vis(r.s, now);
+      // a slab folded into a faded end keeps its accessible name (and the lens still reads it) but shows no label
+      const gone = r.x1 < EDGE * 0.7 || r.x0 > W - EDGE * 0.7;
+      const side = gone && sides[r.s.id] !== 'in' ? 'none' : sides[r.s.id]!;
       return {
-        s: r.s, x0: r.x0, lx: r.lx, w: r.x1 - r.x0, v, ink: safeInk(r.s.color),
-        side: r.s.lane ? (sides[r.s.id] === 'above' ? 'below' : sides[r.s.id]!) : sides[r.s.id]!,
+        s: r.s, x0: r.x0, lx: r.lx, w: r.x1 - r.x0, v, ink: safeInk(r.s.color, 5.5),
+        side: r.s.lane ? (side === 'above' ? 'below' : side) : side,
         icon: !r.s.lane && r.x1 - r.x0 >= 40,
         prog: v === 'current' ? Math.max(0, Math.min(1, (now - r.s.start) / Math.max(1, r.s.end - r.s.start))) : 0,
       };
@@ -85,7 +91,7 @@
     for (let h = 0; h <= 24; h++) {
       const x = scale.x(h * 60);
       if (x < 6 || x > W - 6) continue;
-      const show = x - last >= 40;
+      const show = x - last >= 58 && x > EDGE * 0.7 && x < W - EDGE * 0.7;
       if (show) last = x;
       out.push({ x, tick: true, label: show ? new Date(2000, 0, 1, h % 24).toLocaleTimeString(undefined, { hour: 'numeric' }) : '' });
     }
@@ -200,7 +206,6 @@
     {@const I = SLAB_ICON[p.s.icon]}
     <div class="slab {p.v}" class:thin={p.s.lane === 1} class:slim={p.side !== 'in'}
       style="left:{p.x0}px;width:{p.w}px;top:{p.s.lane ? Y_THIN : Y_SLAB}px;--c:{p.s.color};--cs:{p.ink};--p:{p.prog}">
-      {#if p.v === 'current'}<i class="prog"></i>{/if}
       {#if p.icon}
         {#if live && p.s.kind === 'task' && (p.v === 'open' || p.v === 'current')}
           <button type="button" class="bi tick" aria-label="Mark “{p.s.title}” done" onclick={(e) => ondone(p.s, e.currentTarget)}>
@@ -216,9 +221,18 @@
       {:else if live}
         <button type="button" class="hit" aria-label="{p.s.title}, {fmt(p.s.start)}" onclick={() => onopen(p.s)}></button>
       {/if}
+      {#if p.v === 'current'}
+        <!-- the part of now that has passed is poured: the same slab in its tinted glass, cut at the elapsed edge,
+             so the label turns from ink to white exactly where the colour has reached -->
+        <span class="fillc" aria-hidden="true">
+          {#if p.icon}<span class="bi"><span class="ic"><I size={19} /></span>{#if p.s.kind === 'task'}<span class="ck"><Check size={19} /></span>{/if}</span>{/if}
+          {#if p.side === 'in'}<span class="bt"><b>{p.s.title}</b><em>{fmt(p.s.start)}</em></span>{/if}
+        </span>
+        <i class="meniscus" aria-hidden="true"></i>
+      {/if}
     </div>
     {#if p.side === 'above' || p.side === 'below'}
-      <div class="lbl {p.side} {p.v}" style="left:{p.lx}px;max-width:{Math.max(90, W - p.lx - 8)}px;top:{p.side === 'above' ? 20 : Y_BELOW}px" aria-hidden="true">
+      <div class="lbl {p.side} {p.v}" class:under={p.side === 'above' && p.lx < lx + 50 && p.lx + textW(p.s) > lx - 50} style="left:{p.lx}px;max-width:{Math.max(90, W - p.lx - 8)}px;top:{p.side === 'above' ? 20 : Y_BELOW}px" aria-hidden="true">
         <b>{p.s.title}</b><em>{fmt(p.s.start)}</em>
       </div>
     {/if}
@@ -227,7 +241,7 @@
 
 <section class="ribbon" aria-labelledby="rb-h">
   <header>
-    <h2 id="rb-h">Your day</h2>
+    <h2 id="rb-h">{view === 'week' ? 'Your week' : 'Your day'}</h2>
     {#if view === 'day'}<span class="meta num">{done} done · {togo} to go</span>{/if}
     <span class="sp"></span>
     {#if view === 'day'}
@@ -316,8 +330,8 @@
 
   /* ---- slabs: tinted glass that casts its colour onto the paper ---- */
   .slab { position: absolute; height: 60px; border-radius: 999px; display: flex; align-items: center; gap: 10px; padding: 0 8px; white-space: nowrap; color: #fff;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 46%),
-      linear-gradient(180deg, color-mix(in srgb, var(--cs) 88%, #fff), var(--cs) 55%, color-mix(in srgb, var(--cs) 86%, #000));
+    background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 24%),
+      linear-gradient(180deg, color-mix(in srgb, var(--cs) 94%, #fff), var(--cs) 30%, color-mix(in srgb, var(--cs) 86%, #000));
     box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .7), inset 0 -2px 0 color-mix(in srgb, var(--cs) 70%, #000), inset 0 0 0 .5px color-mix(in srgb, var(--cs) 60%, #000),
       0 16px 26px -14px color-mix(in srgb, var(--c) 85%, transparent), 0 26px 40px -22px color-mix(in srgb, var(--c) 55%, transparent); }
   .slab.slim { justify-content: center; padding: 0; }
@@ -349,13 +363,27 @@
   .slab.current { color: var(--text); overflow: hidden;
     background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .66));
     box-shadow: inset 0 1.2px 0 #fff, inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, transparent), 0 0 0 4px color-mix(in srgb, var(--c) 14%, transparent), 0 16px 28px -14px color-mix(in srgb, var(--c) 70%, transparent); }
-  .slab.current .prog { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p) * 100%); pointer-events: none;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, #fff), color-mix(in srgb, var(--c) 22%, #fff)); box-shadow: inset -1.5px 0 0 color-mix(in srgb, var(--c) 60%, transparent); }
-  .slab.current .bi { color: #fff; background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--cs) 70%, #fff), var(--cs) 70%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 4px 10px -4px var(--c); }
-  .slab.current .bt b, .slab.current .bt em { text-shadow: none; }
-  .slab.current .bt em { color: var(--text-2); }
+  .slab.current > .bi { color: var(--cs); background: radial-gradient(circle at 35% 25%, #fff, color-mix(in srgb, var(--c) 12%, #fff) 70%); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent); filter: none; }
+  .slab.current > .bt b, .slab.current > .bt em { text-shadow: none; }
+  .slab.current > .bt em { color: var(--text-2); }
+  .fillc { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #fff; pointer-events: none; border-radius: inherit;
+    clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 24%),
+      linear-gradient(180deg, color-mix(in srgb, var(--cs) 94%, #fff), var(--cs) 30%, color-mix(in srgb, var(--cs) 86%, #000));
+    box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .7), inset 0 -2px 0 color-mix(in srgb, var(--cs) 70%, #000); }
+  .slab.slim .fillc { justify-content: center; padding: 0; }
+  .fillc .bt { cursor: default; }
+  .fillc .bi .ck { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; }
+  .slab.current:has(.bi.tick:hover, .bi.tick:focus-visible) .fillc .ic { opacity: 0; }
+  .slab.current:has(.bi.tick:hover, .bi.tick:focus-visible) .fillc .ck { opacity: 1; }
+  /* the bright edge of the poured part, like a meniscus seen side-on */
+  .meniscus { position: absolute; z-index: 3; top: 3px; bottom: 3px; left: calc(var(--p) * 100%); width: 2px; margin-left: -1px; border-radius: 2px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 30%, #fff 70%, rgba(255, 255, 255, 0)); box-shadow: 0 0 5px color-mix(in srgb, var(--c) 45%, #fff); }
 
   .lbl { position: absolute; display: flex; flex-direction: column; line-height: 1.2; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); pointer-events: none; }
+  /* a label the NOW tag sits on steps back (the caption under the lens says the same thing) */
+  .lbl.under { opacity: .1; }
+  .lbl { transition: opacity var(--t-fast, 160ms) ease; }
   .lbl b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .lbl em { font: 500 11.5px/1.3 var(--font-mono, ui-monospace, monospace); font-style: normal; color: var(--text-3); }
   .lbl.done b, .lbl.open b { color: var(--text-2); font-weight: 550; }
@@ -385,7 +413,7 @@
     box-shadow: inset 0 0 0 .5px rgba(14, 21, 48, .08); }
   .nowlens .mag { position: absolute; inset: auto; pointer-events: none; }
   .nowlens .mneedle { position: absolute; top: 4px; bottom: 4px; width: 2px; margin-left: -1px; z-index: 2; pointer-events: none; border-radius: 1px;
-    background: linear-gradient(180deg, #ff4a1c 0 8px, rgba(255, 74, 28, .28) 8px calc(100% - 8px), #ff4a1c calc(100% - 8px)); }
+    background: linear-gradient(180deg, #ff4a1c 0 9px, transparent 9px calc(100% - 9px), #ff4a1c calc(100% - 9px)); }
   .nowlens .mag :global(.lbl) { display: none; }
   .nowlens .spec { position: absolute; left: 14%; top: 7px; width: 34%; height: 14px; border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)); filter: blur(1.5px); opacity: .8; z-index: 2; pointer-events: none; }
   .cap { position: absolute; z-index: 4; transform: translateX(-50%); font-size: 14px; color: var(--text-2); white-space: nowrap; }
@@ -396,8 +424,8 @@
   .wrow { display: grid; grid-template-columns: 76px 1fr 24px; align-items: center; gap: 12px; height: 26px; }
   .wd { font-size: 13px; font-weight: 600; color: var(--text-2); }
   .wrow.today .wd { color: var(--text); }
-  .wtrack { position: relative; height: 16px; border-radius: 999px; background: rgba(14, 21, 48, .045); box-shadow: inset 0 1px 2px rgba(14, 21, 48, .08), inset 0 0 0 .5px var(--border); }
-  .wtrack i { position: absolute; top: 2px; height: 12px; border-radius: 999px; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 78%, #fff), var(--c)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55); }
+  .wtrack { position: relative; height: 20px; border-radius: 999px; background: rgba(14, 21, 48, .045); box-shadow: inset 0 1px 2px rgba(14, 21, 48, .08), inset 0 0 0 .5px var(--border); }
+  .wtrack i { position: absolute; top: 3px; height: 14px; border-radius: 999px; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 78%, #fff), var(--c)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55); }
   .wtrack i.done { background: color-mix(in srgb, var(--c) 30%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
   .wnow { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: #ff4a1c; }
   .wn { font-size: 12px; color: var(--text-3); text-align: right; }

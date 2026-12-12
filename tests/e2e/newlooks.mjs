@@ -190,6 +190,8 @@ try {
   check(await page.getByRole('heading', { name: 'Your day' }).isVisible(), 'Glass: the day ribbon on Home');
   check(await page.getByRole('slider', { name: /Now lens/ }).isVisible(), 'Glass: the NOW lens can scrub the day');
   check(await page.getByRole('heading', { name: 'Gently' }).isVisible() && !(await page.getByRole('heading', { name: 'Today, hour by hour' }).isVisible()), 'Glass: Gently replaces the old Home lists');
+  check(await page.locator('.gh .next h2').isVisible(), 'Glass: Up next names one thing (or says nothing is next)');
+  check(await page.locator('.gh form.addbar').isVisible(), 'Glass: the floating add bar sits on Home');
   {
     const lensEl = page.getByRole('slider', { name: /Now lens/ });
     const v0 = Number(await lensEl.getAttribute('aria-valuenow'));
@@ -202,7 +204,7 @@ try {
   await page.getByRole('textbox', { name: 'What do you want to add?' }).waitFor();
   await page.keyboard.type('Stretch today 11:58pm for 10 min');
   check(await page.getByRole('button', { name: 'Add task' }).isVisible(), 'Glass: Create names its button after the detected type');
-  check(await page.getByText(/^Lands today,/).isVisible(), 'Glass: Create previews where the new thing lands');
+  check(await page.getByText(/^Lands today( at [^,]+)?,/).isVisible(), 'Glass: Create previews where the new thing lands');
   await page.keyboard.press('Escape');
   check(await page.locator('nav.bottom, aside.sidebar').first().evaluate((el) => getComputedStyle(el).backdropFilter !== 'none' || getComputedStyle(el).webkitBackdropFilter !== 'none'), 'Glass: the navigation is glass (blurred)');
   // the sidebar's foot (Start focus / Search / Settings) is pinned inside the sidebar, whatever the height

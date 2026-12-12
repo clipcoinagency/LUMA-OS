@@ -176,6 +176,7 @@
   // ---- the seal
   let bigEl: HTMLDivElement | undefined = $state();
   let beamEl: HTMLDivElement | undefined = $state();
+  let flashEl: HTMLSpanElement | undefined = $state();
   let status = $state('');
   async function seal() {
     if (!s || saving) return;
@@ -203,6 +204,12 @@
       { transform: `translate(${x}px, ${y}px) rotate(18deg) scaleX(1)`, opacity: 0 },
     ], { duration: 1200, easing: 'cubic-bezier(.4, 0, .2, 1)' });
     animateEl(bigEl, [{ transform: 'none' }, { transform: 'translateY(6px) scale(.985)', offset: 0.75 }, { transform: 'none' }], { duration: 1500, easing: 'ease-in-out' });
+    // the rim flash: a white edge-light laid exactly over the prism, there and gone as the cap closes
+    if (flashEl) {
+      const o = bigEl.getBoundingClientRect();
+      Object.assign(flashEl.style, { left: `${r.left - o.left}px`, top: `${r.top - o.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+      animateEl(flashEl, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1.02)', offset: 0.35 }, { opacity: 0, transform: 'scale(1.04)' }], { duration: 620, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    }
     const done = () => {
       b.style.willChange = '';
       shelfSealed = true;
@@ -233,6 +240,7 @@
     <div class="big" bind:this={bigEl}>
       <Crystal {layers} size={phone ? 228 : 420} {sealed}
         label={`Today’s crystal, ${Math.round(crystal.poured * 100)}% poured${sealed ? ', sealed' : ''}`} />
+      <span class="flash" bind:this={flashEl} aria-hidden="true"></span>
     </div>
     <div class="copy">
       <p class="ek"><span>Close the day</span> · {dateLine}</p>
@@ -442,7 +450,12 @@
   /* ---- Glass: Seal the day — paper, one crystal, one sentence, one line, one button ------------------------------ */
   .gs { position: relative; padding-bottom: var(--space-6); }
   .hero { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); gap: 32px 56px; align-items: center; min-height: min(640px, calc(100dvh - 180px)); padding-top: 12px; }
-  .big { display: grid; place-items: center; padding: 24px 0 64px; }
+  .big { position: relative; display: grid; place-items: center; padding: 24px 0 64px; }
+  .flash {
+    position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; mix-blend-mode: plus-lighter;
+    clip-path: polygon(8% 27.6%, 50% 1.5%, 92% 27.6%, 92% 92.5%, 70.6% 96.3%, 29.4% 96.3%, 8% 92.5%);
+    background: radial-gradient(60% 55% at 50% 45%, transparent 62%, rgba(255, 255, 255, .85) 92%), linear-gradient(160deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 38%);
+  }
   .copy { position: relative; z-index: 2; min-width: 0; max-width: 640px; }
   .ek { margin: 0; font: 600 13px/1.3 var(--font-body); color: var(--text-3); }
   .ek span { color: var(--text); }

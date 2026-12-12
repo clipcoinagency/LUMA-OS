@@ -127,6 +127,23 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 12px -6px rgba(255, 74, 28, .7);
   }
 
+  /* the picker itself while the app is in Glass: tiles are lifted paper with a hairline (no 2px grey frame inside a
+     card); the chosen one gets a fine vermilion ring and casts a little of its colour, the tick is a tiny slab */
+  :global(:root[data-style='glass']) .opt {
+    border-color: transparent; background: rgba(255, 255, 255, .7);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(14, 21, 48, .1), 0 10px 24px -16px rgba(14, 21, 48, .16);
+  }
+  :global(:root[data-style='glass']) .opt:hover { background: rgba(255, 255, 255, .9); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(14, 21, 48, .12), 0 16px 30px -18px rgba(14, 21, 48, .24); }
+  :global(:root[data-style='glass']) .opt.on {
+    border-color: transparent; background: #fff;
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px var(--accent), 0 16px 30px -18px rgba(255, 74, 28, .45);
+  }
+  :global(:root[data-style='glass']) .tick {
+    background: radial-gradient(70% 40% at 30% 0%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)), linear-gradient(180deg, #f2603a, var(--accent) 45%, #b02a08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 4px 10px -4px rgba(255, 74, 28, .7);
+  }
+  @media (prefers-contrast: more) { :global(:root[data-style='glass']) .opt:not(.on) { box-shadow: 0 0 0 1px var(--border-strong); } }
+
   .info { display: grid; gap: 2px; padding: var(--space-3) var(--space-2) var(--space-1); }
   .name { font-weight: 700; font-size: var(--text-md); }
   .mood { color: var(--text-2); font-size: var(--text-sm); }

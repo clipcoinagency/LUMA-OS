@@ -13,7 +13,7 @@
   import { listTasks } from '../../lib/domain/tasks';
   import { sessionsInRange } from '../../lib/domain/focus';
   import { timeLabel } from '../../lib/domain/home';
-  import { buildSlabs, capturePerson, fisheye, landsBetween, toMin, type Slab } from '../../lib/domain/ribbon';
+  import { buildSlabs, capturePerson, fisheye, hm, landsBetween, toMin, type Slab } from '../../lib/domain/ribbon';
   import { durLabel } from '../../lib/domain/crystal';
   import { diffDays, formatDateKey, type DateKey } from '../../lib/util/dates';
   import { parseLine, reminderSlot, saveLine } from './submit';
@@ -51,17 +51,31 @@
     return formatDateKey(targetDay, { weekday: 'short', day: 'numeric', month: 'short' });
   });
   const where = $derived(dayName === 'today' || dayName === 'tomorrow' ? dayName : `on ${dayName}`);
-  const lands = $derived(`Lands ${where}, ${at === null ? 'any time' : landsBetween(daySlabs, at)}.`);
+  // "Lands **tomorrow** at 6:00 pm, between Lunch with Sam and Cook dinner."
+  const lands = $derived({
+    day: where, at: at === null ? '' : ` at ${timeLabel(hm(at))}`,
+    rest: at === null ? 'any time' : landsBetween(daySlabs, at),
+  });
 
-  // mini fisheye of that day, centred on where it lands
+  // mini fisheye of that day, centred on where it lands: the day's slabs, hour ticks, and a dashed ghost slab
   let MW = $state(480);
   const mini = $derived.by(() => {
     const centre = at ?? (targetDay === today ? new Date().getHours() * 60 : 12 * 60);
-    const sc = fisheye(centre, MW / 2, MW * 0.19, 60);
+    const sc = fisheye(centre, MW / 2, MW * 0.2, 60);
     const bars = daySlabs.filter((s) => s.lane === 0).map((s) => ({ id: s.id, x: sc.x(s.start) + 1, w: Math.max(8, sc.x(s.end) - sc.x(s.start) - 2), c: s.color, title: s.title }))
       .filter((b) => b.x + b.w > -10 && b.x < MW + 10);
-    const ghost = at === null ? null : { x: sc.x(at), w: Math.max(18, sc.x(at + len) - sc.x(at)) };
-    return { bars, ghost };
+    let ghost: { x: number; w: number } | null = null;
+    if (at !== null) { const x0 = sc.x(at), w = Math.max(44, sc.x(at + len) - x0); ghost = { x: Math.max(4, Math.min(MW - w - 4, x0)), w }; }
+    const ticks: { x: number; label: string }[] = [];
+    let last = -1e9;
+    for (let h = 0; h <= 24; h++) {
+      const x = sc.x(h * 60);
+      if (x < 10 || x > MW - 10) continue;
+      const show = x - last >= 44 && x > 26 && x < MW - 26 && Math.abs(x - (ghost ? ghost.x + ghost.w / 2 : -999)) > 30;
+      if (show) last = x;
+      ticks.push({ x, label: show ? new Date(2000, 0, 1, h % 24).toLocaleTimeString(undefined, { hour: 'numeric' }) : '' });
+    }
+    return { bars, ghost, ticks };
   });
   const whenChip = $derived.by(() => {
     if (!parsed) return null;
@@ -88,7 +102,7 @@
 
 <div class="gc" style="--acc:{acc}">
   <div class="well" class:typing>
-    <CaptureInput bind:value={text} autofocus onsubmit={() => void add()} label="What do you want to add?" placeholder="Call mum tomorrow 6pm !high" />
+    <CaptureInput bind:value={text} autofocus onsubmit={() => void add()} label="What do you want to add?" placeholder="Try “Call mum tomorrow 6pm !high”" />
     {#if typing && parsed}
       <div class="chips" aria-live="polite">
         <button type="button" class="chip" style="--c:var(--mod-tasks)" onclick={() => (override = kind === 'task' ? 'reminder' : 'task')} aria-label="Type: {kind === 'task' ? 'Task' : 'Reminder'}. Switch to {kind === 'task' ? 'reminder' : 'task'}">
@@ -101,10 +115,14 @@
       </div>
       <div class="lands">
         <div class="mini" bind:clientWidth={MW} aria-hidden="true">
-          {#each mini.bars as b (b.id)}<i class="mb" style="left:{b.x}px;width:{b.w}px;--c:{b.c};--cs:{safeInk(b.c)}"></i>{/each}
-          {#if mini.ghost}<i class="mb ghost" style="left:{mini.ghost.x}px;width:{mini.ghost.w}px"></i>{/if}
+          <div class="mtrack">
+            {#each mini.ticks as t, i (i)}<i class="tk" class:lab={!!t.label} style="left:{t.x}px"></i>{/each}
+            {#each mini.bars as b (b.id)}<i class="mb" style="left:{b.x}px;width:{b.w}px;--c:{b.c};--cs:{safeInk(b.c)}"></i>{/each}
+            {#if mini.ghost}<i class="mb ghost" style="left:{mini.ghost.x}px;width:{mini.ghost.w}px"></i>{/if}
+          </div>
+          {#each mini.ticks as t, i (i)}{#if t.label}<span class="hl num" style="left:{t.x}px">{t.label}</span>{/if}{/each}
         </div>
-        <p>{lands}</p>
+        <p>Lands <b>{lands.day}</b>{lands.at}, {lands.rest}.</p>
         <div class="acts">
           <button type="button" class="edit" onclick={edit}>Edit</button>
           <button type="button" class="add" disabled={!parsed.title || busy} onclick={() => void add()}><CornerDownLeft size={16} aria-hidden="true" />Add {kind}</button>
@@ -138,10 +156,15 @@
   button.chip { cursor: pointer; }
   button.chip:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
   .lands { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
-  .mini { grid-column: 1 / -1; position: relative; height: 28px; border-radius: 14px; overflow: hidden; background: rgba(14, 21, 48, .045); box-shadow: inset 0 1px 2px rgba(14, 21, 48, .08);
+  .mini { grid-column: 1 / -1; position: relative; height: 48px;
     -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-  .mb { position: absolute; top: 4px; height: 20px; border-radius: 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--cs) 80%, #fff), var(--cs)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
-  .mb.ghost { background: color-mix(in srgb, var(--accent) 8%, #fff); box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--accent) 80%, #000); outline-offset: -1.5px; animation: breathe 1.6s ease-in-out infinite; }
+  .mtrack { position: absolute; left: 0; right: 0; top: 0; height: 30px; border-radius: 15px; background: rgba(14, 21, 48, .045); box-shadow: inset 0 1px 2px rgba(14, 21, 48, .08), inset 0 0 0 .5px var(--border); }
+  .tk { position: absolute; top: 11px; bottom: 11px; width: 1px; background: rgba(14, 21, 48, .12); }
+  .tk.lab { top: 7px; bottom: 7px; background: rgba(14, 21, 48, .2); }
+  .hl { position: absolute; top: 34px; transform: translateX(-50%); font: 500 10.5px/1 var(--font-mono, ui-monospace, monospace); color: var(--text-3); white-space: nowrap; }
+  .mb { position: absolute; top: 4px; height: 22px; border-radius: 11px; background: linear-gradient(180deg, color-mix(in srgb, var(--cs) 80%, #fff), var(--cs)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 8px -4px var(--c); }
+  .mb.ghost { background: color-mix(in srgb, var(--accent) 7%, rgba(255, 255, 255, .9)); box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--accent) 80%, #000); outline-offset: -1.5px; animation: breathe 1.6s ease-in-out infinite; }
+  .lands p b { color: var(--text); font-weight: 650; }
   @keyframes breathe { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); } }
   .lands p { font-size: 14px; color: var(--text-2); line-height: 1.35; }
   .acts { display: flex; gap: 6px; align-items: center; }
@@ -156,6 +179,7 @@
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 6px; }
   .start.row .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; scroll-snap-type: x proximity; }
   .start.row .tiles::-webkit-scrollbar { display: none; }
+  .start.row .tiles { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent); padding-right: 32px; }
   .tile { display: flex; flex-direction: column; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); text-align: center; border-radius: 16px; scroll-snap-align: start; min-width: 0; }
   .tl { line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
   .tile:hover { color: var(--text); }
@@ -163,7 +187,7 @@
   .gi { position: relative; width: 62px; height: 60px; flex: none; transition: transform var(--t-fast, 160ms) var(--spring, ease); }
   .tile:hover .gi { transform: translateY(-2px); }
   .tile:active .gi { transform: scale(.94); }
-  .gi .back { position: absolute; left: 4px; top: 8px; width: 40px; height: 40px; border-radius: 14px; transform: rotate(-8deg);
+  .gi .back { position: absolute; left: 1px; top: 3px; width: 42px; height: 42px; border-radius: 14px; transform: rotate(-8deg);
     background: linear-gradient(150deg, color-mix(in srgb, var(--c) 62%, #fff), var(--c) 70%); box-shadow: 0 8px 16px -6px color-mix(in srgb, var(--c) 70%, transparent); }
   .gi .front { position: absolute; right: 2px; bottom: 2px; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; color: color-mix(in srgb, var(--c) 72%, #000);
     background: linear-gradient(150deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .36)); -webkit-backdrop-filter: blur(5px) saturate(1.8); backdrop-filter: blur(5px) saturate(1.8);

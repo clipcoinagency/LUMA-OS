@@ -125,10 +125,6 @@
 
   <Card title="Appearance">
     <ThemePicker value={s.theme} onchange={(t) => app.updateSettings({ theme: t })} />
-    <div class="gap"><Button size="sm" onclick={() => (shortcuts.open = true)}>{#snippet icon()}<Keyboard />{/snippet}Keyboard shortcuts</Button></div>
-    {#if s.theme === 'paper' || s.theme === 'ink'}
-      <div class="gap"><Switch label="Turn the page at night" description="Paper from 7 am, Night Ink from 7 pm — switches by itself." checked={!!s.almanacAuto} onchange={(v) => app.updateSettings({ almanacAuto: v })} /></div>
-    {/if}
     {#if s.theme === 'glass'}
       <div class="gap">
         <p class="glabel" aria-hidden="true">Glass clarity</p>
@@ -143,7 +139,12 @@
         <p class="meta">Focus on now gives the next few hours more room. Even hours keeps every hour the same width.</p>
       </div>
     {/if}
+    <div class="gap"><Button size="sm" onclick={() => (shortcuts.open = true)}>{#snippet icon()}<Keyboard />{/snippet}Keyboard shortcuts</Button></div>
+    {#if s.theme === 'paper' || s.theme === 'ink'}
+      <div class="gap"><Switch label="Turn the page at night" description="Paper from 7 am, Night Ink from 7 pm — switches by itself." checked={!!s.almanacAuto} onchange={(v) => app.updateSettings({ almanacAuto: v })} /></div>
+    {/if}
     <div class="gap">
+      {#if s.theme === 'glass'}<p class="glabel" aria-hidden="true">Density</p>{/if}
       <Segmented label="Density" value={prefs.density} onchange={(v) => prefs.setDensity(v === 'compact' ? 'compact' : 'comfortable')} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} />
       <p class="meta">Compact fits more on screen. This applies to this device only.</p>
     </div>
@@ -264,4 +265,8 @@
   .about { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-5); margin: 0; }
   .about dt { color: var(--text-2); }
   .about dd { margin: 0; }
+  /* Glass: a two- or three-way choice is a compact capsule, not a 720px bar; the hint sits close under it */
+  :global(:root[data-style='glass']) .gap > :global(.seg) { max-width: 460px; }
+  :global(:root[data-style='glass']) .glabel { font-size: 15px; letter-spacing: -.01em; margin-bottom: 10px; }
+  :global(:root[data-style='glass']) .gap > :global(.seg + .meta) { margin-top: 8px; }
 </style>

@@ -56,7 +56,7 @@ try {
   // a year that has not begun: the pixel grid is one line ("Starts 1 January") with the grid one button away, never 12 empty rows
   const ahead = page.getByRole('region', { name: `${Y} in pixels` });
   if (Y > thisYear) {
-    check((await ahead.getByText(/^Starts 1 January/).count()) === 1, 'A year that has not begun collapses the pixels to "Starts 1 January"');
+    check(await poll(async () => (await ahead.getByText(/^Starts 1 January/).count()) === 1), 'A year that has not begun collapses the pixels to "Starts 1 January"');
     check((await ahead.locator('.wrap.collapsed').evaluate((el) => el.getBoundingClientRect().height)) <= 100, 'The collapsed grid is a small preview, not twelve empty rows');
     await ahead.getByRole('button', { name: 'Preview the grid' }).click();
     check((await ahead.locator('.wrap.collapsed').count()) === 0, '"Preview the grid" opens it');

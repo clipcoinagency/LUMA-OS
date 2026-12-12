@@ -65,3 +65,5 @@ Steps:
 "push it but as a new theme, keep the other themes and their structure as it is; new features may go to other themes too but don't change the UI of the other themes".
 - RUNNING isolation workflow wf_edadb923-1fc (diff audit + pixel compare vs main → scope every leak to data-style='glass' → independent verify). Main baseline worktree in scratchpad/iso/main-wt.
 - AFTER it passes: commit, merge upgrade-10 into main (fast-forward), push, watch CI (app-e2e, Android APK, Tauri), confirm Vercel deploy + android-latest release rebuilt. Etsy files NOT updated until the user asks.
+
+## 13 Dec — PUSHED. main = upgrade-10 = 9f45e4a (Glass isolated; six looks verified identical to the previous main except the new features). Watching CI; Vercel deploys from main; android-latest APK rebuilt by CI. Etsy files untouched.

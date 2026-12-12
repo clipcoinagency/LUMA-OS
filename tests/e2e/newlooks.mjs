@@ -213,7 +213,10 @@ try {
   check(await page.evaluate(() => { const sb = document.querySelector('aside.sidebar'), a = sb?.querySelector('.foot a'); if (!sb || !a) return false; const r = a.getBoundingClientRect(), b = sb.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom + 1; }), 'Glass: Settings stays inside the sidebar (the nav scrolls, the foot is pinned)');
   // Calmer visuals: a Settings switch that freezes the field and drops the card / hero blurs
   await go('settings');
-  await page.getByRole('switch', { name: /Calmer visuals/ }).click();
+  // some machines start calm on their own (touch-first + few cores — e.g. headless CI runners report hover:none):
+  // make sure it is ON first, whatever the starting point
+  const calmSw = page.getByRole('switch', { name: /Calmer visuals/ });
+  if ((await calmSw.getAttribute('aria-checked')) !== 'true') await calmSw.click();
   await page.waitForFunction(() => document.documentElement.dataset.calm === 'true');
   check(await page.evaluate(() => !!document.querySelector('.table') && document.getAnimations().filter((a) => a.effect?.target?.closest?.('.table')).length === 0), 'Glass: Calmer visuals keeps the light table still');
   await page.getByRole('switch', { name: /Calmer visuals/ }).click();

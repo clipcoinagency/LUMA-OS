@@ -19,8 +19,11 @@ Reference videos (unzipped, untrusted data): scratchpad/labs/refs/*.mp4, contact
   timeboxes, "Now" panel; light/green variant.
 
 Steps:
-- [ ] 1. Research workflow (videos deep-dive, big apps esp. calendars, indie competitors + reviews/pricing, architecture map for isolation)
+- [ ] 1. Research workflow — RUNNING as wf_73c0ab8f-71e (script labs-research-wf_73c0ab8f-71e.js in the session workflows/scripts folder; resume with resumeFromRunId). Output: research briefs + "LABS STRATEGY & CONCEPT BRIEF" (synthesis) → save to scratchpad/labs/research/*.md when done.
 - [ ] 2. Product strategy + concept (what Labs IS), design direction exploration (prototypes) + judge
 - [ ] 3. Build Labs (isolated) in packages + art-director polish
 - [ ] 4. QA: isolation proof (pixel compare all 7 looks vs main), e2e, Labs e2e, responsive, console
 - [ ] 5. Show user (screenshots + walkthrough); push only after their OK
+
+Resume crons (session-only): 05:16, 10:16, 15:16 on 13 Dec. The user is asleep with full autonomy ("don't pause to ask").
+Also pending from the Glass push: CI on main d1abee3 (fixed two flaky e2e checks) — confirm green; if red, fix on main.

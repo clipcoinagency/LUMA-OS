@@ -20,7 +20,7 @@ Reference videos (unzipped, untrusted data): scratchpad/labs/refs/*.mp4, contact
 
 Steps:
 - [x] 1. Research DONE (wf_73c0ab8f-71e). Briefs saved in docs/labs/: videos.md, calendars.md, bigapps.md, indie.md, architecture.md, synthesis.md (= the LABS STRATEGY & CONCEPT BRIEF: section name "Meridian", the Line calendar, Day Sheet, Shelf, Rhythm, Runway, Proof habits, Close, Echoes; directions Timetable / Instrument / Overprint; isolation architecture).
-- [ ] 2. Product strategy + concept (what Labs IS), design direction exploration (prototypes) + judge
+- [ ] 2. Strategy DONE (synthesis.md). Design tournament RUNNING: wf_6fa3f537-47b (labs-design script; prototypes in scratchpad/labs/design/{timetable,instrument,free}; output docs/labs/DESIGN.md + prototype.html + shots/). Resume with resumeFromRunId if interrupted.
 - [ ] 3. Build Labs (isolated) in packages + art-director polish
 - [ ] 4. QA: isolation proof (pixel compare all 7 looks vs main), e2e, Labs e2e, responsive, console
 - [ ] 5. Show user (screenshots + walkthrough); push only after their OK

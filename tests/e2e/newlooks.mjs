@@ -179,11 +179,17 @@ try {
   check((await page.evaluate(() => document.documentElement.dataset.style)) === 'glass', 'Glass uses its own style');
   const clarity = page.getByRole('radiogroup', { name: 'Glass clarity' });
   check(await clarity.isVisible(), 'Glass: Settings shows the Glass clarity control');
-  await clarity.getByRole('radio', { name: /Frosted/ }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.clarity === 'frosted');
-  check(true, 'Glass: Frosted clarity sets data-clarity');
-  await clarity.getByRole('radio', { name: /Balanced/ }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.clarity === 'balanced');
+  // a machine that asks for less transparency (some CI runners do) keeps the glass frosted whatever is chosen
+  const osLessTransparency = await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches);
+  if (osLessTransparency) {
+    check(await page.evaluate(() => document.documentElement.dataset.clarity === 'frosted'), 'Glass: the OS "reduce transparency" keeps the glass frosted');
+  } else {
+    await clarity.getByRole('radio', { name: /Frosted/ }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.clarity === 'frosted', null, { timeout: 8000 });
+    check(true, 'Glass: Frosted clarity sets data-clarity');
+    await clarity.getByRole('radio', { name: /Balanced/ }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.clarity === 'balanced', null, { timeout: 8000 });
+  }
   await go('dashboard');
   // Glass has its own Home ("Light table"): greeting + Day crystal, the ribbon with the NOW lens, Up next / Gently
   await page.locator('.gh .brief:not([aria-busy="true"])').waitFor();
@@ -217,10 +223,10 @@ try {
   // make sure it is ON first, whatever the starting point
   const calmSw = page.getByRole('switch', { name: /Calmer visuals/ });
   if ((await calmSw.getAttribute('aria-checked')) !== 'true') await calmSw.click();
-  await page.waitForFunction(() => document.documentElement.dataset.calm === 'true');
+  await page.waitForFunction(() => document.documentElement.dataset.calm === 'true', null, { timeout: 8000 });
   check(await page.evaluate(() => !!document.querySelector('.table') && document.getAnimations().filter((a) => a.effect?.target?.closest?.('.table')).length === 0), 'Glass: Calmer visuals keeps the light table still');
   await page.getByRole('switch', { name: /Calmer visuals/ }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.calm === 'false');
+  await page.waitForFunction(() => document.documentElement.dataset.calm === 'false', null, { timeout: 8000 });
   check(true, 'Glass: Calmer visuals switches back off');
   // keyboard focus on a switch is an outline (a component box-shadow can no longer hide the ring)
   await page.keyboard.press('Shift');

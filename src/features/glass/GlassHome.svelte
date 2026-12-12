@@ -176,7 +176,7 @@
     </div>
     <figure class="dc" aria-labelledby="dc-cap">
       <span class="cw" data-pour-target>
-        <Crystal layers={crystal.layers} size={phone ? 96 : wide ? 204 : 176} label="Today’s crystal, {pct}% poured" />
+        <Crystal layers={crystal.layers} size={phone ? 146 : wide ? 226 : 184} label="Today’s crystal, {pct}% poured" />
       </span>
       <figcaption id="dc-cap">
         <span class="pct num">{pct}<small>% poured</small></span>

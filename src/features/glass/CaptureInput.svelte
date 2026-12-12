@@ -51,8 +51,8 @@
   /* the wrapper (add bar / input well) draws the focus ring */
   input:focus-visible { outline: none; box-shadow: none; }
   input::placeholder { color: var(--text-3); opacity: 1; }
-  mark { color: transparent; border-radius: 5px; padding: 2px 0; --k: var(--mod-tasks);
-    background: color-mix(in srgb, var(--k) 14%, transparent); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+  mark { color: transparent; border-radius: 4px 4px 2px 2px; padding: 2px 0; --k: var(--mod-tasks);
+    background: linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--k) 13%, transparent) 45%); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--k) 72%, transparent); }
   mark.when, mark.kind { --k: var(--mod-tasks); }
   mark.who { --k: var(--mod-goals); }
   mark.tag { --k: var(--mod-focus); }

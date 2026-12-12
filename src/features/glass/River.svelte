@@ -168,15 +168,16 @@
     box-shadow: inset 1.2px 0 0 rgba(255, 255, 255, .7), inset 0 0 0 .5px color-mix(in srgb, var(--cs) 60%, #000), 0 14px 24px -14px color-mix(in srgb, var(--c) 85%, transparent); }
   .row.done .cap, .row.open .cap { color: color-mix(in srgb, var(--cs) 85%, #000); background: linear-gradient(90deg, #fff, color-mix(in srgb, var(--c) 16%, #fff)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent); }
   .txt { padding-top: 6px; display: grid; justify-items: start; gap: 2px; min-width: 0; }
-  .ttl { border: 0; background: none; padding: 0; font: inherit; color: var(--text); font-size: 19px; font-weight: 600; letter-spacing: -.015em; text-align: left; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
+  .ttl { border: 0; background: none; padding: 0; font: inherit; color: var(--text); font-size: 19px; font-weight: 600; letter-spacing: -.015em; line-height: 1.25; text-align: left; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
   .sub { font-size: 14px; color: var(--text-3); }
   .tick { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; height: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: rgba(14, 21, 48, .06); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer; }
   .card { margin-left: 4px; padding: 16px 18px 14px; border-radius: 24px; background: rgba(255, 255, 255, .92); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(14, 21, 48, .1), 0 14px 30px -18px rgba(14, 21, 48, .28); min-width: 0; }
-  .card .ttl { font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
+  .card .ttl { font-size: 22px; font-weight: 650; letter-spacing: -.025em; line-height: 1.15; text-wrap: balance; }
   .bar { height: 8px; border-radius: 4px; margin: 14px 0 8px; background: rgba(14, 21, 48, .08); overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c)); }
   .times { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; font: 500 12px/1.3 var(--font-mono, ui-monospace, monospace); color: var(--text-3); min-width: 0; }
-  @media (max-width: 374px) { .times { font-size: 11px; letter-spacing: -.02em; gap: 2px 6px; flex-wrap: wrap; } }
+  /* narrow phones: "33 min left" on its own line, start and end spread under it */
+  @media (max-width: 374px) { .times { flex-wrap: wrap; gap: 2px 6px; } .times b { order: -1; flex-basis: 100%; } }
   .times b { color: var(--text); font-weight: 650; }
   .done { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; height: 40px; padding: 0 16px; border-radius: 999px; border: 0; cursor: pointer; font-weight: 600; color: var(--text);
     background: rgba(255, 255, 255, .9); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px var(--border-strong), 0 4px 12px -6px rgba(14, 21, 48, .25); }

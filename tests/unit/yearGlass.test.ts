@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayLines, inkLayers, monthMoodLayers, moodCounts, moodPeaks, steadiestStretch, type MoodValue } from '../../src/lib/domain/year';
+import { dayLines, inkLayers, monthMoodBands, monthMoodLayers, moodCounts, moodPeaks, steadiestStretch, type MoodValue } from '../../src/lib/domain/year';
 import type { InkDay } from '../../src/lib/domain/almanac';
 import type { DateKey } from '../../src/lib/util/dates';
 
@@ -37,6 +37,17 @@ describe('year glass: the stained glass summary', () => {
     expect(l[0]!.frac).toBeCloseTo(2 / 28);
     expect(l.reduce((a, x) => a + x.frac, 0)).toBeCloseTo(4 / 28);
     expect(monthMoodLayers(m, 2026, 4)).toEqual([]);
+  });
+
+  it('pours a month in weekly bands: the week\'s most common mood, as thick as its logged days', () => {
+    // week 1 (1–7): 4,4,2 → Good ×3 days; week 2 (8–14): 2,5 → tie, the later (5) wins; week 3: 5 → merges; 29–30: 3
+    const m = moods({ '2026-04-01': 4, '2026-04-02': 4, '2026-04-03': 2, '2026-04-08': 2, '2026-04-09': 5, '2026-04-15': 5, '2026-04-29': 3, '2026-04-30': 3 });
+    const b = monthMoodBands(m, 2026, 4);
+    expect(b.map((x) => x.value)).toEqual([4, 5, 3]);
+    expect(b[0]!.frac).toBeCloseTo(3 / 30);
+    expect(b[1]!.frac).toBeCloseTo(3 / 30);
+    expect(b.reduce((a, x) => a + x.frac, 0)).toBeCloseTo(monthMoodLayers(m, 2026, 4).reduce((a, x) => a + x.frac, 0));
+    expect(monthMoodBands(m, 2026, 5)).toEqual([]);
   });
 
   it('pours days into a crystal by what was done, never over-full', () => {

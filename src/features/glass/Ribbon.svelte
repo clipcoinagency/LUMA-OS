@@ -70,12 +70,13 @@
       if (s.lane && x1 - x0 < 14) { const c = (x0 + x1) / 2; x0 = c - 7; x1 = c + 7; }
       return { s, x0, x1, lx: Math.max(EDGE, Math.min(x0, W - EDGE - textW(s))) };
     }).filter((r) => r.x1 > -60 && r.x0 < W + 60);
-    const sides = layoutLabels(rows.map((r) => ({ id: r.s.id, x0: r.lx, x1: r.s.lane ? r.lx : Math.max(r.lx, r.x1), text: textW(r.s) })), 66, 10, 0);
+    // a slab folded into a faded end keeps its accessible name (and the lens still reads it) but shows no label —
+    // and takes no label room, so the first slab on the paper is never left nameless by ones you can't see
+    const isGone = (r: { x0: number; x1: number }) => r.x1 < EDGE * 0.7 || r.x0 > W - EDGE * 0.7;
+    const sides = layoutLabels(rows.filter((r) => !isGone(r)).map((r) => ({ id: r.s.id, x0: r.lx, x1: r.s.lane ? r.lx : Math.max(r.lx, r.x1), text: textW(r.s) })), 66, 10, 0);
     return rows.map((r) => {
       const v = vis(r.s, now);
-      // a slab folded into a faded end keeps its accessible name (and the lens still reads it) but shows no label
-      const gone = r.x1 < EDGE * 0.7 || r.x0 > W - EDGE * 0.7;
-      const side = gone && sides[r.s.id] !== 'in' ? 'none' : sides[r.s.id]!;
+      const side = sides[r.s.id] ?? 'none';
       return {
         s: r.s, x0: r.x0, lx: r.lx, w: r.x1 - r.x0, v, ink: safeInk(r.s.color, 5.5),
         side: r.s.lane ? (side === 'above' ? 'below' : side) : side,
@@ -382,7 +383,7 @@
 
   .lbl { position: absolute; display: flex; flex-direction: column; line-height: 1.2; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); pointer-events: none; }
   /* a label the NOW tag sits on steps back (the caption under the lens says the same thing) */
-  .lbl.under { opacity: .1; }
+  .lbl.under { opacity: 0; }
   .lbl { transition: opacity var(--t-fast, 160ms) ease; }
   .lbl b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .lbl em { font: 500 11.5px/1.3 var(--font-mono, ui-monospace, monospace); font-style: normal; color: var(--text-3); }

@@ -78,7 +78,9 @@
     background: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent) 60%, color-mix(in srgb, var(--accent) 86%, #000));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 .5px color-mix(in srgb, var(--accent) 70%, #000), 0 10px 20px -8px color-mix(in srgb, var(--accent) 70%, transparent);
     transition: opacity var(--t-fast, 160ms) ease, transform var(--t-fast, 160ms) var(--spring, ease); }
-  .send:disabled { opacity: .45; cursor: default; }
+  /* empty: a clear glass disc with the accent arrow; it "arms" into the solid accent once there is something to add */
+  .send:disabled { cursor: default; color: #c8320c; background: radial-gradient(circle at 35% 25%, #fff, rgba(255, 255, 255, .72) 70%);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px var(--border-strong), 0 4px 10px -6px rgba(14, 21, 48, .3); }
   .send:not(:disabled):active { transform: scale(.92); }
   @media (prefers-reduced-transparency: reduce) { .addbar { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
   :global([data-reduce-transparency='true']) .addbar { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }

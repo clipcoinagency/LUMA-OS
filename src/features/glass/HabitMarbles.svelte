@@ -40,10 +40,11 @@
 <style>
   .habits h2 { font-size: 13px; font-weight: 600; color: var(--text-3); font-family: inherit; letter-spacing: 0; }
   .marbles { display: flex; flex-wrap: wrap; gap: 14px 16px; margin-top: 16px; }
-  .habit { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 64px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; border-radius: 16px; }
-  .nm { max-width: 72px; text-align: center; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
-  .marble { width: 52px; height: 52px; border-radius: 50%; position: relative; display: block; isolation: isolate;
-    background: radial-gradient(circle at 50% 120%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 45%), radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .55), rgba(225, 231, 241, .55) 70%, rgba(200, 208, 222, .85));
+  .habit { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 72px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; border-radius: 16px; }
+  .nm { max-width: 80px; text-align: center; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+  /* a clear marble with a faint seed of the habit's colour in its core; checking in fills it */
+  .marble { width: 56px; height: 56px; border-radius: 50%; position: relative; display: block; isolation: isolate;
+    background: radial-gradient(circle at 50% 120%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 45%), radial-gradient(circle at 52% 64%, color-mix(in srgb, var(--c) 26%, transparent), transparent 40%), radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .55), rgba(225, 231, 241, .55) 70%, rgba(200, 208, 222, .85));
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), inset -4px -6px 12px rgba(14, 21, 48, .08), 0 0 0 .5px rgba(14, 21, 48, .2);
     transition: transform var(--t-fast, 160ms) var(--spring, ease); }
   .marble i { position: absolute; left: 22%; top: 14%; width: 30%; height: 20%; border-radius: 50%; background: #fff; filter: blur(1.5px); transform: rotate(-30deg); }

@@ -248,7 +248,7 @@ export interface Nudge { id: string; runs: Run[]; color: string; go: NudgeGo }
 
 export function gentleNudges(i: NudgeInput, max = 3): Nudge[] {
   const out: Nudge[] = [];
-  if (i.overdue > 0) out.push({ id: 'drift', color: 'var(--mod-reset)', go: 'triage', runs: [{ text: `${countWord(i.overdue)} ${i.overdue === 1 ? 'thing' : 'things'} drifted from earlier days. ` }, { text: 'Give them a new date', bold: true }] });
+  if (i.overdue > 0) out.push({ id: 'drift', color: 'var(--mod-reset)', go: 'triage', runs: [{ text: `${countWord(i.overdue)} ${i.overdue === 1 ? 'thing' : 'things'} drifted. ` }, { text: i.overdue === 1 ? 'Pick a new day' : 'Pick new days', bold: true }] });
   if (i.reset) out.push({ id: 'reset', color: 'var(--mod-insights)', go: 'reset', runs: [{ text: i.reset === 'ready' ? 'Weekly reset is ready' : 'Last week can still be reset' }] });
   if (i.later > 0) out.push({ id: 'later', color: 'var(--mod-goals)', go: 'later', runs: [{ text: `${countWord(i.later)} ${i.later === 1 ? 'thing is' : 'things are'} resting in ` }, { text: 'Later', bold: true }] });
   const ev = [...i.upcoming].sort((a, b) => a.days - b.days)[0];

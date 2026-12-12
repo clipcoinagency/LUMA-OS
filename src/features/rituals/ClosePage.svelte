@@ -2,7 +2,7 @@
   // New looks: Close the day — an evening ritual. 1 what you finished, 2 loose ends (tomorrow / next
   // week / someday / done), 3 one line about today with a mood, 4 tomorrow at a glance. Closing saves
   // the line as a journal note; nothing else changes unless you move a loose end yourself.
-  import { MoonStar, CheckCircle2, ArrowRight, CalendarClock, Sparkles, Gem, Moon, Share2 } from '@lucide/svelte';
+  import { MoonStar, CheckCircle2, ArrowRight, CalendarClock, Sparkles, Gem, Moon, Share2, Check } from '@lucide/svelte';
   import PageKicker from '../modules/PageKicker.svelte';
   import Card from '../../lib/ui/Card.svelte';
   import Button from '../../lib/ui/Button.svelte';
@@ -237,10 +237,11 @@
 {#if s}
 <div class="gs" class:phone>
   <section class="hero" aria-labelledby="seal-h">
-    <div class="big" bind:this={bigEl}>
+    <div class="big" bind:this={bigEl} style="--sz:{phone ? 228 : 420}px">
       <Crystal {layers} size={phone ? 228 : 420} {sealed}
         label={`Today’s crystal, ${Math.round(crystal.poured * 100)}% poured${sealed ? ', sealed' : ''}`} />
       <span class="flash" bind:this={flashEl} aria-hidden="true"></span>
+      {#if sealed}<span class="seal-mark" class:fresh={sealedNow} aria-hidden="true"><Check size={phone ? 13 : 17} strokeWidth={3} /></span>{/if}
     </div>
     <div class="copy">
       <p class="ek"><span>Close the day</span> · {dateLine}</p>
@@ -456,6 +457,16 @@
     clip-path: polygon(8% 27.6%, 50% 1.5%, 92% 27.6%, 92% 92.5%, 70.6% 96.3%, 29.4% 96.3%, 8% 92.5%);
     background: radial-gradient(60% 55% at 50% 45%, transparent 62%, rgba(255, 255, 255, .85) 92%), linear-gradient(160deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 38%);
   }
+  /* sealed: a small white seal set on the point's front facet, like a wax mark on glass (pops in as the cap closes) */
+  .seal-mark {
+    position: absolute; left: 50%; top: calc(24px + var(--sz) * .17); z-index: 3; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+    display: grid; place-items: center; color: var(--text); pointer-events: none;
+    background: radial-gradient(circle at 35% 28%, #fff, rgba(255, 255, 255, .9) 60%, rgba(238, 241, 248, .92));
+    box-shadow: inset 0 1px 0 #fff, inset 0 -2px 4px rgba(14, 21, 48, .08), 0 0 0 .5px rgba(14, 21, 48, .18), 0 6px 14px -6px rgba(14, 21, 48, .35);
+  }
+  .seal-mark.fresh { animation: seal-in 520ms 380ms var(--spring, cubic-bezier(.34, 1.4, .5, 1)) both; }
+  @keyframes seal-in { from { opacity: 0; transform: scale(.4); } }
+  .gs.phone .seal-mark { top: calc(8px + var(--sz) * .17); width: 26px; height: 26px; margin: -13px 0 0 -13px; }
   .copy { position: relative; z-index: 2; min-width: 0; max-width: 640px; }
   .ek { margin: 0; font: 600 13px/1.3 var(--font-body); color: var(--text-3); }
   .ek span { color: var(--text); }

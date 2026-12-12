@@ -79,7 +79,7 @@
   /* one row of numbers that wraps as a whole (never a hole): the lead a little wider, a hairline between each */
   :global(:root[data-style='glass']) .grid { gap: 0; margin-left: -28px; border-top: 1px solid var(--border); }
   :global(:root[data-style='glass']) .st, :global(:root[data-style='glass']) .st.mood { flex: 1 1 150px; }
-  :global(:root[data-style='glass']) .st.lead { flex: 1.5 1 230px; }
+  :global(:root[data-style='glass']) .st.lead { flex: 1 1 150px; }
   :global(:root[data-style='glass']) .st {
     padding: 22px 20px 14px 28px; background: none; border: 0; border-radius: 0; box-shadow: inset 1px 0 0 var(--border); -webkit-backdrop-filter: none; backdrop-filter: none;
   }
@@ -91,13 +91,15 @@
   }
   :global(:root[data-style='glass']) .ic :global(svg) { display: none; }
   :global(:root[data-style='glass']) .v { font: 220 64px/.92 var(--font-display); letter-spacing: -0.055em; }
-  :global(:root[data-style='glass']) .lead .v { font-size: 84px; }
-  :global(:root[data-style='glass']) .mood .v { font: 300 52px/.92 var(--font-display); letter-spacing: -0.045em; color: var(--text); }
+  /* one size for every number: the row reads as one line of type, every label on the same baseline */
+  :global(:root[data-style='glass']) .lead .v { font-size: 64px; }
+  :global(:root[data-style='glass']) .mood .v { font: 300 58px/1.02 var(--font-display); letter-spacing: -0.045em; color: var(--text); padding-top: 3px; }
   :global(:root[data-style='glass']) .l { margin-top: 8px; font: 600 14px var(--font-body); color: var(--text-2); }
   :global(:root[data-style='glass']) .sub { font-size: 13px; color: var(--text-3); }
   @media (max-width: 520px) {
     :global(:root[data-style='glass']) .st, :global(:root[data-style='glass']) .st.lead, :global(:root[data-style='glass']) .st.mood { flex: 1 1 40%; }
     :global(:root[data-style='glass']) .st { padding: 18px 12px 14px 28px; border-bottom: 1px solid var(--border); }
     :global(:root[data-style='glass']) .v, :global(:root[data-style='glass']) .lead .v { font-size: 52px; }
+    :global(:root[data-style='glass']) .mood .v { font-size: 48px; padding-top: 2px; }
   }
 </style>

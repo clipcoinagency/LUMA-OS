@@ -80,7 +80,12 @@
   const whenChip = $derived.by(() => {
     if (!parsed) return null;
     if (slot) return `${formatDateKey(slot.date, { weekday: 'short' })} ${timeLabel(slot.time)}`;
-    if (parsed.dueDate || parsed.dueTime) return `${parsed.dueDate ? (parsed.dueDate === today ? 'Today' : formatDateKey(parsed.dueDate, { weekday: 'short', day: 'numeric' })) : 'Today'}${parsed.dueTime ? ' ' + timeLabel(parsed.dueTime) : ''}`;
+    if (parsed.dueDate || parsed.dueTime) {
+      // within the coming week the weekday is enough ("Sun 6:00 pm"); further out it carries the date
+      const d = parsed.dueDate, n = d ? diffDays(today, d as DateKey) : 0;
+      const dl = !d || n === 0 ? 'Today' : n > 0 && n < 7 ? formatDateKey(d, { weekday: 'short' }) : formatDateKey(d, { weekday: 'short', day: 'numeric' });
+      return `${dl}${parsed.dueTime ? ' ' + timeLabel(parsed.dueTime) : ''}`;
+    }
     return null;
   });
 
@@ -96,13 +101,16 @@
     openQuick(kind, { draft: { title } });
   }
   const tiles = $derived(enabledQuickActions(true).slice(0, 12));
+  // inside "Create" the verb is implied: "New reminder" → "Reminder", "Add task" → "Task", "Log workout" → "Workout"
+  // (it also keeps the tile from sharing a name with the primary "Add task" button)
+  const short = (l: string) => { const t = l.replace(/^(New|Add|Log) /, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
   // the accent, darkened just enough for the white label on the primary button (≥ 4.5:1 on its lighter top)
   const acc = $derived.by(() => { void app.settings?.theme; return safeInk('var(--accent)', 5.8); });
 </script>
 
 <div class="gc" style="--acc:{acc}">
   <div class="well" class:typing>
-    <CaptureInput bind:value={text} autofocus onsubmit={() => void add()} label="What do you want to add?" placeholder="Try “Call mum tomorrow 6pm !high”" />
+    <CaptureInput bind:value={text} autofocus onsubmit={() => void add()} label="What do you want to add?" placeholder="Try “Call mum 6pm !high”" />
     {#if typing && parsed}
       <div class="chips" aria-live="polite">
         <button type="button" class="chip" style="--c:var(--mod-tasks)" onclick={() => (override = kind === 'task' ? 'reminder' : 'task')} aria-label="Type: {kind === 'task' ? 'Task' : 'Reminder'}. Switch to {kind === 'task' ? 'reminder' : 'task'}">
@@ -137,7 +145,7 @@
       {#each tiles as a (a.id)}
         <button type="button" class="tile" style="--c:{a.color}" onclick={() => { onrun?.(); a.run(); }}>
           <span class="gi" aria-hidden="true"><i class="back"></i><i class="front"><a.icon size={22} /></i></span>
-          <span class="tl">{a.label}</span>
+          <span class="tl">{short(a.label)}</span>
         </button>
       {/each}
     </div>
@@ -148,7 +156,10 @@
   .gc { display: grid; gap: 18px; }
   .well { border-radius: 24px; padding: 6px 16px; background: rgba(14, 21, 48, .04); box-shadow: inset 0 0 0 .5px var(--border-strong); --ci-size: 20px; --ci-h: 48px; --ci-weight: 500;
     transition: background var(--t-fast, 160ms) ease, box-shadow var(--t-fast, 160ms) ease; }
-  .well:focus-within { background: #fff; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 82%, #000), 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), 0 10px 24px -16px rgba(14, 21, 48, .25); }
+  /* focused: the well lifts into a white glass card — a neutral ink rim (≥ 3:1 on the sheet), never an accent
+     "error" outline */
+  .well:focus-within { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .9));
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1.25px rgba(14, 21, 48, .46), 0 0 0 4px rgba(14, 21, 48, .05), 0 14px 30px -18px rgba(14, 21, 48, .32); }
   .well.typing { padding-bottom: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px 0 9px; border-radius: 15px; font: inherit; font-size: 13px; font-weight: 600; border: 0;
@@ -193,6 +204,15 @@
     background: linear-gradient(150deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .36)); -webkit-backdrop-filter: blur(5px) saturate(1.8); backdrop-filter: blur(5px) saturate(1.8);
     box-shadow: inset 1.2px 1.2px 0 rgba(255, 255, 255, .95), inset -1px -1px 0 rgba(255, 255, 255, .5), 0 0 0 .5px rgba(14, 21, 48, .12), 0 6px 14px -6px rgba(14, 21, 48, .28); }
   @media (max-width: 420px) { .tiles { gap: 12px 2px; } .gi { transform: scale(.92); } }
+  /* phone: the landing line gets the full width; Edit + a full-width primary button below it */
+  @media (max-width: 519px) {
+    .well { padding: 6px 14px; }
+    .chips { gap: 4px; }
+    .chip { height: 28px; padding: 0 8px 0 6px; gap: 3px; font-size: 12.5px; letter-spacing: -.01em; }
+    .lands { grid-template-columns: minmax(0, 1fr); }
+    .acts { gap: 8px; }
+    .add { flex: 1; justify-content: center; }
+  }
   @media (prefers-reduced-motion: reduce) { .mb.ghost { animation: none; } }
   @media (prefers-reduced-transparency: reduce) { .gi .front { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
   :global([data-reduce-transparency='true']) .gi .front { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }

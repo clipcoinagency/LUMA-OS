@@ -15,7 +15,7 @@
   import { MOODS } from '../../lib/moods';
   import { formatDateKey, type DateKey } from '../../lib/util/dates';
   import {
-    activityLevel, dateOf, inkLayers, longestRun, monthLength, monthMoodLayers, moodCounts, moodPeaks, steadiestStretch, topMood, yearOf,
+    activityLevel, dateOf, inkLayers, longestRun, monthLength, monthMoodBands, moodCounts, moodPeaks, steadiestStretch, topMood, yearOf,
     type InkKind, type MoodValue,
   } from '../../lib/domain/year';
   import type { InkDay } from '../../lib/domain/almanac';
@@ -157,7 +157,7 @@
     const first = mo.days[0]!, last = mo.days[mo.days.length - 1]!;
     const future = first > clock.today, done = last < clock.today;
     let layers: { color: string; frac: number }[] = [];
-    if (shown === 'mood') layers = monthMoodLayers(moods, year, mo.m).map((l) => ({ color: GLASS_MOOD[l.value], frac: l.frac }));
+    if (shown === 'mood') layers = monthMoodBands(moods, year, mo.m).map((l) => ({ color: GLASS_MOOD[l.value], frac: l.frac }));
     else layers = inkLayers(mo.days.map((d) => ink.get(d)).filter((x): x is InkDay => !!x), mo.n * 5).map((l) => ({ color: cssColor(INK_COLOR[l.kind]), frac: l.frac }));
     const logged = shown === 'mood' ? mo.days.filter((d) => moods.has(d)).length : mo.days.filter((d) => (ink.get(d)?.score ?? 0) > 0).length;
     return { ...mo, layers, future, done, logged, now: !future && !done };
@@ -263,7 +263,7 @@
   </div>
 
   <div class="shelf">
-    <div class="sk"><p class="k">Month crystals</p><p>Every {shown === 'mood' ? 'logged day, poured by mood' : 'day, poured by what you did'}.</p></div>
+    <div class="sk"><p class="k">Month crystals</p><p>Every {shown === 'mood' ? 'logged day, poured by mood, week by week' : 'day, poured by what you did'}.</p></div>
     <ol class="cr" aria-label="Month crystals">
       {#each shelf as mo (mo.m)}
         <li class:now={mo.now} class:future={mo.future}>
@@ -299,7 +299,7 @@
   /* the light the window throws onto the paper (behind the frame, so it shows below it and faintly through it) */
   .fwrap { position: relative; isolation: isolate; }
   .throw { position: absolute; left: 40px; right: 24px; top: 24px; bottom: 24px; width: calc(100% - 64px); height: calc(100% - 48px); z-index: -1;
-    transform: translateY(30px) skewX(-5deg); filter: blur(16px) saturate(1.3); opacity: .42; mix-blend-mode: multiply; image-rendering: auto; pointer-events: none; }
+    transform: translate(10px, 38px) skewX(-6deg); filter: blur(18px) saturate(1.5); opacity: .56; mix-blend-mode: multiply; image-rendering: auto; pointer-events: none; }
   .px-grid { display: grid; grid-template-columns: 22px repeat(31, minmax(0, 1fr)); gap: 5px 4px; position: relative; }
   .px-grid > * { grid-row: var(--a); grid-column: var(--b); }
   .ml { display: grid; place-items: center; font: 500 11px var(--font-mono); color: var(--text-3); }
@@ -407,12 +407,15 @@
   /* a phone: months become columns (12 across), days run down */
   @container (max-width: 560px) {
     .frame { padding: 16px 12px 16px 8px; border-radius: 22px; }
-    .throw { left: 8px; right: 12px; top: 30px; width: calc(100% - 20px); height: calc(100% - 46px); }
+    .throw { left: 8px; right: 12px; top: 30px; width: calc(100% - 20px); height: calc(100% - 46px); transform: translateY(22px); }
     .px-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px 4px; }
     .px-grid > * { grid-row: var(--b); grid-column: var(--a); }
     .ml { grid-row: 1 !important; padding-bottom: 2px; }
     .px { aspect-ratio: 2 / 1; border-radius: 4px; }
     .big b { font-size: 60px; }
+    .legend { gap: 6px 11px; font-size: 12.5px; }
+    .legend li { gap: 5px; }
+    .legend i { width: 12px; height: 12px; }
   }
   @media (prefers-reduced-motion: reduce) { .loupe { animation: none; } .px { transition: none; } }
   @media (prefers-reduced-transparency: reduce) { .loupe { -webkit-backdrop-filter: none; backdrop-filter: none; background: #fff; } }

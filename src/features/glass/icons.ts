@@ -24,7 +24,8 @@ export function resolveColor(css: string): string {
   if (!probe) {
     probe = document.createElement('span');
     probe.setAttribute('aria-hidden', 'true');
-    probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
+    // no transition: a global colour transition (or reduced motion's 0.01ms one) would report the previous value
+    probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;transition:none !important;animation:none !important';
     document.body.appendChild(probe);
   }
   probe.style.color = '';

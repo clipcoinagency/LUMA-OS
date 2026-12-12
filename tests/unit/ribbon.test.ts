@@ -147,7 +147,7 @@ describe('gentleNudges', () => {
   it('soft wording, at most three, never a red colour', () => {
     const n = gentleNudges({ overdue: 4, later: 2, reset: 'ready', upcoming: [{ title: 'Mum’s birthday', days: 9 }], goalBehind: 'Read 12 books', cardsDue: 3 });
     expect(n).toHaveLength(3);
-    expect(n[0]!.runs.map((r) => r.text).join('')).toBe('Four things drifted from earlier days. Give them a new date');
+    expect(n[0]!.runs.map((r) => r.text).join('')).toBe('Four things drifted. Pick new days');
     expect(n.every((x) => !/danger|calendar\)/.test(x.color))).toBe(true);
   });
   it('nothing to say → nothing', () => {

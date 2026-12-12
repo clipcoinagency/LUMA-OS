@@ -419,6 +419,28 @@ export function monthMoodLayers(moods: Map<DateKey, MoodValue>, year: number, mo
   return out;
 }
 
+/** The same month poured in broad weekly bands, for a small crystal where a layer a day reads as noise: each week
+ *  (1–7, 8–14, 15–21, 22–28, 29–end) is one band of its most common mood (a tie goes to the week's latest such day),
+ *  as thick as the days logged in it; neighbouring weeks of the same mood merge. Same total fill as the daily layers. */
+export function monthMoodBands(moods: Map<DateKey, MoodValue>, year: number, month: number): { value: MoodValue; frac: number }[] {
+  const n = monthLength(year, month), out: { value: MoodValue; frac: number }[] = [];
+  for (let start = 1; start <= n; start += 7) {
+    const count = [0, 0, 0, 0, 0, 0], last = [0, 0, 0, 0, 0, 0];
+    let k = 0;
+    for (let d = start; d < start + 7 && d <= n; d++) {
+      const v = moods.get(dateOf(year, month, d));
+      if (!v) continue;
+      count[v]!++; last[v] = d; k++;
+    }
+    if (!k) continue;
+    let best = 1;
+    for (let v = 2; v <= 5; v++) if (count[v]! > count[best]! || (count[v] === count[best] && last[v]! > last[best]!)) best = v;
+    const value = best as MoodValue, prev = out[out.length - 1];
+    if (prev && prev.value === value) prev.frac += k / n; else out.push({ value, frac: k / n });
+  }
+  return out;
+}
+
 export type InkKind = 'tasks' | 'habits' | 'focus' | 'reading' | 'notes';
 /** bottom → top in a crystal */
 export const INK_KINDS: readonly InkKind[] = ['habits', 'tasks', 'focus', 'reading', 'notes'];

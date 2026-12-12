@@ -135,7 +135,7 @@
 
     <!-- internal reflection: the colour bounces up into the point, mirrored and softened -->
     {#if top && !sealed}
-      <g clip-path="url(#{id}-cav)" opacity=".34">
+      <g clip-path="url(#{id}-cav)" opacity=".22">
         <g transform="translate(0 {(2 * yLevel - 6).toFixed(1)}) scale(1 -1)" filter="url(#{id}-blur)">{@render liquid()}</g>
         <rect x="0" y="0" width={W} height={Math.max(0, yLevel - 2).toFixed(1)} fill="url(#{id}-fade)" />
       </g>
@@ -189,7 +189,7 @@
   .pool .tint { width: 26%; height: 30%; background: radial-gradient(closest-side, var(--c), transparent); opacity: .42; filter: blur(9px); }
   .pool .core { left: 44%; width: 20%; top: 44%; height: 15%; background: radial-gradient(closest-side, #fff, rgba(255, 255, 255, 0)); filter: blur(2px); }
   .pool .ring { left: 32%; width: 46%; top: 26%; height: 52%;
-    background: conic-gradient(from 200deg, transparent, rgba(255, 60, 110, .45), rgba(255, 200, 60, .45), rgba(60, 220, 140, .45), rgba(50, 160, 255, .45), rgba(130, 90, 255, .45), transparent 70%);
+    background: conic-gradient(from 200deg, transparent, rgba(255, 60, 110, .62), rgba(255, 200, 60, .62), rgba(60, 220, 140, .62), rgba(50, 160, 255, .62), rgba(130, 90, 255, .62), transparent 70%);
     -webkit-mask: radial-gradient(closest-side, transparent 55%, #000 70%, transparent 90%); mask: radial-gradient(closest-side, transparent 55%, #000 70%, transparent 90%); filter: blur(3px); }
   .pool .lit { position: absolute; left: 30%; width: 50%; top: 20%; height: 60%; border-radius: 50%; opacity: 0;
     background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0)); }

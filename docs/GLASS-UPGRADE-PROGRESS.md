@@ -55,3 +55,8 @@ Steps:
 - RUNNING build workflow wf_29310820-5c1 (script lifeos-clear-glass-build-wf_29310820-5c1.js): 4 packages (material / shell / home / year) each + art-director polish pass. If interrupted (usage limit), first `git add -A src tests && git commit -m "WIP"`, then re-run with resumeFromRunId "wf_29310820-5c1" after adding a RESUMING note to COMMON in the script (like the earlier fix workflow).
 - After it: npm run build, vitest, svelte-check, full e2e sweep (node scripts/_e2e-all.mjs routines study year braindump); fix; screenshots with scripts/agency/_show-glass.mjs <outdir> (+ glass close/year/dump shots); send to user. NEVER push.
 - 12 Dec 09:20: the 01:35 and 04:16 runs were both cut by the 5-hour limit; partial work committed as 75ed2d6 (35 files + new glass components). Build workflow RESUMED (same run id wf_29310820-5c1, builders told to continue the partial work). Next resume cron: 14:16.
+
+## Status 12 Dec ~23:20 — Glass v2 BUILT and shown to the user (screenshots sent). WAITING for the user's verdict. Do NOT push.
+- Commits on upgrade-10 up to d7e4b01 (local only). Unit 561 pass, svelte-check 0 errors, build ok (2.18 MB). e2e: all suites pass when run alone (v2/pickers/widgets/dashboard flaked only under load).
+- Screenshot harness: scripts/agency/_show-glass.mjs <outdir> [looks] with SHOW_DAY=1 SHOW_TIME=... (dev helper, not shipped).
+- Known open items: lens magnified label shows a doubled edge at the lens boundary; vermilion reads redder than the prototypes (contrast); real-phone performance of Glass unmeasured; Android widgets not restyled for Glass.

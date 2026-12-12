@@ -137,9 +137,25 @@ export function clarityOf(s: Pick<Settings, 'glassClarity' | 'glassTint'> | null
   return s?.glassClarity ?? (s?.glassTint ? 'frosted' : 'balanced');
 }
 export function applyClarity(s: Pick<Settings, 'glassClarity' | 'glassTint'> | null | undefined) {
-  const c = clarityOf(s);
+  const os = osReducedTransparency();
+  const c = os ? 'frosted' : clarityOf(s);
   document.documentElement.dataset.clarity = c;
   document.documentElement.dataset.glassTint = String(c === 'frosted');
+  // the OS "reduce transparency" preference, mirrored as an attribute so component rules keyed on
+  // html[data-reduce-transparency] (add bar, river, create sheet, shell) answer it too, not only the media query
+  document.documentElement.dataset.reduceTransparency = String(os);
+  if (!rtWatch && typeof matchMedia === 'function') {
+    try {
+      rtWatch = matchMedia('(prefers-reduced-transparency: reduce)');
+      rtWatch.addEventListener?.('change', () => applyClarity(lastClarity));
+    } catch { /* old engines */ }
+  }
+  lastClarity = s ? { glassClarity: s.glassClarity, glassTint: s.glassTint } : null;
+}
+let rtWatch: MediaQueryList | null = null;
+let lastClarity: Pick<Settings, 'glassClarity' | 'glassTint'> | null = null;
+function osReducedTransparency(): boolean {
+  try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-transparency: reduce)').matches; } catch { return false; }
 }
 /** kept for callers of the old API: tinted = frosted, untinted = balanced */
 export function applyGlassTint(tint: boolean) { applyClarity({ glassTint: tint }); }

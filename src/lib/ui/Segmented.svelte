@@ -127,7 +127,7 @@
      and magnifies the track, 1.12×: lens.ts, { xl }) */
   :global(:root[data-style='glass']) .seg {
     border: 0; padding: 4px; border-radius: 999px;
-    background: linear-gradient(var(--light), rgba(255, 255, 255, .5), rgba(255, 255, 255, .22)), rgba(14, 21, 48, .045);
+    background: linear-gradient(var(--light), rgba(255, 255, 255, .42), rgba(255, 255, 255, .14)), rgba(14, 21, 48, .065);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -1px 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(14, 21, 48, .12), inset 0 1px 3px rgba(14, 21, 48, .07);
     -webkit-backdrop-filter: blur(10px) saturate(1.7); backdrop-filter: blur(10px) saturate(1.7);
   }

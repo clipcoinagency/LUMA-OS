@@ -43,7 +43,7 @@
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); };
   });
 
-  const R = 12, C = 2 * Math.PI * R;
+  const R = 14.5, C = 2 * Math.PI * R;
   const f = $derived(focus.active);
   const show = $derived(!!f || !!data);
   const ring = $derived(f ? focus.progress : (data?.progress ?? 0));
@@ -51,6 +51,8 @@
   const eyebrow = $derived(f ? (focus.reached ? 'Done' : f.pausedAt ? 'Paused' : 'Focus') : data?.kind === 'now' ? 'Now' : data?.kind === 'evening' ? 'Evening' : 'Next');
   const title = $derived(f ? f.label : (data?.title ?? ''));
   const time = $derived(f ? (focus.reached ? '' : focus.clock) : (data?.time ?? ''));
+  const detail = $derived(f ? (focus.reached ? 'time is up' : f.pausedAt ? 'on hold' : 'in progress') : (data?.detail ?? ''));
+  const live = $derived(f ? !f.pausedAt && !focus.reached : data?.kind === 'now');
   const timeLong = $derived(f ? (focus.reached ? 'time is up' : `${focus.clock} left`) : (data?.timeLong ?? ''));
 
   function open() {
@@ -73,13 +75,18 @@
 {#if show}
   <div class="nowpill" class:tucked role="group" aria-label="Now" style="--c:{color}">
     <button type="button" class="main press" onclick={open} tabindex={tucked ? -1 : 0}
-      aria-label="{eyebrow}: {title}{timeLong ? `, ${timeLong}` : ''}. Open.">
-      <svg class="ring" viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
-        <circle cx="15" cy="15" r={R} class="track" />
-        {#if ring > 0}<circle cx="15" cy="15" r={R} class="arc" stroke-dasharray={C} stroke-dashoffset={C * (1 - Math.min(1, ring))} transform="rotate(-90 15 15)" />{/if}
-        <circle cx="15" cy="15" r="4" class="dot" />
-      </svg>
-      <span class="txt"><b>{eyebrow}</b><span class="sep" aria-hidden="true">·</span><span class="ttl">{title}</span></span>
+      aria-label="{eyebrow}: {title}{detail ? `, ${detail}` : ''}{timeLong ? `, ${timeLong}` : ''}. Open.">
+      <span class="ringwrap" class:live aria-hidden="true">
+        <svg class="ring" viewBox="0 0 34 34" width="34" height="34">
+          <circle cx="17" cy="17" r={R} class="track" />
+          {#if ring > 0}<circle cx="17" cy="17" r={R} class="arc" stroke-dasharray={C} stroke-dashoffset={C * (1 - Math.min(1, ring))} transform="rotate(-90 17 17)" />{/if}
+        </svg>
+        <span class="bead"></span>
+      </span>
+      <span class="txt">
+        <span class="eye"><b>{eyebrow}</b>{#if detail}<span class="sep" aria-hidden="true">·</span><span class="det">{detail}</span>{/if}</span>
+        <span class="ttl">{title}</span>
+      </span>
       {#if time}<span class="time num">{time}</span>{/if}
     </button>
     <button type="button" class="act press" onclick={act} aria-label={actLabel} tabindex={tucked ? -1 : 0}>
@@ -93,7 +100,8 @@
     position: fixed; z-index: var(--z-nav); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right));
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 62px + 10px);
     display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 6px 0 4px; border-radius: 999px; isolation: isolate;
-    background: var(--g-reg-fill, linear-gradient(180deg, rgba(255, 255, 255, .84), rgba(255, 255, 255, .64)));
+    /* Regular glass, a touch fuller: it carries two lines of small text over whatever scrolls under it */
+    background: linear-gradient(var(--light, 180deg), rgba(255, 255, 255, .88), rgba(255, 255, 255, .74));
     box-shadow: var(--g-inner, inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -14px 24px -18px #fff),
       var(--hairline-out, 0 0 0 .5px rgba(14, 21, 48, .1)), var(--shadow-over-text, 0 1px 1px rgba(14, 21, 48, .05), 0 18px 40px -18px rgba(14, 21, 48, .24));
     -webkit-backdrop-filter: blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9)); backdrop-filter: blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9));
@@ -115,14 +123,25 @@
     position: relative; flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 6px;
     border: 0; background: none; color: var(--text); border-radius: 999px; cursor: pointer; text-align: left; font: inherit;
   }
-  .ring { flex: none; }
-  .track { fill: none; stroke: rgba(14, 21, 48, .1); stroke-width: 3; }
+  /* the ring: progress through the block in its own colour, around a small glass bead of that colour */
+  .ringwrap { position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; }
+  .ring { position: absolute; inset: 0; }
+  .track { fill: none; stroke: rgba(14, 21, 48, .09); stroke-width: 3; }
   .arc { fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 600ms var(--ease-out); }
-  .dot { fill: var(--c); }
-  .txt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 5px; font-size: 14.5px; letter-spacing: -0.01em; white-space: nowrap; }
-  .txt b { font-weight: 700; color: var(--text); flex: none; }
-  .sep { color: var(--text-3); flex: none; }
-  .ttl { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .bead {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 30%, color-mix(in srgb, var(--c) 40%, #fff), var(--c) 62%, color-mix(in srgb, var(--c) 70%, #000));
+    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .5), 0 0 0 .5px color-mix(in srgb, var(--c) 60%, #000), 0 2px 4px -1px color-mix(in srgb, var(--c) 60%, transparent);
+  }
+  /* something is running right now: the bead breathes (never under reduced motion) */
+  .ringwrap.live .bead { animation: np-breathe 2.4s ease-in-out infinite; }
+  @keyframes np-breathe { 50% { scale: .78; } }
+  .txt { flex: 1; min-width: 0; display: grid; gap: 1px; white-space: nowrap; line-height: 1.15; }
+  .eye { display: flex; align-items: baseline; gap: 4px; min-width: 0; font-size: 12px; font-weight: 500; color: var(--text-2); letter-spacing: 0; }
+  .eye b { font-weight: 650; color: var(--text); flex: none; }
+  .sep { flex: none; }
+  .det { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ttl { color: var(--text); font-size: 15px; font-weight: 600; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .time { flex: none; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12.5px; font-weight: 500; color: var(--text-2); letter-spacing: -0.01em; }
   .act {
     position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer; color: var(--text);

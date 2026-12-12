@@ -18,7 +18,7 @@
         const v = rnd();
         const fleck = rnd() > 0.985 ? 0.5 : 0;   // the odd darker fibre fleck
         d[i] = 15; d[i + 1] = 21; d[i + 2] = 48;
-        d[i + 3] = Math.round((v * v * 0.09 + fleck * 0.12) * 255);
+        d[i + 3] = Math.round((v * v * 0.075 + fleck * 0.1) * 255);
       }
       ctx.putImageData(img, 0, 0);
       grainUrl = c.toDataURL('image/png');

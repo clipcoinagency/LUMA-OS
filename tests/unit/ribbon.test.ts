@@ -114,6 +114,14 @@ describe('layoutLabels', () => {
     expect(out.b).toBe('below');
     expect(out.c).toBe('below');   // 'above' is still taken by a's long label
   });
+  it('with no squeeze allowed, a label that fits neither side is left out', () => {
+    const out = layoutLabels([
+      { id: 'a', x0: 0, x1: 20, text: 200 },
+      { id: 'b', x0: 30, x1: 50, text: 200 },
+      { id: 'c', x0: 60, x1: 80, text: 50 },
+    ], 64, 10, 0);
+    expect([out.a, out.b, out.c]).toEqual(['above', 'below', 'none']);
+  });
 });
 
 describe('briefing', () => {

@@ -18,6 +18,7 @@
   import { diffDays, formatDateKey, type DateKey } from '../../lib/util/dates';
   import { parseLine, reminderSlot, saveLine } from './submit';
   import { safeInk } from './icons';
+  import { app } from '../../lib/app.svelte';
 
   let { onrun }: { onrun?: () => void } = $props();
   let text = $state('');
@@ -81,9 +82,11 @@
     openQuick(kind, { draft: { title } });
   }
   const tiles = $derived(enabledQuickActions(true).slice(0, 12));
+  // the accent, darkened just enough for the white label on the primary button (≥ 4.5:1 on its lighter top)
+  const acc = $derived.by(() => { void app.settings?.theme; return safeInk('var(--accent)', 5.8); });
 </script>
 
-<div class="gc">
+<div class="gc" style="--acc:{acc}">
   <div class="well" class:typing>
     <CaptureInput bind:value={text} autofocus onsubmit={() => void add()} label="What do you want to add?" placeholder="Call mum tomorrow 6pm !high" />
     {#if typing && parsed}
@@ -127,7 +130,7 @@
   .gc { display: grid; gap: 18px; }
   .well { border-radius: 24px; padding: 6px 16px; background: rgba(14, 21, 48, .04); box-shadow: inset 0 0 0 .5px var(--border-strong); --ci-size: 20px; --ci-h: 48px; --ci-weight: 500;
     transition: background var(--t-fast, 160ms) ease, box-shadow var(--t-fast, 160ms) ease; }
-  .well:focus-within { background: #fff; box-shadow: inset 0 0 0 .5px var(--border-strong), 0 1px 0 #fff, var(--focus); }
+  .well:focus-within { background: #fff; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 82%, #000), 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), 0 10px 24px -16px rgba(14, 21, 48, .25); }
   .well.typing { padding-bottom: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px 0 9px; border-radius: 15px; font: inherit; font-size: 13px; font-weight: 600; border: 0;
@@ -135,9 +138,9 @@
   button.chip { cursor: pointer; }
   button.chip:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
   .lands { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
-  .mini { grid-column: 1 / -1; position: relative; height: 20px; border-radius: 10px; overflow: hidden; background: rgba(14, 21, 48, .045); box-shadow: inset 0 1px 2px rgba(14, 21, 48, .08);
+  .mini { grid-column: 1 / -1; position: relative; height: 28px; border-radius: 14px; overflow: hidden; background: rgba(14, 21, 48, .045); box-shadow: inset 0 1px 2px rgba(14, 21, 48, .08);
     -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-  .mb { position: absolute; top: 3px; height: 14px; border-radius: 7px; background: linear-gradient(180deg, color-mix(in srgb, var(--cs) 80%, #fff), var(--cs)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+  .mb { position: absolute; top: 4px; height: 20px; border-radius: 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--cs) 80%, #fff), var(--cs)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
   .mb.ghost { background: color-mix(in srgb, var(--accent) 8%, #fff); box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--accent) 80%, #000); outline-offset: -1.5px; animation: breathe 1.6s ease-in-out infinite; }
   @keyframes breathe { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); } }
   .lands p { font-size: 14px; color: var(--text-2); line-height: 1.35; }
@@ -145,8 +148,8 @@
   .edit { height: 40px; padding: 0 12px; border: 0; background: none; color: var(--text-2); font: inherit; font-weight: 600; cursor: pointer; border-radius: 20px; }
   .edit:hover { color: var(--text); }
   .add { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px 0 14px; border-radius: 22px; border: 0; cursor: pointer; font: inherit; font-weight: 650; font-size: 15px; color: #fff; text-transform: none;
-    background: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent) 60%, color-mix(in srgb, var(--accent) 88%, #000));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 .5px color-mix(in srgb, var(--accent) 70%, #000), 0 10px 22px -8px color-mix(in srgb, var(--accent) 70%, transparent); text-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+    background: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, color-mix(in srgb, var(--acc) 90%, #fff), var(--acc) 60%, color-mix(in srgb, var(--acc) 88%, #000));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 .5px color-mix(in srgb, var(--acc) 70%, #000), 0 10px 22px -8px color-mix(in srgb, var(--accent) 70%, transparent); text-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
   .add:disabled { opacity: .5; cursor: default; }
 
   .start h3 { font-size: 13px; font-weight: 600; color: var(--text-3); margin: 0 4px 10px; font-family: inherit; letter-spacing: 0; }

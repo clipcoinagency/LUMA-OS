@@ -70,4 +70,31 @@
   .sub { color: var(--text-2); font-size: var(--text-xs); overflow-wrap: anywhere; }
   @media (max-width: 520px) { .st { flex-basis: 136px; padding: var(--space-4); } .st.lead { flex-basis: 280px; } .st.mood { flex-basis: 160px; } .v { font-size: var(--text-2xl); } .lead .v { font-size: var(--text-3xl); } }
   :global(:root[data-style='almanac']) .ic { border-radius: 0; }
+  /* ---- Glass: no tiles — the year's numbers set on paper, thin and large, a hairline between them ------------------ */
+  :global(:root[data-style='glass']) .rv { margin-top: 72px; }
+  :global(:root[data-style='glass']) .sh { align-items: flex-end; margin-bottom: 20px; }
+  :global(:root[data-style='glass']) .sh h2 { font: 700 30px/1.1 var(--font-display); letter-spacing: -0.035em; }
+  :global(:root[data-style='glass']) .sh p { font-size: 15px; color: var(--text-3); }
+  :global(:root[data-style='glass']) .rv { overflow: hidden; }
+  :global(:root[data-style='glass']) .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0; margin-left: -28px; border-top: 1px solid var(--border); }
+  :global(:root[data-style='glass']) .st.lead { grid-column: span 2; }
+  :global(:root[data-style='glass']) .st {
+    padding: 22px 20px 14px 28px; background: none; box-shadow: -1px 0 0 0 var(--border); border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  :global(:root[data-style='glass']) .st::before, :global(:root[data-style='glass']) .st::after { display: none; }
+  :global(:root[data-style='glass']) .ic {
+    width: 12px; height: 12px; border-radius: 50%; margin: 0 0 14px; color: transparent; overflow: hidden;
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 45%), var(--c); box-shadow: inset 0 -1px 2px rgba(14, 21, 48, .25), 0 0 0 3px color-mix(in srgb, var(--c) 16%, transparent);
+  }
+  :global(:root[data-style='glass']) .ic :global(svg) { display: none; }
+  :global(:root[data-style='glass']) .v { font: 220 64px/.92 var(--font-display); letter-spacing: -0.055em; }
+  :global(:root[data-style='glass']) .lead .v { font-size: 84px; }
+  :global(:root[data-style='glass']) .mood .v { font: 300 52px/.92 var(--font-display); letter-spacing: -0.045em; color: var(--text); }
+  :global(:root[data-style='glass']) .l { margin-top: 8px; font: 600 14px var(--font-body); color: var(--text-2); }
+  :global(:root[data-style='glass']) .sub { font-size: 13px; color: var(--text-3); }
+  @media (max-width: 520px) {
+    :global(:root[data-style='glass']) .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :global(:root[data-style='glass']) .st { padding: 18px 12px 14px 28px; border-bottom: 1px solid var(--border); }
+    :global(:root[data-style='glass']) .v, :global(:root[data-style='glass']) .lead .v { font-size: 52px; }
+  }
 </style>

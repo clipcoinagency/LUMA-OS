@@ -165,8 +165,9 @@
   const win = $derived.by(() => {
     void nowMin;
     const n = new Date(), h = n.getHours() + n.getMinutes() / 60;
-    const start = Math.min(19, Math.floor(h)), end = Math.min(24, start + 5);
-    return { start, end, now: h, tonight: start >= 17 };
+    // the rest of today, seen through a fisheye: the next hours wide, the late evening compressed (x ∝ asinh)
+    const start = Math.max(0, Math.min(22.5, h - 1.25)), end = 24;
+    return { start, end, now: h, tonight: h >= 17 };
   });
   const ghosts = $derived.by(() => {
     const out: Blk[] = [];
@@ -188,7 +189,10 @@
     }
     return out;
   });
-  const xOf = (h: number) => Math.max(0, Math.min(100, ((h - win.start) / (win.end - win.start)) * 100));
+  const FISH = 1.6; // hours of uncompressed time either side of now
+  const ux = (h: number) => Math.asinh((h - win.now) / FISH);
+  const xOf = (h: number) => Math.max(0, Math.min(100, ((ux(h) - ux(win.start)) / (ux(win.end) - ux(win.start))) * 100));
+  const ticks = $derived(Array.from({ length: 24 }, (_, i) => i + 1).filter((t) => t > win.start && t < win.end));
   const hhmm = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:00`;
 
   /** what was left in the box by the last sort (so Undo knows whether the box is still untouched) */
@@ -365,19 +369,20 @@
     {#if glass}
       <div class="gfoot">
         <div class="tonight" aria-hidden="true">
-          <p class="pv-h"><b>{win.tonight ? 'Tonight' : 'Today'}, {counts.today ? `with your ${numberWord(counts.today)}` : 'as it stands'}</b><span>{hhmm(win.start)} → {hhmm(win.end)}</span></p>
+          <p class="pv-h"><b>{win.tonight ? 'Tonight' : 'Today'}, {counts.today ? `with your ${numberWord(counts.today)}` : 'as it stands'}</b><span>now → midnight</span></p>
           <div class="rib">
+            {#each ticks as t (t)}<i class="tick" class:major={t % 3 === 0} style="left:{xOf(t)}%">{#if t % 3 === 0 && xOf(t) - xOf(Math.max(win.now, t - 3)) > 7}<span>{hhmm(t)}</span>{/if}</i>{/each}
             {#each planned.filter((b) => b.e > win.start && b.s < win.end) as b, i (i)}
               <i class="pb" style="left:{xOf(b.s)}%; width:{xOf(b.e) - xOf(b.s)}%; --c:{b.c}"><span>{b.title}</span></i>
             {/each}
             {#each ghosts.filter((b) => b.e > win.start && b.s < win.end) as b, i (i)}
-              <i class="pb ghost" style="left:{xOf(b.s)}%; width:{xOf(b.e) - xOf(b.s)}%; --c:{b.c}"><span>{b.title}</span></i>
+              <i class="pb ghost" style="{xOf(b.s) > 78 ? `right:${100 - xOf(b.e)}%` : `left:${xOf(b.s)}%`}; width:{xOf(b.e) - xOf(b.s)}%; --c:{b.c}"><span>{b.title}</span></i>
             {/each}
             <i class="nowline" style="left:{xOf(win.now)}%"></i>
           </div>
         </div>
         <div class="acts">
-          {#if items.length > 1}<button type="button" class="later" onclick={() => all('later')}>All later</button>{:else}<button type="button" class="later" onclick={() => (open = false)}>Close</button>{/if}
+          {#if items.length > 1}<button type="button" class="alllater" onclick={() => all('later')}>All later</button>{:else}<button type="button" class="alllater" onclick={() => (open = false)}>Close</button>{/if}
           <Button variant="primary" loading={saving} disabled={!kept.length} onclick={() => void sort()}>{#snippet icon()}<Sparkles />{/snippet}{sortLabel}</Button>
         </div>
       </div>
@@ -546,17 +551,23 @@
   .pv-h { margin: 0; display: flex; gap: 12px; align-items: baseline; font-size: 14px; color: var(--text); }
   .pv-h span { font: 500 12px var(--font-mono); color: var(--text-3); }
   .rib { position: relative; height: 40px; border-radius: 20px; background: rgba(14, 21, 48, .04); box-shadow: inset 0 0 0 .5px var(--border); overflow: hidden; }
-  .pb { position: absolute; top: 4px; height: 32px; border-radius: 16px; font: 650 12.5px/32px var(--font-body); font-style: normal; color: #fff; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 10px;
+  .pb { position: absolute; top: 4px; height: 32px; border-radius: 16px; font: 650 12.5px/32px var(--font-body); font-style: normal; color: #fff; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 44px; padding: 0 10px;
     background: linear-gradient(180deg, color-mix(in oklab, var(--c) 88%, #fff), color-mix(in oklab, var(--c) 80%, #000)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 6px 12px -6px color-mix(in srgb, var(--c) 80%, transparent); text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
   .pb span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  /* a new thing always shows its name, even where the fisheye squeezes the evening */
+  .pb.ghost { min-width: max-content; z-index: 1; }
+  .pb.ghost span { max-width: 120px; }
   .pb.ghost { color: color-mix(in oklab, var(--c) 70%, #000); text-shadow: none; background: color-mix(in srgb, var(--c) 10%, #fff); box-shadow: inset 0 0 0 1.5px var(--c); border: 0; outline: 1.5px dashed color-mix(in srgb, var(--c) 0%, transparent);
     animation: bd-drop 520ms var(--spring, cubic-bezier(.34, 1.4, .5, 1)); }
   @keyframes bd-drop { from { transform: translateY(-14px) scale(.9); opacity: 0; } }
+  .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(14, 21, 48, .06); }
+  .tick.major { background: rgba(14, 21, 48, .1); }
+  .tick span { position: absolute; left: 4px; bottom: 2px; font: 500 9.5px var(--font-mono); color: var(--text-3); white-space: nowrap; }
   .nowline { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent-signal, var(--accent)); }
   .acts { display: flex; align-items: center; gap: 12px; }
-  .later { height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: 600 15px var(--font-body); cursor: pointer; }
-  .later:hover { color: var(--text); background: rgba(14, 21, 48, .05); }
-  .later:focus-visible, .gbd .alltoday:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .alllater { height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: 600 15px var(--font-body); cursor: pointer; }
+  .alllater:hover { color: var(--text); background: rgba(14, 21, 48, .05); }
+  .alllater:focus-visible, .gbd .alltoday:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (min-width: 760px) {
     .gbd { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); }
     .gbd .write, .gbd .preview { height: min(56dvh, 520px); }
@@ -568,6 +579,8 @@
     .gbd .list { max-height: none; overflow: visible; }
     .gbd .trays { position: sticky; top: calc(-1 * var(--space-5)); z-index: 2; margin: 0 -8px; padding: 10px 8px; border-radius: 18px;
       background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .8)); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 .5px var(--border); }
+    .gbd .trays { row-gap: 4px; }
+    .gbd .trays .tally { order: 3; width: 100%; justify-content: space-between; }
     .gfoot { grid-template-columns: minmax(0, 1fr); }
     .tonight { display: none; }
     .acts { justify-content: space-between; }

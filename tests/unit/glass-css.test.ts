@@ -160,7 +160,7 @@ describe('published utility classes', () => {
   it('are documented at the top of glass.css and defined for Glass only', () => {
     const head = glass.slice(0, glass.indexOf('*/'));
     for (const c of ['.g-reg', '.g-clear', '.slab', '.marble', '.caustic', '.paper-lift', '.well', '.press']) expect(head).toContain(c);
-    for (const c of ['g-reg', 'g-clear', 'slab', 'marble', 'caustic', 'paper-lift', 'well']) expect(glass).toMatch(new RegExp(`:root\\[data-style='glass'\\] \\.${c}\\b`));
+    for (const c of ['g-reg', 'g-clear', 'slab', 'marble', 'caustic', 'paper-lift', 'well']) expect(glass).toMatch(new RegExp(`(:root|:where\\(:root)\\[data-style='glass'\\]\\)? \\.${c}\\b`));
   });
   it('regular glass refracts through the lens variable and draws a masked rim', () => {
     expect(glass).toMatch(/backdrop-filter: var\(--lens, \) blur\(var\(--g-reg-blur\)\)/);
@@ -226,5 +226,29 @@ describe('lens tiers', async () => {
   it('?nolens and ?lens=N override everything', () => {
     expect(decideTier({ ...desk, noLens: true })).toBe(0);
     expect(decideTier({ ...desk, chromium: false, forced: '1' })).toBe(1);
+  });
+});
+
+describe('the light follows the clock', async () => {
+  const { lightAt, clarityOf } = await import('../../src/lib/app.svelte');
+  it('--light = 90deg + (hour − 12)·15deg, the sun bloom crosses the page through the day', () => {
+    const noon = lightAt(new Date(2026, 5, 21, 12, 0));
+    expect(noon.light).toBe(90);
+    expect(lightAt(new Date(2026, 5, 21, 18, 0)).light).toBe(180);
+    const morning = lightAt(new Date(2026, 5, 21, 8, 0)), evening = lightAt(new Date(2026, 5, 21, 17, 0));
+    expect(morning.lx).toBeLessThan(noon.lx);
+    expect(evening.lx).toBeGreaterThan(noon.lx);
+  });
+  it('--warm peaks around sunrise and sunset and is 0 at midday and midnight', () => {
+    expect(lightAt(new Date(2026, 5, 21, 12, 30)).warm).toBe(0);
+    expect(lightAt(new Date(2026, 5, 21, 0, 30)).warm).toBe(0);
+    // December: the day is short, so golden hour falls mid-afternoon
+    const dusk = [14, 15, 16, 17, 18].map((h) => lightAt(new Date(2026, 11, 12, h, 0)).warm);
+    expect(Math.max(...dusk)).toBeGreaterThan(0.6);
+  });
+  it('Clarity: unset = balanced, old "tinted glass" = frosted, an explicit choice wins', () => {
+    expect(clarityOf(undefined)).toBe('balanced');
+    expect(clarityOf({ glassTint: true })).toBe('frosted');
+    expect(clarityOf({ glassTint: true, glassClarity: 'clear' })).toBe('clear');
   });
 });

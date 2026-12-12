@@ -183,7 +183,27 @@ try {
   check(true, 'Glass: Tinted glass sets data-glass-tint');
   await page.getByRole('switch', { name: /Tinted glass/ }).click();
   await go('dashboard');
-  check(await page.getByRole('heading', { name: 'Today, hour by hour' }).isVisible(), 'Glass: the day timeline on Home');
+  // Glass has its own Home ("Light table"): greeting + Day crystal, the ribbon with the NOW lens, Up next / Gently
+  await page.locator('.gh .brief:not([aria-busy="true"])').waitFor();
+  check(await page.locator('main h1.greet').isVisible(), 'Glass: Home greets with the big greeting');
+  check(await page.getByRole('img', { name: /crystal, \d+% poured/i }).first().isVisible(), 'Glass: the Day crystal on Home');
+  check(await page.getByRole('heading', { name: 'Your day' }).isVisible(), 'Glass: the day ribbon on Home');
+  check(await page.getByRole('slider', { name: /Now lens/ }).isVisible(), 'Glass: the NOW lens can scrub the day');
+  check(await page.getByRole('heading', { name: 'Gently' }).isVisible() && !(await page.getByRole('heading', { name: 'Today, hour by hour' }).isVisible()), 'Glass: Gently replaces the old Home lists');
+  {
+    const lensEl = page.getByRole('slider', { name: /Now lens/ });
+    const v0 = Number(await lensEl.getAttribute('aria-valuenow'));
+    await lensEl.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+    const v1 = Number(await lensEl.getAttribute('aria-valuenow'));
+    await page.keyboard.press('Escape');
+    check(v1 > v0, 'Glass: the arrow keys move the NOW lens through the day', `${v0} → ${v1}`);
+  }
+  await page.getByRole('button', { name: /^New$/ }).click();
+  await page.getByRole('textbox', { name: 'What do you want to add?' }).waitFor();
+  await page.keyboard.type('Stretch today 11:58pm for 10 min');
+  check(await page.getByRole('button', { name: 'Add task' }).isVisible(), 'Glass: Create names its button after the detected type');
+  check(await page.getByText(/^Lands today,/).isVisible(), 'Glass: Create previews where the new thing lands');
+  await page.keyboard.press('Escape');
   check(await page.locator('nav.bottom, aside.sidebar').first().evaluate((el) => getComputedStyle(el).backdropFilter !== 'none' || getComputedStyle(el).webkitBackdropFilter !== 'none'), 'Glass: the navigation is glass (blurred)');
   // the sidebar's foot (Start focus / Search / Settings) is pinned inside the sidebar, whatever the height
   check(await page.evaluate(() => { const sb = document.querySelector('aside.sidebar'), a = sb?.querySelector('.foot a'); if (!sb || !a) return false; const r = a.getBoundingClientRect(), b = sb.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom + 1; }), 'Glass: Settings stays inside the sidebar (the nav scrolls, the foot is pinned)');

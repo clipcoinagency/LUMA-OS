@@ -27,7 +27,12 @@
 
   const scale = $derived.by((): Scale => {
     if (linear) { const r = linearRange(slabs, now); return linearScale(r.from, r.to, 36, W - 36); }
-    return fisheye(now, W * 0.46, W * 0.2, 66);
+    // bend just enough that the rest of the day stays on the paper (the finished morning may fold away off the left
+    // edge); K between 0.14·W and 0.2·W so it always reads as a lens
+    const cx = W * 0.46, S = 66, pad = 40;
+    const last = Math.max(now + 60, ...slabs.map((s) => s.end));
+    const K = Math.max(W * 0.14, Math.min(W * 0.2, (W - cx - pad) / Math.asinh((last - now) / S)));
+    return fisheye(now, cx, K, S);
   });
   const textW = (s: Slab) => Math.min(190, Math.max(s.title.length * 7.3, 46) + 6);
 
@@ -41,19 +46,32 @@
     return st;
   };
 
-  interface Placed { s: Slab; x0: number; w: number; v: Vis; ink: string; side: 'in' | 'above' | 'below'; icon: boolean; prog: number }
+  interface Placed { s: Slab; x0: number; lx: number; w: number; v: Vis; ink: string; side: 'in' | 'above' | 'below' | 'none'; icon: boolean; prog: number }
   const placed = $derived.by((): Placed[] => {
-    const rows = slabs.map((s) => {
-      let x0 = scale.x(s.start) + 2, x1 = scale.x(s.end) - 2;
-      const minW = s.lane ? 14 : 36;
-      if (x1 - x0 < minW) { const c = (x0 + x1) / 2; x0 = c - minW / 2; x1 = c + minW / 2; }
-      return { s, x0, x1 };
+    // short slabs grow to a 36px capsule where there is room; where the fisheye packs them tight (the far day) they
+    // share the room instead of piling on top of each other (never thinner than 12px)
+    const raw = slabs.map((s) => ({ s, rx0: scale.x(s.start) + 2, rx1: scale.x(s.end) - 2 }));
+    const main = raw.filter((r) => !r.s.lane);
+    const fit = new Map<string, [number, number]>();
+    let prevEnd = -Infinity;
+    main.forEach((r, i) => {
+      const nextStart = main[i + 1] ? main[i + 1]!.rx0 - 3 : Infinity;
+      const w = Math.max(12, r.rx1 - r.rx0, Math.min(36, nextStart - Math.max(prevEnd, -1e6)));
+      let x0 = (r.rx0 + r.rx1) / 2 - w / 2;
+      if (x0 < prevEnd) x0 = prevEnd;
+      fit.set(r.s.id, [x0, x0 + w]);
+      prevEnd = x0 + w + 3;
+    });
+    const rows = raw.map(({ s, rx0, rx1 }) => {
+      let [x0, x1] = fit.get(s.id) ?? [rx0, rx1];
+      if (s.lane && x1 - x0 < 14) { const c = (x0 + x1) / 2; x0 = c - 7; x1 = c + 7; }
+      return { s, x0, x1, lx: Math.max(12, x0) };
     }).filter((r) => r.x1 > -60 && r.x0 < W + 60);
-    const sides = layoutLabels(rows.map((r) => ({ id: r.s.id, x0: r.x0, x1: r.s.lane ? r.x0 : r.x1, text: textW(r.s) })), 66);
+    const sides = layoutLabels(rows.map((r) => ({ id: r.s.id, x0: r.lx, x1: r.s.lane ? r.lx : Math.max(r.lx, r.x1), text: textW(r.s) })), 66, 10, 0);
     return rows.map((r) => {
       const v = vis(r.s, now);
       return {
-        s: r.s, x0: r.x0, w: r.x1 - r.x0, v, ink: safeInk(r.s.color),
+        s: r.s, x0: r.x0, lx: r.lx, w: r.x1 - r.x0, v, ink: safeInk(r.s.color),
         side: r.s.lane ? (sides[r.s.id] === 'above' ? 'below' : sides[r.s.id]!) : sides[r.s.id]!,
         icon: !r.s.lane && r.x1 - r.x0 >= 40,
         prog: v === 'current' ? Math.max(0, Math.min(1, (now - r.s.start) / Math.max(1, r.s.end - r.s.start))) : 0,
@@ -87,22 +105,32 @@
   });
 
   // ---- the NOW lens: where it is, how big, what it says
-  let drag = $state<number | null>(null);         // x while scrubbing (or springing back)
+  // At rest the lens hugs the slab you are in (centred on it, 10px of clear glass each side) and the needle marks
+  // now. While scrubbing, needle and lens follow the pointer; on release both spring back (needle → now, lens → slab).
+  let drag = $state<number | null>(null);         // needle x while scrubbing (or springing back)
+  let lensDrag = $state<number | null>(null);     // lens centre while scrubbing (or springing back)
   let squash = $state(false);
   let lensEl = $state<HTMLElement>();
   const nowX = $derived(scale.x(now));
   const lx = $derived(drag ?? nowX);
   const lt = $derived(scale.t(lx));
   const under = $derived(slabAt(slabs, lt));
-  const underP = $derived(under ? placed.find((p) => p.s.id === under.id) : undefined);
+  const nowSlab = $derived(slabAt(slabs, now));
+  const restP = $derived(nowSlab ? placed.find((p) => p.s.id === nowSlab.id && p.s.lane === 0) : undefined);
+  const restX = $derived(restP ? restP.x0 + restP.w / 2 : nowX);
+  const lcx = $derived(lensDrag ?? restX);
+  const lensSlab = $derived(lensDrag !== null ? slabAt(slabs, scale.t(lensDrag)) : nowSlab);
+  const underP = $derived(lensSlab ? placed.find((p) => p.s.id === lensSlab.id) : undefined);
   const xl = $derived(typeof document !== 'undefined' && document.documentElement.classList.contains('lens-xl'));
   const MAG = $derived(xl ? 1.16 : 1.1);
-  const lensW = $derived(Math.max(104, Math.min(380, (underP && underP.s.lane === 0 ? underP.w * MAG : 70) + 24)));
+  const lensW = $derived(Math.max(96, Math.min(400, (underP && underP.s.lane === 0 ? underP.w * MAG : 64) + 20)));
   const LENS_H = H_SLAB + 26;
+  const RIM = 4;                                    // px of refracting rim around the magnified core
   const lensTop = Y_SLAB - 13;
   const scrubbing = $derived(drag !== null);
   const caption = $derived.by(() => {
     if (scrubbing) return { t: fmt(Math.round(lt)), title: under?.title ?? 'Free time' };
+    if (under && vis(under, now) === 'done') { const nxt = slabs.find((s) => s.start >= now && vis(s, now) !== 'done'); return { t: nxt ? `done · next at ${fmt(nxt.start)}` : 'done', title: under.title }; }
     if (under) return { t: `${Math.max(1, Math.round(under.end - now))} min left`, title: under.title };
     const nxt = slabs.find((s) => s.start > now);
     return { t: nxt ? `next at ${fmt(nxt.start)}` : 'nothing else on the clock', title: 'Free time' };
@@ -125,7 +153,7 @@
     if (!press || !(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) return;
     if (!press.moved && Math.abs(e.clientX - press.x) < 4) return;
     press.moved = true;
-    drag = toX(e);
+    drag = lensDrag = toX(e);
   }
   // a press without a drag is a click: open what is under the lens
   function up() {
@@ -136,23 +164,24 @@
   }
   // back to now with a little overshoot, then a squash (0.94 → 1)
   function springBack() {
-    const from = drag ?? nowX;
-    if (reducedMotion() || Math.abs(from - nowX) < 1) { drag = null; return; }
+    const from = drag ?? nowX, lfrom = lensDrag ?? restX;
+    if (reducedMotion() || (Math.abs(from - nowX) < 1 && Math.abs(lfrom - restX) < 1)) { drag = lensDrag = null; return; }
     const t0 = performance.now(), D = 620;
     const back = (k: number) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * (k - 1) ** 3 + c1 * (k - 1) ** 2; };
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / D);
-      drag = from + (nowX - from) * back(k);
+    const step = () => {
+      const k = Math.max(0, Math.min(1, (performance.now() - t0) / D)), b = back(k);
+      drag = from + (nowX - from) * b;
+      lensDrag = lfrom + (restX - lfrom) * b;
       if (k < 1) springRaf = requestAnimationFrame(step);
-      else { drag = null; squash = true; setTimeout(() => (squash = false), 260); }
+      else { drag = lensDrag = null; squash = true; setTimeout(() => (squash = false), 260); }
     };
     springRaf = requestAnimationFrame(step);
   }
   function key(e: KeyboardEvent) {
     const stepMin = e.shiftKey ? 60 : 15;
     const t = scale.t(lx);
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { drag = Math.max(0, Math.min(W, scale.x(Math.min(1439, t + stepMin)))); e.preventDefault(); }
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { drag = Math.max(0, Math.min(W, scale.x(Math.max(0, t - stepMin)))); e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { drag = lensDrag = Math.max(0, Math.min(W, scale.x(Math.min(1439, t + stepMin)))); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { drag = lensDrag = Math.max(0, Math.min(W, scale.x(Math.max(0, t - stepMin)))); e.preventDefault(); }
     else if (e.key === 'Home' || e.key === 'Escape') { if (drag !== null) { springBack(); e.preventDefault(); } }
     else if (e.key === 'Enter' && under) { onopen(under); e.preventDefault(); }
   }
@@ -188,8 +217,8 @@
         <button type="button" class="hit" aria-label="{p.s.title}, {fmt(p.s.start)}" onclick={() => onopen(p.s)}></button>
       {/if}
     </div>
-    {#if p.side !== 'in'}
-      <div class="lbl {p.side} {p.v}" style="left:{p.x0}px;max-width:{Math.max(90, W - p.x0 - 8)}px;top:{p.side === 'above' ? 20 : Y_BELOW}px" aria-hidden="true">
+    {#if p.side === 'above' || p.side === 'below'}
+      <div class="lbl {p.side} {p.v}" style="left:{p.lx}px;max-width:{Math.max(90, W - p.lx - 8)}px;top:{p.side === 'above' ? 20 : Y_BELOW}px" aria-hidden="true">
         <b>{p.s.title}</b><em>{fmt(p.s.start)}</em>
       </div>
     {/if}
@@ -225,14 +254,23 @@
       <div class="needle" style="left:{lx}px;top:{lensTop - 10}px" aria-hidden="true"></div>
       <div class="nowtag num" style="left:{lx}px;top:{lensTop - 30}px" aria-hidden="true"><span class="live"></span>{fmt(Math.round(lt))}</div>
       <div class="nowlens" class:scrub={scrubbing} class:squash bind:this={lensEl}
-        style="left:{lx - lensW / 2}px;top:{lensTop}px;width:{lensW}px;height:{LENS_H}px"
+        style="left:{lcx - lensW / 2}px;top:{lensTop}px;width:{lensW}px;height:{LENS_H}px"
         use:lens={{ bezel: 16, disp: 12, ca: xl ? 0.25 : 0, mag: MAG, radius: LENS_H / 2 }}
         role="slider" tabindex="0" aria-label="Now lens — drag or use the arrow keys to look through the day"
         aria-valuemin={0} aria-valuemax={1439} aria-valuenow={Math.round(lt)} aria-valuetext={valueText}
         onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={() => { press = null; if (drag !== null) springBack(); }} onkeydown={key} onblur={() => { if (drag !== null) springBack(); }}>
-        <div class="mag" inert aria-hidden="true" style="left:{-(lx - lensW / 2)}px;top:{-lensTop}px;width:{W}px;height:{HEIGHT}px;transform-origin:{lx}px {lensTop + LENS_H / 2}px;transform:scale({MAG})">
-          {@render slabsLayer(false)}
+        <!-- the core: a crisp, magnified copy of the groove and slabs (vector, not a bitmap); the rim band around it
+             shows the paper refracted by the lens filter -->
+        <div class="core" aria-hidden="true">
+          <div class="mag" inert style="left:{-(lcx - lensW / 2) - RIM}px;top:{-lensTop - RIM}px;width:{W}px;height:{HEIGHT}px;transform-origin:{lcx}px {lensTop + LENS_H / 2}px;transform:scale({MAG})">
+            <div class="groove" style="top:{Y_SLAB}px;height:{H_SLAB}px">
+              {#each quarters as x, i (i)}<i style="left:{x}px"></i>{/each}
+              {#each hours as h, i (i)}<i class="h" style="left:{h.x}px"></i>{/each}
+            </div>
+            {@render slabsLayer(false)}
+          </div>
         </div>
+        <i class="mneedle" aria-hidden="true" style="left:{lcx + (lx - lcx) * MAG - (lcx - lensW / 2)}px"></i>
         <i class="spec" aria-hidden="true"></i>
       </div>
       <p class="cap" style="left:{Math.max(120, Math.min(W - 120, lx))}px;top:{HEIGHT - 26}px"><b>{caption.title}</b> · {caption.t}</p>
@@ -257,7 +295,7 @@
 <style>
   .ribbon { position: relative; margin: var(--space-2) -24px 0; }
   header { display: flex; align-items: center; gap: 12px; padding: 0 24px; min-height: 40px; }
-  h2 { font-size: 13px; font-weight: 600; color: var(--text-3); letter-spacing: 0; font-family: inherit; }
+  .ribbon header h2 { font-size: 13px; font-weight: 600; color: var(--text-3); letter-spacing: 0; font-family: inherit; }
   .meta { font-size: 13px; color: var(--text-3); }
   .sp { flex: 1; }
   .lin { height: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: none; color: var(--text-2); font-weight: 600; font-size: 13px; cursor: pointer; }
@@ -284,7 +322,7 @@
       0 16px 26px -14px color-mix(in srgb, var(--c) 85%, transparent), 0 26px 40px -22px color-mix(in srgb, var(--c) 55%, transparent); }
   .slab.slim { justify-content: center; padding: 0; }
   .slab.thin { height: 12px; padding: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 12px -6px color-mix(in srgb, var(--c) 70%, transparent); }
-  .bi { position: relative; width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; color: inherit; border: 0; padding: 0;
+  .bi { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; color: inherit; border: 0; padding: 0;
     background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .55), rgba(255, 255, 255, .16) 60%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -1px 2px rgba(0, 0, 0, .12);
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .15)); }
   .slab.slim .bi { width: 38px; height: 38px; }
@@ -293,7 +331,7 @@
   .bi.tick .ic { transition: opacity var(--dur-fast, .16s) ease; }
   .bi.tick:hover .ck, .bi.tick:focus-visible .ck { opacity: 1; }
   .bi.tick:hover .ic, .bi.tick:focus-visible .ic { opacity: 0; }
-  .bt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; min-width: 0; border: 0; background: none; color: inherit; padding: 0 8px 0 0; text-align: left; cursor: pointer; font: inherit; }
+  .bt { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; min-width: 0; border: 0; background: none; color: inherit; padding: 0 8px 0 0; text-align: left; cursor: pointer; font: inherit; }
   .bt b { font-weight: 650; font-size: 15px; letter-spacing: -.01em; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .bt em { font: 500 12px/1.3 var(--font-mono, ui-monospace, monospace); font-style: normal; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
   .hit { position: absolute; inset: 0; border: 0; background: none; border-radius: inherit; cursor: pointer; padding: 0; }
@@ -343,7 +381,11 @@
   .nowlens.scrub { cursor: grabbing; }
   .nowlens.squash { animation: squash .26s var(--spring, cubic-bezier(.34, 1.4, .5, 1)); }
   @keyframes squash { 0% { transform: scale(.94, 1.04); } 100% { transform: none; } }
+  .nowlens .core { position: absolute; inset: 4px; border-radius: inherit; overflow: hidden; pointer-events: none; background: var(--bg, #f5f6f9);
+    box-shadow: inset 0 0 0 .5px rgba(14, 21, 48, .08); }
   .nowlens .mag { position: absolute; inset: auto; pointer-events: none; }
+  .nowlens .mneedle { position: absolute; top: 4px; bottom: 4px; width: 2px; margin-left: -1px; z-index: 2; pointer-events: none; border-radius: 1px;
+    background: linear-gradient(180deg, #ff4a1c 0 8px, rgba(255, 74, 28, .28) 8px calc(100% - 8px), #ff4a1c calc(100% - 8px)); }
   .nowlens .mag :global(.lbl) { display: none; }
   .nowlens .spec { position: absolute; left: 14%; top: 7px; width: 34%; height: 14px; border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)); filter: blur(1.5px); opacity: .8; z-index: 2; pointer-events: none; }
   .cap { position: absolute; z-index: 4; transform: translateX(-50%); font-size: 14px; color: var(--text-2); white-space: nowrap; }

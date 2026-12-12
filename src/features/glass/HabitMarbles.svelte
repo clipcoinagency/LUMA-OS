@@ -22,7 +22,7 @@
 </script>
 
 <section class="habits" aria-labelledby="hb-h">
-  <h2 id="hb-h">Habits{#if due.length}<span class="num"> · {doneN} of {due.length}</span>{/if}</h2>
+  <h2 id="hb-h">Habits{#if due.length}<span class="num">{' · '}{doneN} of {due.length}</span>{/if}</h2>
   {#if due.length}
     <div class="marbles">
       {#each due as h (h.id)}
@@ -38,7 +38,7 @@
 </section>
 
 <style>
-  h2 { font-size: 13px; font-weight: 600; color: var(--text-3); font-family: inherit; letter-spacing: 0; }
+  .habits h2 { font-size: 13px; font-weight: 600; color: var(--text-3); font-family: inherit; letter-spacing: 0; }
   .marbles { display: flex; flex-wrap: wrap; gap: 14px 16px; margin-top: 16px; }
   .habit { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 64px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; border-radius: 16px; }
   .nm { max-width: 72px; text-align: center; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }

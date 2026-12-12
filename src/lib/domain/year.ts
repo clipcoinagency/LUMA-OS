@@ -6,7 +6,7 @@
 // The year is never hard-coded: it is derived from "today". In December the page looks ahead to next year.
 import { getAll, getRange, put, get } from '../db/idb';
 import { bump } from '../db/changes.svelte';
-import { addDays, diffDays, startOfWeek, weekday, type DateKey } from '../util/dates';
+import { addDays, diffDays, weekday, type DateKey } from '../util/dates';
 import { bucketInk, type InkDay } from './almanac';
 import { nextOccurrence } from './bills';
 import { habitStats, loadGentleStreaks } from './habits';
@@ -431,22 +431,4 @@ export function inkLayers(days: InkDay[], capacity: number): { kind: InkKind; fr
   const sum = totals.reduce((a, x) => a + x.units, 0);
   const cap = Math.max(capacity, sum, 1);
   return totals.map((x) => ({ kind: x.kind, frac: x.units / cap }));
-}
-
-export interface WeekCrystals { from: DateKey; days: InkDay[]; closed: Set<DateKey>; moods: Map<DateKey, MoodValue> }
-
-/** This week so far (first day of the week → `day`): what was done each day, which days were closed, and their moods. */
-export async function loadWeekCrystals(day: DateKey, weekStartsOn: 0 | 1): Promise<WeekCrystals> {
-  const from = startOfWeek(day, weekStartsOn);
-  const [tasksDone, habitLogs, focus, reading, notes, wellness] = await Promise.all([
-    getRange('tasks', 'by_completed', from, day), getRange('habit_logs', 'by_date', from, day),
-    getRange('focus_sessions', 'by_date', from, day), getRange('reading_logs', 'by_date', from, day),
-    getRange('notes', 'by_date', from, day), getRange('wellness', 'by_date', from, day),
-  ]);
-  return {
-    from,
-    days: bucketInk(from, day, { tasksDone, habitLogs, focus, reading, notes }),
-    closed: new Set(notes.filter((n) => n.tags.includes('closed-day')).map((n) => n.date)),
-    moods: moodByDay(wellness, notes),
-  };
 }

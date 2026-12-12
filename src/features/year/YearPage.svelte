@@ -66,7 +66,7 @@
 
 {#if glass}
 <header class="gph">
-  <h1><span class="crumb" aria-hidden="true">Plan · </span>Your year</h1>
+  <h1><span class="crumb" aria-hidden="true">{'Plan · '}</span>Your year</h1>
   <div class="gacts">
     <Segmented label="Year" size="sm" options={[{ value: String(thisYear), label: String(thisYear) }, { value: String(thisYear + 1), label: String(thisYear + 1) }]}
       value={String(year)} onchange={(v) => { picked = Number(v); }} />

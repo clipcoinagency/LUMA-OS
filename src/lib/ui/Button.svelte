@@ -84,8 +84,8 @@
     --cz: color-mix(in oklab, var(--sc) 78%, #000);
     color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 48%),
-      linear-gradient(180deg, color-mix(in oklab, var(--sc) 90%, #fff) 0%, var(--cz) 36%, var(--cz) 64%, color-mix(in oklab, var(--cz) 86%, #000) 100%);
+      linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 22%),
+      linear-gradient(180deg, color-mix(in oklab, var(--sc) 86%, #fff) 0%, var(--sc) 10%, var(--cz) 24%, var(--cz) 78%, var(--sc) 95%, color-mix(in oklab, var(--sc) 80%, #000) 100%);
     box-shadow:
       inset 0 1.2px 0 rgba(255, 255, 255, .72), inset 0 -2px 0 color-mix(in srgb, var(--cz) 70%, #000), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 60%, #000),
       0 14px 24px -12px color-mix(in srgb, var(--sc) 80%, transparent);

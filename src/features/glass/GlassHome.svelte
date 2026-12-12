@@ -35,6 +35,7 @@
   let tasks = $state.raw<Task[]>([]);
   let sessions = $state.raw<FocusSession[]>([]);
   let snap = $state.raw<HomeSnapshot | null>(null);
+  let loaded = $state(false);                       // nothing is said about the day until it has been read
   let weekRaw = $state.raw<{ events: CalendarEvent[]; sessions: FocusSession[] } | null>(null);
   let view = $state<'day' | 'week'>('day');
   let linear = $state(typeof localStorage !== 'undefined' && localStorage.getItem('lifeos.glass.ribbon') === 'linear');
@@ -56,7 +57,7 @@
       loadHomeSnapshot({ enabled: ws.enabledModules, name: st.displayName, currency: st.currency, weekStartsOn: st.weekStartsOn, focusTargetMin: st.focusTargetMin }),
     ]).then(([ev, ts, ss, sn]) => {
       if (v !== changes.version) return;                  // a newer write superseded this read
-      events = ev; tasks = ts; sessions = ss; snap = sn;
+      events = ev; tasks = ts; sessions = ss; snap = sn; loaded = true;
     });
   });
   const weekStart = $derived(startOfWeek(clock.today, app.settings?.weekStartsOn ?? 1));
@@ -161,7 +162,7 @@
       return { day: d, today: d === day, label: formatDateKey(d, { weekday: 'short', day: 'numeric' }), slabs: buildSlabs({ events: weekRaw!.events, tasks, sessions: weekRaw!.sessions, day: d }) };
     });
   });
-  const accent = $derived.by(() => { void app.settings?.theme; return safeInk('var(--accent)'); });
+  const accent = $derived.by(() => { void app.settings?.theme; return safeInk('var(--accent)', 5.8); });
 </script>
 
 <div class="gh" style="--acc:{accent}">
@@ -169,7 +170,7 @@
     <div class="hello">
       <p class="date">{dateLine}</p>
       <h1 class="greet">{greeting}</h1>
-      <p class="brief">{#each brief as r, i (i)}{#if r.bold}<b>{r.text}</b>{:else}{r.text}{/if}{/each}</p>
+      <p class="brief" aria-busy={!loaded}>{#if loaded}{#each brief as r, i (i)}{#if r.bold}<b>{r.text}</b>{:else}{r.text}{/if}{/each}{:else}&nbsp;{/if}</p>
     </div>
     <figure class="dc" aria-labelledby="dc-cap">
       <span class="cw" data-pour-target>
@@ -192,13 +193,15 @@
     </figure>
   </header>
 
-  {#if phone}
+  {#if !loaded}
+    <div class="loading" aria-hidden="true"></div>
+  {:else if phone}
     <River {slabs} {now} {fmt} onopen={open} ondone={slabDone} />
   {:else}
     <Ribbon {slabs} {now} {fmt} {week} bind:view bind:linear onopen={open} ondone={slabDone} />
   {/if}
 
-  <div class="below">
+  <div class="below" class:hide={!loaded}>
     <section class="next" aria-labelledby="nx-h">
       {#if upNext}
         <p class="eyebrow"><span class="dot" style="--c:{upNext.color}" aria-hidden="true"></span><span class="num">{upNext.eyebrow}</span></p>
@@ -277,14 +280,14 @@
   .b { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 15px; border-radius: 22px; border: 0; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; text-decoration: none; transition: transform var(--t-fast, 160ms) var(--spring, ease); }
   .b:active { transform: scale(.97); }
   .b.primary { color: #fff;
-    background: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, color-mix(in srgb, var(--acc) 88%, #fff), var(--acc) 60%, color-mix(in srgb, var(--acc) 88%, #000));
+    background: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, color-mix(in srgb, var(--acc) 90%, #fff), var(--acc) 60%, color-mix(in srgb, var(--acc) 88%, #000));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 6px color-mix(in srgb, var(--acc) 60%, #000), 0 0 0 .5px color-mix(in srgb, var(--acc) 70%, #000), 0 10px 22px -8px color-mix(in srgb, var(--acc) 70%, transparent);
     text-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
   .b.secondary { color: var(--text); background: rgba(255, 255, 255, .85); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 1px rgba(255, 255, 255, .55), 0 0 0 .5px rgba(14, 21, 48, .14), 0 6px 16px -10px rgba(14, 21, 48, .3); }
   .b.tertiary { color: var(--text-2); background: none; padding: 0 10px; }
   .b.tertiary:hover { color: var(--text); }
 
-  .gently h2 { font-size: 13px; font-weight: 600; color: var(--text-3); margin-bottom: 6px; }
+  section.gently h2 { font-size: 13px; font-weight: 600; color: var(--text-3); margin-bottom: 6px; }
   .gently ul { list-style: none; margin: 0; padding: 0; }
   .gently button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-weight: 500; font-size: 15px; text-align: left; cursor: pointer; }
   .gently button :global(svg) { color: var(--text-3); flex: none; }
@@ -294,6 +297,8 @@
   .pip { width: 10px; height: 10px; border-radius: 4px; background: var(--c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); flex: none; }
   .none { color: var(--text-2); font-size: 15px; margin-top: 10px; max-width: 30ch; }
 
+  .loading { height: 246px; }
+  .below.hide { visibility: hidden; }
   .dock { position: sticky; bottom: 18px; z-index: 6; width: min(760px, calc(100% - 64px)); margin: 32px auto 0; }
 
   /* tablet */

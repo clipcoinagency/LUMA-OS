@@ -184,8 +184,9 @@
 
   <div class="row">
     <div class="win" bind:this={wrapEl}>
+      <div class="fwrap">
+      <canvas class="throw" bind:this={throwEl} aria-hidden="true"></canvas>
       <div class="frame" bind:this={frameEl}>
-        <canvas class="throw" bind:this={throwEl} aria-hidden="true"></canvas>
         <!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
         <div class="px-grid" role="group" aria-label={`${year} in pixels, by ${shown}. ${summary} Arrow keys move between days.`}
           onpointerover={onpoint} onpointerleave={onleave} {onclick} onfocusin={onfocus} onfocusout={onleave} onkeydown={onkey}>
@@ -210,6 +211,7 @@
             </span>
           </div>
         {/if}
+      </div>
       </div>
       <div class="foot">
         <ul class="legend" aria-hidden="true">
@@ -279,9 +281,10 @@
     background: linear-gradient(160deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .62));
     box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, .7), 0 0 0 .5px rgba(14, 21, 48, .12), 0 30px 60px -34px rgba(14, 21, 48, .3);
   }
-  /* the light the window throws onto the paper: offset, blurred, multiplied */
+  /* the light the window throws onto the paper (behind the frame, so it shows below it and faintly through it) */
+  .fwrap { position: relative; isolation: isolate; }
   .throw { position: absolute; left: 40px; right: 24px; top: 24px; bottom: 24px; width: calc(100% - 64px); height: calc(100% - 48px); z-index: -1;
-    transform: translateY(26px) skewX(-6deg); filter: blur(16px) saturate(1.3); opacity: .38; mix-blend-mode: multiply; image-rendering: auto; pointer-events: none; }
+    transform: translateY(30px) skewX(-5deg); filter: blur(16px) saturate(1.3); opacity: .42; mix-blend-mode: multiply; image-rendering: auto; pointer-events: none; }
   .px-grid { display: grid; grid-template-columns: 22px repeat(31, minmax(0, 1fr)); gap: 5px 4px; position: relative; }
   .px-grid > * { grid-row: var(--a); grid-column: var(--b); }
   .ml { display: grid; place-items: center; font: 500 11px var(--font-mono); color: var(--text-3); }

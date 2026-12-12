@@ -25,7 +25,11 @@
      .paper-lift  Lifted paper: #fff at .72, a hairline, r 28, no blur (the stained-glass frame, the dump list).
      .well        Input well cut into paper: rgba(14,21,48,.04), inner .5px edge, r 14; turns white with the focus ring
                   while anything inside has focus.
-     .press       Press: grows to 1.04 with an inner white glow at the touch point. Lives in styles/motion.css (the
+                  .marble and .well are zero-specificity (:where) — a component that already has its own .marble /
+                  .well rules (HabitMarbles, the create sheet, Close the day) keeps them; the utility only fills gaps.
+                  .slab and the glass materials keep full specificity so they win over a component's base look
+                  (e.g. the shell's New button); a component's own variants (.slab.done …) still win on ties.
+     .press      Press: grows to 1.04 with an inner white glow at the touch point. Lives in styles/motion.css (the
                   motion layer owns it; --px/--py come from installPressSpring). Do not combine with .caustic (both
                   draw on ::after).
    Clarity (Settings): html[data-clarity='clear' | 'balanced' | 'frosted']; data-glass-tint='true' = frosted.
@@ -122,9 +126,11 @@
   --sc: var(--c, var(--accent-slab));
   --cz: color-mix(in oklab, var(--sc) 78%, #000);   /* the text zone (fallback: the spec's fixed darkening) */
   color: #fff; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  /* the bright glass (the hue itself) shows in the top and bottom bands; the middle — where a label sits — is the
+     clamped text zone. The sheen stops at 22% so it never lifts the top of a glyph. */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 48%),
-    linear-gradient(180deg, color-mix(in oklab, var(--sc) 90%, #fff) 0%, var(--cz) 36%, var(--cz) 64%, color-mix(in oklab, var(--cz) 86%, #000) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 22%),
+    linear-gradient(180deg, color-mix(in oklab, var(--sc) 86%, #fff) 0%, var(--sc) 10%, var(--cz) 24%, var(--cz) 78%, var(--sc) 95%, color-mix(in oklab, var(--sc) 80%, #000) 100%);
   box-shadow:
     inset 0 1.2px 0 rgba(255, 255, 255, .72), inset 0 -2px 0 color-mix(in srgb, var(--cz) 70%, #000), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 60%, #000),
     0 16px 26px -14px color-mix(in srgb, var(--sc) 85%, transparent), var(--contact, 0 0 #0000);
@@ -145,7 +151,7 @@
 }
 
 /* ---- Marble ---- */
-:root[data-style='glass'] .marble {
+:where(:root[data-style='glass']) .marble {
   --m: 52px; --sc: var(--c, var(--accent-slab));
   position: relative; display: block; flex: none; width: var(--m); height: var(--m); border-radius: 50%;
   background:
@@ -153,24 +159,24 @@
     radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--sc) 55%, #fff), var(--sc) 62%, color-mix(in srgb, var(--sc) 65%, #000));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), inset -5px -7px 12px rgba(0, 0, 0, .18), 0 0 0 .5px color-mix(in srgb, var(--sc) 60%, #000), var(--contact, 0 0 #0000);
 }
-:root[data-style='glass'] .marble.empty {
+:where(:root[data-style='glass']) .marble.empty {
   background:
     radial-gradient(circle at 50% 120%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 45%),
     radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .5), rgba(225, 231, 241, .55) 70%, rgba(200, 208, 222, .8));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), inset -4px -6px 12px rgba(14, 21, 48, .08), 0 0 0 .5px rgba(14, 21, 48, .16), var(--contact, 0 0 #0000);
 }
 /* the window highlight */
-:root[data-style='glass'] .marble::before {
+:where(:root[data-style='glass']) .marble::before {
   content: ''; position: absolute; left: 22%; top: 14%; width: 30%; height: 20%; border-radius: 50%; pointer-events: none;
   background: #fff; filter: blur(1.5px); transform: rotate(-30deg); opacity: .9;
 }
 /* contact shadow + the light it focuses onto the paper */
-:root[data-style='glass'] .marble::after {
+:where(:root[data-style='glass']) .marble::after {
   content: ''; position: absolute; left: 20%; top: 78%; width: 90%; height: 46%; border-radius: 50%; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(255, 255, 255, 1) 18%, color-mix(in srgb, var(--sc) 45%, transparent) 55%, transparent);
   filter: blur(3px);
 }
-:root[data-style='glass'] .marble.empty::after { background: radial-gradient(closest-side, rgba(255, 255, 255, 1) 20%, rgba(14, 21, 48, .10) 60%, transparent); }
+:where(:root[data-style='glass']) .marble.empty::after { background: radial-gradient(closest-side, rgba(255, 255, 255, 1) 20%, rgba(14, 21, 48, .10) 60%, transparent); }
 
 /* ---- Caustic ---- */
 :root[data-style='glass'] .caustic { --contact: inset 0 -1px 0 rgba(14, 21, 48, .12); }
@@ -190,12 +196,12 @@
 }
 
 /* ---- Well ---- */
-:root[data-style='glass'] .well {
+:where(:root[data-style='glass']) .well {
   background: rgba(14, 21, 48, .04); border-radius: var(--r-tile);
   box-shadow: inset 0 0 0 .5px var(--border-strong), inset 0 1px 2px rgba(14, 21, 48, .05);
   transition: background-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
 }
-:root[data-style='glass'] .well:focus-within { background: #fff; box-shadow: inset 0 0 0 .5px var(--border-strong), var(--focus); }
+:where(:root[data-style='glass']) .well:focus-within { background: #fff; box-shadow: inset 0 0 0 .5px var(--border-strong), var(--focus); }
 
 /* =========================================================================================== 3. app surfaces */
 /* floating glass from the shared .glass / .glass-strong utilities (base.css) becomes Regular glass */

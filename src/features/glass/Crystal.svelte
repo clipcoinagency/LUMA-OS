@@ -59,8 +59,9 @@
     if (full && d) { sweep = false; requestAnimationFrame(() => { sweep = true; }); }
     if (!d) { shown = target; return; }
     const t0 = performance.now();
-    const step = (now: number) => {
-      const k = springOut(Math.min(1, (now - t0) / d));
+    // one clock for start and frames (performance.now), so a frame timestamp on another timeline can't stall it
+    const step = () => {
+      const k = springOut(Math.max(0, Math.min(1, (performance.now() - t0) / d)));
       shown = target.map((l, i) => ({ color: l.color, frac: (from[i]?.frac ?? 0) + (l.frac - (from[i]?.frac ?? 0)) * k }));
       if (k < 1) raf = requestAnimationFrame(step);
     };

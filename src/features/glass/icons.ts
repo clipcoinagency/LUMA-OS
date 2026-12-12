@@ -33,5 +33,5 @@ export function resolveColor(css: string): string {
   cache.set(key, out);
   return out;
 }
-/** The text-safe version of a slab colour: white labels on it reach ≥ 4.8:1. */
-export const safeInk = (css: string): string => inkSafe(resolveColor(css));
+/** The text-safe version of a slab colour: white labels on it reach ≥ 4.8:1 (or `target`). */
+export const safeInk = (css: string, target?: number): string => inkSafe(resolveColor(css), target);

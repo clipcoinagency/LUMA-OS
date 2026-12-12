@@ -543,7 +543,7 @@
   --g-inner: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -14px 24px -18px #fff;
   --shadow-over-text: 0 1px 1px rgba(14, 21, 48, .05), 0 18px 40px -18px rgba(14, 21, 48, .24);
   --shadow-over-paper: 0 10px 24px -16px rgba(14, 21, 48, .10);
-  --spring: cubic-bezier(.34, 1.4, .5, 1);
+  --spring: cubic-bezier(.34, 1.4, .5, 1); --ease-out: cubic-bezier(.22, 1, .36, 1);
   --t-fast: 160ms; --t-mid: 320ms; --t-slow: 520ms;
 
   /* legacy glass tokens, still read by shared components (shell, cards, widgets) */

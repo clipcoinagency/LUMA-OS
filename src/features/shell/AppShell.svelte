@@ -344,7 +344,7 @@
       <a class="mbrand" href={href({ name: 'dashboard' })} aria-label="Life OS home"><Logo size={28} /><span>Life OS</span></a>
       <span class="spacer"></span>
       <button type="button" class="tbtn icon press" onclick={() => palette.show()} aria-label="Search or jump to…"><Search size={18} aria-hidden="true" /></button>
-      <button type="button" class="tbtn newbtn press" onclick={() => (creating = true)}><Plus size={17} aria-hidden="true" /><span>New</span></button>
+      <button type="button" class="tbtn newbtn press" class:slab={glass} onclick={() => (creating = true)} aria-haspopup="dialog"><Plus size={17} aria-hidden="true" /><span>New</span></button>
     </header>
 
     {#if currentGroup && currentGroup.items.length > 1}
@@ -352,7 +352,7 @@
         <span class="gpill" aria-hidden="true" bind:this={gpillEl}></span>
         {#each currentGroup.items as it (it.id)}
           {@const on = itemIsActive(it, router.route)}
-          <a href={href(it.route)} class:on aria-current={on ? 'page' : undefined} style="--c:{it.color}"><it.icon size={15} aria-hidden="true" />{it.label}</a>
+          <a href={href(it.route)} class="press" class:on aria-current={on ? 'page' : undefined} style="--c:{it.color}"><it.icon size={15} aria-hidden="true" />{it.label}</a>
         {/each}
       </nav>
     {/if}
@@ -376,7 +376,7 @@
   {#if glass}
     <!-- Glass, phone: a separate accent + (outside the tab bar, which keeps its five tabs), the Now pill above the bar,
          and the scroll edges: content melts into a progressive blur under the bars instead of meeting a line -->
-    <button type="button" class="fab press" class:compact onclick={() => (creating = true)} aria-label="Create" aria-haspopup="dialog"><Plus size={26} aria-hidden="true" /></button>
+    <button type="button" class="fab slab press" class:compact onclick={() => (creating = true)} aria-label="Create" aria-haspopup="dialog"><Plus size={26} aria-hidden="true" /></button>
     <NowPill tucked={compact} />
     <div class="edge e-top" class:on={scrolled} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="edge e-bot" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -389,7 +389,7 @@
 <PlanDay />
 <TriageDialog />
 
-<Modal bind:open={creating} title="Create" size="sm">
+<Modal bind:open={creating} title="Create" size={glass ? 'md' : 'sm'} place={glass ? 'end' : 'center'}>
   <QuickActions wrap onrun={() => (creating = false)} />
 </Modal>
 
@@ -812,17 +812,13 @@
   :global(:root[data-style='glass']) .top .tbtn { height: 48px; border-radius: 24px; color: var(--text); font-size: 15px; }
   :global(:root[data-style='glass']) .top .tbtn.icon { width: 48px; }
   :global(:root[data-style='glass']) .top .tbtn:not(.newbtn):hover { background: linear-gradient(var(--light, 180deg), #fff, rgba(255, 255, 255, .8)); }
-  /* primary: an accent slab with a white label (the label zone is the accent deepened ~16%, so white text stays ≥ 4.5:1) */
-  :global(:root[data-style='glass']) .newbtn {
-    --c: color-mix(in oklab, var(--accent) 84%, #000);
-    gap: 7px; padding: 0 20px 0 16px; border: 0; color: #fff; font-weight: 600; letter-spacing: -0.01em; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
-    background: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 48%),
-      linear-gradient(color-mix(in srgb, var(--c) 90%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 86%, #000));
-    box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .7), inset 0 -2px 6px color-mix(in srgb, var(--c) 60%, #000),
-      0 0 0 .5px color-mix(in srgb, var(--c) 70%, #000), 0 16px 26px -14px color-mix(in srgb, var(--c) 85%, transparent);
+  /* primary: the vermilion slab (glass.css .slab: its text zone is clamped dark enough that the white label is ≥ 4.5:1) */
+  :global(:root[data-style='glass']) .top .newbtn {
+    gap: 7px; padding: 0 20px 0 16px; border: 0; letter-spacing: -0.01em; color: #fff; font-weight: 600;
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
-  :global(:root[data-style='glass']) .newbtn:hover { filter: brightness(1.05) saturate(1.05); }
+  :global(:root[data-style='glass']) .newbtn:hover { filter: brightness(1.06) saturate(1.04); }
+  :global(:root[data-style='glass']) .newbtn:focus-visible { box-shadow: var(--focus); }
   :global(:root[data-style='glass']) .newbtn :global(svg) { stroke-width: 2.4; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .2)); }
   :global(:root[data-style='glass']) .mbrand { font-family: var(--font-body); font-size: 16px; font-weight: 650; letter-spacing: -0.02em; }
   :global(:root[data-style='glass']) .top.scrolled { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -849,7 +845,11 @@
   .e-bot i { -webkit-mask-image: linear-gradient(0deg, var(--m)); mask-image: linear-gradient(0deg, var(--m)); }
   :global(:root[data-style='glass']:not(.has-lens)) .edge i:not(:nth-child(3)) { display: none; }
   :global(:root[data-style='glass']:not(.has-lens)) .edge i:nth-child(3) { --m: #000 0%, #000 30%, transparent 80%; }
-  @media (min-width: 1024px) { .e-bot { display: none !important; } }
+  @media (min-width: 1024px) {
+    .e-bot { display: none !important; }
+    /* the desktop bar is taller (20px + 48px buttons + 12px): the melt covers all of it */
+    .e-top { height: 92px; }
+  }
 
   /* ---- phone tab bar: a floating Regular capsule, 62px, 16px in; a separate 62px accent + to its right ---- */
   :global(:root[data-style='glass']) .bottom {
@@ -871,16 +871,16 @@
   :global(:root[data-style='glass']) .bottom button .tic :global(svg) { width: 22px; height: 22px; }
   :global(:root[data-style='glass']) .bottom button.active .tic { translate: 0 0; scale: 1.08; }
   :global(:root[data-style='glass']) .bottom button.hot .tic { scale: 1.22; translate: 0 -2px; }
+  /* the + : a round vermilion slab (glass.css .slab) with a window highlight up top, like a glass bead */
   :global(:root[data-style='glass']) .fab {
-    --c: var(--accent);
     display: grid; place-items: center; position: fixed; z-index: var(--z-nav);
     right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 62px; height: 62px;
-    border: 0; border-radius: 50%; cursor: pointer; color: #fff; -webkit-tap-highlight-color: transparent;
-    background: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 55%),
-      linear-gradient(180deg, color-mix(in srgb, var(--c) 88%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 86%, #000));
-    box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .7), inset 0 -2px 6px color-mix(in srgb, var(--c) 60%, #000),
-      0 0 0 .5px color-mix(in srgb, var(--c) 70%, #000), 0 16px 26px -14px color-mix(in srgb, var(--c) 85%, transparent);
-    transition: width 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), height 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1));
+    border: 0; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: width 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), height 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), bottom 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1));
+  }
+  :global(:root[data-style='glass']) .fab::before {
+    content: ''; position: absolute; left: 18%; top: 7%; width: 64%; height: 38%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); opacity: .8;
   }
   :global(:root[data-style='glass']) .fab.compact { width: 48px; height: 48px; }
   .fab :global(svg) { stroke-width: 2.3; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22)); }

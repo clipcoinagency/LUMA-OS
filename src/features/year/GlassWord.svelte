@@ -69,7 +69,7 @@
           <g id="{uid}-bars">
             {#each bars as b, i (i)}
               <!-- the quarter as pale glass, the part already lived in full colour, and a lit top edge -->
-              <rect x={b.x} y="150" width={b.w} height="58" rx="29" style="fill: color-mix(in srgb, {b.c} 52%, #fff)" />
+              <rect x={b.x} y="150" width={b.w} height="58" rx="29" style="fill: color-mix(in srgb, {b.c} 70%, #fff)" />
               {#if b.p > 0}<rect x={b.x} y="150" width={Math.max(58, b.w * b.p)} height="58" rx="29" style="fill: {b.c}" />{/if}
               <rect x={b.x + 12} y="154" width={b.w - 24} height="18" rx="9" fill="#fff" opacity=".3" />
             {/each}

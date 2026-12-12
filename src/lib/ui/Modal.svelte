@@ -15,11 +15,13 @@
     description?: string;
     size?: 'sm' | 'md' | 'lg';
     dismissible?: boolean;
+    /** Glass on a desktop only: 'end' hangs the sheet under the top bar's right-hand actions (a popover), not centred */
+    place?: 'center' | 'end';
     onclose?: () => void;
     children?: Snippet;
     footer?: Snippet;
   }
-  let { open = $bindable(false), title, description, size = 'md', dismissible = true, onclose, children, footer }: Props = $props();
+  let { open = $bindable(false), title, description, size = 'md', dismissible = true, place = 'center', onclose, children, footer }: Props = $props();
   let dialog: HTMLDialogElement | undefined = $state();
   const uid = `m-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -42,7 +44,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} class={size} aria-labelledby="{uid}-t" aria-describedby={description ? `${uid}-d` : undefined}
+<dialog bind:this={dialog} class={size} class:end={place === 'end'} aria-labelledby="{uid}-t" aria-describedby={description ? `${uid}-d` : undefined}
   {oncancel} onclick={onbackdrop}>
   <div class="sheet" use:lens={{ bezel: 22, disp: 16, radius: 32 }}>
     <header>
@@ -107,9 +109,10 @@
   :global(:root[data-style='glass']) dialog::backdrop { background: rgba(245, 246, 249, .46); -webkit-backdrop-filter: none; backdrop-filter: none; animation: fade 260ms var(--ease-out); }
   :global(:root[data-style='glass'].lens-xl) dialog::backdrop { background: rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(8px) saturate(1.15); backdrop-filter: blur(8px) saturate(1.15); }
   :global(:root[data-style='glass']) dialog { --sheet-r: 32px; }
+  /* an open sheet is Regular glass + .15 (it turns more opaque as it grows: modalfx animates the base fill up from clear) */
   :global(:root[data-style='glass']) dialog > .sheet {
-    border: 0; border-radius: var(--sheet-r); animation: none;
-    background: linear-gradient(var(--light, 180deg), rgba(255, 255, 255, .8), rgba(255, 255, 255, .62)) rgba(255, 255, 255, .14);
+    border: 0; border-radius: var(--sheet-r); animation: none; margin: 0;
+    background: linear-gradient(var(--light, 180deg), rgba(255, 255, 255, .9), rgba(255, 255, 255, .76)) rgba(255, 255, 255, .14);
     box-shadow:
       var(--g-inner, inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -14px 24px -18px #fff),
       var(--hairline-out, 0 0 0 .5px rgba(14, 21, 48, .1)),
@@ -140,6 +143,13 @@
   @media (min-width: 640px) {
     :global(:root[data-style='glass']) dialog > .sheet { padding: var(--space-6) var(--space-6) var(--space-6); }
   }
+  /* place="end" on a desktop: a popover-sized sheet hanging under the top bar's right-hand actions (Create under New) */
+  @media (min-width: 1024px) {
+    :global(:root[data-style='glass']) dialog.end { margin: calc(var(--banner-offset, 0px) + 80px) 24px auto auto; max-width: 560px; max-height: calc(100dvh - 104px); }
+    :global(:root[data-style='glass']) dialog.end > .sheet { max-height: calc(100dvh - 104px); }
+  }
+  :global(:root[data-style='glass'][data-clarity='clear']) dialog > .sheet { background: linear-gradient(var(--light, 180deg), rgba(255, 255, 255, .82), rgba(255, 255, 255, .64)) rgba(255, 255, 255, .1); }
+  :global(:root[data-style='glass']:is([data-clarity='frosted'], [data-glass-tint='true'])) dialog > .sheet { background: linear-gradient(var(--light, 180deg), rgba(253, 253, 254, .97), rgba(250, 251, 253, .94)) rgba(255, 255, 255, .5); }
   /* reduced motion: no growth, no blur — a 150ms crossfade (modalfx) */
   /* reduced transparency / Frosted: the same shapes, near-opaque, nothing blurred */
   @media (prefers-reduced-transparency: reduce) {

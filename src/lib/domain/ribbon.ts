@@ -170,23 +170,26 @@ export function linearRange(slabs: Pick<Slab, 'start' | 'end'>[], now: number): 
 
 // ---------------------------------------------------------------- labels
 
-export type LabelSide = 'in' | 'above' | 'below';
+export type LabelSide = 'in' | 'above' | 'below' | 'none';
 export interface LabelBox { id: string; x0: number; x1: number; text: number /* label width, px */ }
 
 /**
  * Where each slab's label goes. A slab wide enough for icon + text keeps it inside. Narrow slabs alternate
  * above / below, starting at the slab's left edge; a label that would hit the previous one on its side tries the
- * other side, and if both collide it takes the side with more room (it will be truncated by the caller).
+ * other side. If both collide by more than `squeeze` px the label is left out ('none' — the slab keeps its own accessible
+ * name and the NOW lens still reads it); a smaller collision takes the side with more room (the caller truncates).
  */
-export function layoutLabels(items: LabelBox[], inner = 64, gap = 10): Record<string, LabelSide> {
+export function layoutLabels(items: LabelBox[], inner = 64, gap = 10, squeeze = Infinity): Record<string, LabelSide> {
   const out: Record<string, LabelSide> = {};
   const edge = { above: -Infinity, below: -Infinity };
   let flip: 'above' | 'below' = 'above';
   for (const it of items) {
     if (it.x1 - it.x0 >= it.text + inner) { out[it.id] = 'in'; continue; }
-    const want = flip, other = want === 'above' ? 'below' : 'above';
-    const room = (side: 'above' | 'below') => it.x0 - (edge[side] + gap);
-    const side = room(want) >= 0 ? want : room(other) >= 0 ? other : room(want) >= room(other) ? want : other;
+    const want: 'above' | 'below' = flip;
+    const other: 'above' | 'below' = want === 'above' ? 'below' : 'above';
+    const room = (s: 'above' | 'below') => it.x0 - (edge[s] + gap);
+    const side: 'above' | 'below' = room(want) >= 0 ? want : room(other) >= 0 ? other : room(want) >= room(other) ? want : other;
+    if (room(side) < -squeeze) { out[it.id] = 'none'; continue; }
     out[it.id] = side;
     edge[side] = Math.max(edge[side], it.x0 + it.text);
     flip = side === 'above' ? 'below' : 'above';

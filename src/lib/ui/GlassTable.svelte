@@ -55,7 +55,7 @@
       if (Math.abs(lean - lastLean) >= 2) { lastLean = lean; root.style.setProperty('--lean', `${lean}deg`); }
     };
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' || reducedMotion() || root.dataset.calm === 'true' || root.dataset.style !== 'glass') return;
+      if (e.pointerType !== 'mouse' || reducedMotion() || root.dataset.calm === 'true' || root.dataset.style !== 'glass') { if (root.style.getPropertyValue('--lean')) root.style.removeProperty('--lean'); return; }
       const now = performance.now();
       if (now - last < 120) return;   // ~8 Hz: the light drifts, it does not chase
       last = now;

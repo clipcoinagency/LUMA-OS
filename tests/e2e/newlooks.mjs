@@ -177,11 +177,13 @@ try {
   // ---------------------------------------------------------------- Glass
   await setTheme('Glass');
   check((await page.evaluate(() => document.documentElement.dataset.style)) === 'glass', 'Glass uses its own style');
-  check(await page.getByRole('switch', { name: /Tinted glass/ }).isVisible(), 'Glass: Settings shows the Tinted glass switch');
-  await page.getByRole('switch', { name: /Tinted glass/ }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.glassTint === 'true');
-  check(true, 'Glass: Tinted glass sets data-glass-tint');
-  await page.getByRole('switch', { name: /Tinted glass/ }).click();
+  const clarity = page.getByRole('radiogroup', { name: 'Glass clarity' });
+  check(await clarity.isVisible(), 'Glass: Settings shows the Glass clarity control');
+  await clarity.getByRole('radio', { name: /Frosted/ }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.clarity === 'frosted');
+  check(true, 'Glass: Frosted clarity sets data-clarity');
+  await clarity.getByRole('radio', { name: /Balanced/ }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.clarity === 'balanced');
   await go('dashboard');
   // Glass has its own Home ("Light table"): greeting + Day crystal, the ribbon with the NOW lens, Up next / Gently
   await page.locator('.gh .brief:not([aria-busy="true"])').waitFor();
@@ -203,7 +205,7 @@ try {
   await page.getByRole('button', { name: /^New$/ }).click();
   await page.getByRole('textbox', { name: 'What do you want to add?' }).waitFor();
   await page.keyboard.type('Stretch today 11:58pm for 10 min');
-  check(await page.getByRole('button', { name: 'Add task' }).isVisible(), 'Glass: Create names its button after the detected type');
+  check(await page.locator('dialog[open]').getByRole('button', { name: 'Add task' }).isVisible(), 'Glass: Create names its button after the detected type');
   check(await page.getByText(/^Lands today( at [^,]+)?,/).isVisible(), 'Glass: Create previews where the new thing lands');
   await page.keyboard.press('Escape');
   check(await page.locator('nav.bottom, aside.sidebar').first().evaluate((el) => getComputedStyle(el).backdropFilter !== 'none' || getComputedStyle(el).webkitBackdropFilter !== 'none'), 'Glass: the navigation is glass (blurred)');
@@ -213,13 +215,13 @@ try {
   await go('settings');
   await page.getByRole('switch', { name: /Calmer visuals/ }).click();
   await page.waitForFunction(() => document.documentElement.dataset.calm === 'true');
-  check(await page.evaluate(() => getComputedStyle(document.querySelector('.aurora .b1')).animationName === 'none'), 'Glass: Calmer visuals stills the drifting field');
+  check(await page.evaluate(() => !!document.querySelector('.table') && document.getAnimations().filter((a) => a.effect?.target?.closest?.('.table')).length === 0), 'Glass: Calmer visuals keeps the light table still');
   await page.getByRole('switch', { name: /Calmer visuals/ }).click();
   await page.waitForFunction(() => document.documentElement.dataset.calm === 'false');
   check(true, 'Glass: Calmer visuals switches back off');
   // keyboard focus on a switch is an outline (a component box-shadow can no longer hide the ring)
   await page.keyboard.press('Shift');
-  const tintSwitch = page.getByRole('switch', { name: /Tinted glass/ });
+  const tintSwitch = page.getByRole('switch', { name: /Calmer visuals/ });
   await tintSwitch.focus();
   check(await tintSwitch.evaluate((el) => !el.matches(':focus-visible') || getComputedStyle(el).outlineStyle !== 'none'), 'Glass: a focused switch shows an outline ring');
 

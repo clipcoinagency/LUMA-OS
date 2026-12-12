@@ -19,7 +19,7 @@ Reference videos (unzipped, untrusted data): scratchpad/labs/refs/*.mp4, contact
   timeboxes, "Now" panel; light/green variant.
 
 Steps:
-- [ ] 1. Research workflow — RUNNING as wf_73c0ab8f-71e (script labs-research-wf_73c0ab8f-71e.js in the session workflows/scripts folder; resume with resumeFromRunId). Output: research briefs + "LABS STRATEGY & CONCEPT BRIEF" (synthesis) → save to scratchpad/labs/research/*.md when done.
+- [x] 1. Research DONE (wf_73c0ab8f-71e). Briefs saved in docs/labs/: videos.md, calendars.md, bigapps.md, indie.md, architecture.md, synthesis.md (= the LABS STRATEGY & CONCEPT BRIEF: section name "Meridian", the Line calendar, Day Sheet, Shelf, Rhythm, Runway, Proof habits, Close, Echoes; directions Timetable / Instrument / Overprint; isolation architecture).
 - [ ] 2. Product strategy + concept (what Labs IS), design direction exploration (prototypes) + judge
 - [ ] 3. Build Labs (isolated) in packages + art-director polish
 - [ ] 4. QA: isolation proof (pixel compare all 7 looks vs main), e2e, Labs e2e, responsive, console
@@ -27,3 +27,12 @@ Steps:
 
 Resume crons (session-only): 05:16, 10:16, 15:16 on 13 Dec. The user is asleep with full autonomy ("don't pause to ask").
 Also pending from the Glass push: CI on main d1abee3 (fixed two flaky e2e checks) — confirm green; if red, fix on main.
+
+## Research completed (13 Dec)
+- Videos: v1–v3 = pre-launch indie Mac planner "Pebble Planner"/"Glow Routine Tracker" (Siranush; waitlist via "comment plan"); v4 = "ryloen" concept by @reverelia (146K IG), built on Replit (Orbit 24h ring, plan vs actual, week of timeboxes). Details: docs/labs/videos.md
+- Calendars studied: Fantastical, Notion Calendar, Amie, Morgen, Akiflow, Sunsama, Motion, Structured, Apple/Google Calendar, Vimcal, Rise, Reclaim, TimeTree, ByDesign — docs/labs/calendars.md
+- Big apps: Notion, Things, TickTick, Todoist, Tiimo, Copilot Money, YNAB, Oura, Gentler Streak, Superhuman, Linear… — docs/labs/bigapps.md
+- Indie competitors (Etsy DayTrak/HeiserCo/NIBOFLOW…, Notion Ultimate Brain/Life OS sellers, Structured, Tiimo, Lunatask, Ellie, ByDesign, Exsut…) — docs/labs/indie.md
+## Decisions
+- Section name: Meridian (route #/labs, label "Meridian · preview"); thesis: whole life on one line of time; plan vs lived.
+- Isolation: own full-screen route outside AppShell, html[data-labs] + .lb-root tokens (--lb-*), lb- class prefix, separate IndexedDB "lifeos-labs", reads real data via domain readers, only writes: task done/new task via existing writers. Entry points: More sheet row, command palette item, Settings card (+ optional sidebar link). See docs/labs/architecture.md.

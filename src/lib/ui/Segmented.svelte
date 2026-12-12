@@ -44,6 +44,8 @@
     const h = host;
     if (!h) return;
     const btns = buttons.filter(Boolean);
+    // Glass only: every other look keeps main's equal columns (its long labels wrap instead)
+    if (document.documentElement.dataset.style !== 'glass') { scroll = false; return; }
     if (!scroll && overflowsColumns(btns.map((b) => ({ content: b.scrollWidth, box: b.clientWidth })))) scroll = true;
     if (!scroll) return;
     const b = buttons[index];

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Boot → (onboarding | workspace). Routes are hash-based so they work from file:// too.
   import { onMount } from 'svelte';
-  import { fade } from 'svelte/transition';
+  import { fade, fly } from 'svelte/transition';
   import { app } from './lib/app.svelte';
   import { router } from './lib/router.svelte';
   import { dur, reducedMotion, springOut } from './lib/motion';
@@ -100,7 +100,14 @@
   // The page's own entrance, for engines without View Transitions (the router runs those): a 12px rise on
   // the no-bounce spring, transform only — never opacity, which would make the page a backdrop root and
   // flash every glass card inside it. Stands down while a View Transition is doing the job.
-  function pageIn(_node: Element) {
+  // The whole app fades in after boot / onboarding in every look but Glass (an opacity on this ancestor
+  // would make it a backdrop root and break every glass blur inside, so Glass skips it).
+  function shellIn(node: Element) {
+    return glassOn ? { duration: 0 } : fade(node, { duration: dur(300) });
+  }
+  // Every other look keeps main's entrance exactly: a 10px fly-in with a fade.
+  function pageIn(node: Element) {
+    if (!glassOn) return fly(node, { y: 10, duration: dur(260), delay: dur(40) });
     if (router.transitioning || reducedMotion()) return { duration: 0 };
     return { duration: dur(460), easing: springOut, css: (t: number) => `transform: translateY(${((1 - t) * 12).toFixed(2)}px)` };
   }
@@ -141,7 +148,7 @@
       </span>
     </div>
   {/if}
-  <div>
+  <div in:shellIn>
     <AppShell>
       {#key routeKey}
         <div class="page" in:pageIn>

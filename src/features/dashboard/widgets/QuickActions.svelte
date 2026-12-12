@@ -34,6 +34,7 @@
     transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
   }
   button:hover { border-color: color-mix(in srgb, var(--c) 50%, var(--border)); box-shadow: var(--solid-highlight), var(--shadow-2); }
+  :global(:where(:root:not([data-style='glass']))) button:active { transform: scale(.96); }
   button:focus-visible { border-radius: var(--radius-md); }
   .ico { width: 38px; height: 38px; display: grid; place-items: center; border-radius: var(--radius-sm); color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); transition: transform var(--dur) var(--ease-emphasis); }
   button:hover .ico { transform: scale(1.06); }

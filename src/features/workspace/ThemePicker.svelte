@@ -53,9 +53,6 @@
 <style>
   .grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
   .opt {
-    /* a <button> centres its content vertically: a tile with a longer caption (Dark) lifted its preview 10px above
-       its neighbours. Grid with start alignment pins every preview to the same top edge. */
-    display: grid; align-content: start; grid-template-rows: auto 1fr;
     position: relative; text-align: left; padding: var(--space-3); border-radius: var(--radius-xl); cursor: pointer;
     border: 2px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow-1);
     transition: border-color var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out);
@@ -69,12 +66,10 @@
   .preview {
     background: var(--bg-accent), var(--bg); color: var(--text); border-radius: var(--radius-lg); padding: 14px;
     display: grid; gap: 10px; border: 1px solid var(--border); font-family: var(--font-body); overflow: hidden;
-    /* every tile the same height, whatever the look's own type metrics are (Dark's title used to sit ~10px higher) */
-    grid-template-rows: 24px auto 26px; align-content: start; height: 172px;
   }
-  .pv-top { display: flex; align-items: center; gap: 8px; height: 24px; }
+  .pv-top { display: flex; align-items: center; gap: 8px; }
   .pv-dot { width: 18px; height: 18px; border-radius: 30%; background: conic-gradient(from 210deg, var(--accent), var(--accent-2), var(--accent)); }
-  .pv-title { font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); font-size: 17px; line-height: 1.2; white-space: nowrap; }
+  .pv-title { font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); font-size: 17px; }
   .pv-cards { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
   .pv-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; display: grid; gap: 7px; box-shadow: var(--shadow-1); }
   .pv-card.ring { place-items: center; }
@@ -85,7 +80,7 @@
   .pv-line { height: 6px; border-radius: 3px; background: var(--surface-3); flex: 1; }
   .pv-line.short { flex: .6; }
   .pv-ring { width: 40px; height: 40px; border-radius: 50%; background: conic-gradient(var(--accent) 0 68%, var(--surface-3) 68% 100%); -webkit-mask: radial-gradient(circle, transparent 12px, #000 13px); mask: radial-gradient(circle, transparent 12px, #000 13px); box-shadow: var(--glow); }
-  .pv-btn { justify-self: start; align-self: center; line-height: 16px; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: var(--radius-btn); background: var(--accent); color: var(--on-accent); box-shadow: var(--glow); }
+  .pv-btn { justify-self: start; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: var(--radius-btn); background: var(--accent); color: var(--on-accent); box-shadow: var(--glow); }
 
   /* Glass: the light table — paper with the sun bloom, ink type, a day of tinted slabs under a clear NOW lens,
      habit marbles and a vermilion slab button (the real recipes from glass.css, scaled down) */
@@ -99,6 +94,16 @@
     box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .4), inset -2px -2px 4px rgba(0, 0, 0, .18);
   }
   .pv-table { display: grid; gap: 12px; align-content: start; }
+  /* every other look keeps main's tiles: the Glass tile's table stands as tall as its neighbours' cards (65px) */
+  :global(:where(:root:not([data-style='glass']))) .pv-table { height: 65px; }
+
+  /* Glass only: every tile the same height and top edge, whatever each look's own type metrics are (a <button>
+     centres its content vertically: a tile with a longer caption lifted its preview above its neighbours) */
+  :global(:where(:root[data-style='glass'])) .opt { display: grid; align-content: start; grid-template-rows: auto 1fr; }
+  :global(:where(:root[data-style='glass'])) .preview { grid-template-rows: 24px auto 26px; align-content: start; height: 172px; }
+  :global(:where(:root[data-style='glass'])) .pv-top { height: 24px; }
+  :global(:where(:root[data-style='glass'])) .pv-title { line-height: 1.2; white-space: nowrap; }
+  :global(:where(:root[data-style='glass'])) .pv-btn { align-self: center; line-height: 16px; }
   .pv-rib { position: relative; height: 26px; margin-top: 6px; border-radius: 13px; background: rgba(14, 21, 48, .04); box-shadow: inset 0 1px 2px rgba(14, 21, 48, .08), inset 0 0 0 .5px rgba(14, 21, 48, .08); }
   .pv-s {
     position: absolute; top: 0; height: 26px; border-radius: 13px;

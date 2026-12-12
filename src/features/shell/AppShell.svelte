@@ -16,7 +16,7 @@
   import { navGroups, groupOfRoute, itemIsActive, tocNumbers, type GroupId, type NavItem } from '../../lib/nav';
   import Logo from '../../lib/ui/Logo.svelte';
   import { themeName, nextTheme, styleOf } from '../../lib/theme';
-  import { lens as glassLens } from '../../lib/ui/lens';
+  import { lens as glassLens, type LensOpts } from '../../lib/ui/lens';
   import NowPill from './NowPill.svelte';
   import ShortcutsSheet from './ShortcutsSheet.svelte';
   import { initShortcuts } from '../../lib/shortcuts.svelte';
@@ -28,7 +28,8 @@
   import { drawable, drawOn, bounce, stretch, haptic, markUserNav, takeUserNav, installPressSpring } from '../../lib/ui/navfx';
   import { animateEl, reducedMotion, springEasing, SPRINGS } from '../../lib/motion';
   $effect(() => { initShortcuts(); initWidgets(); });
-  $effect(() => installPressSpring());
+  // Glass only: the other looks keep their own CSS presses (no spring back on release)
+  $effect(() => (glass ? installPressSpring() : undefined));
 
   let { children }: { children: Snippet } = $props();
   let more = $state(false);
@@ -79,7 +80,7 @@
     const a = nav.querySelector<HTMLElement>('a.active');
     if (!a) { nav.style.setProperty('--ind-o', '0'); indY = null; return; }
     const y = a.offsetTop;
-    if (glide && indY !== null && y !== indY) stretch(indicatorEl, 'y', Math.sign(y - indY), 0.16, 560);
+    if (glass && glide && indY !== null && y !== indY) stretch(indicatorEl, 'y', Math.sign(y - indY), 0.16, 560);
     indY = y;
     nav.style.setProperty('--ind-y', `${y}px`);
     nav.style.setProperty('--ind-h', `${a.offsetHeight}px`);
@@ -87,7 +88,7 @@
     nav.style.setProperty('--ind-o', '1');
   }
   function popSidebarIcon() {
-    if (!takeUserNav('side')) return;
+    if (!takeUserNav('side') || !glass) return;
     const ico = navEl?.parentElement?.querySelector('a.active .ico');
     bounce(ico, 1.14); drawOn(ico);
   }
@@ -121,7 +122,7 @@
   let pillAt: { x: number; w: number; g: string } | null = null;
   function placePill(animate: boolean) {
     const nav = gtabsEl, pill = gpillEl;
-    if (!nav || !pill || !nav.isConnected) { pillAt = null; return; }
+    if (!glass || !nav || !pill || !nav.isConnected) { pillAt = null; return; }
     const a = nav.querySelector<HTMLElement>('a.on');
     if (!a) { pill.style.opacity = '0'; pillAt = null; return; }
     const x = a.offsetLeft, w = a.offsetWidth, g = currentGroup?.id ?? '';
@@ -150,6 +151,20 @@
   const slots = $derived(tabs.length + 1);
   const activeIdx = $derived(moreActive ? tabs.length : tabs.findIndex((t) => t.on));
   const showLens = $derived(activeIdx >= 0);
+  // every look but Glass: main's tab bar, its lens glides by index (no lens at all when no tab is current)
+  const lens = $derived(moreActive ? tabs.length : Math.max(0, tabs.findIndex((t) => t.on)));
+  // the sidebar refracts in Glass only; elsewhere it carries no lens class at all
+  function glassLensIf(node: HTMLElement, p: { on: boolean; opts: LensOpts }) {
+    let h: ReturnType<typeof glassLens> | null = p.on ? glassLens(node, p.opts) : null;
+    return {
+      update(n: { on: boolean; opts: LensOpts }) {
+        if (n.on && !h) h = glassLens(node, n.opts);
+        else if (!n.on && h) { h.destroy(); h = null; }
+        else h?.update(n.opts);
+      },
+      destroy() { h?.destroy(); },
+    };
+  }
 
   // ---- phone tab bar: a liquid lens --------------------------------------------------------------
   // • tap: the lens answers the touch at once (moves under the finger, a soft glow where you pressed),
@@ -286,6 +301,7 @@
   // iOS-26-like: the floating bar compacts a touch while you scroll down, and comes back on the way up / at the top
   let compact = $state(false);
   $effect(() => {
+    if (!glass) { compact = false; return; } // Glass only: the other looks' tab bar never changes size
     let last = window.scrollY, raf = 0;
     const on = () => {
       if (raf) return;
@@ -324,7 +340,7 @@
 {/snippet}
 
 <div class="shell">
-  <aside class="sidebar glass-strong" aria-label="Main navigation" bind:this={asideEl} use:glassLens={{ bezel: 22, disp: 14, radius: 28 }}>
+  <aside class="sidebar glass-strong" aria-label="Main navigation" bind:this={asideEl} use:glassLensIf={{ on: glass, opts: { bezel: 22, disp: 14, radius: 28 } }}>
     <a class="brand" href={href({ name: 'dashboard' })}>{#if glass}{@render prism(30, "pb")}{:else}<Logo size={34} />{/if}Life OS</a>
     <p class="vol kicker" aria-hidden="true">Vol. II · A personal almanac</p>
     <nav bind:this={navEl}>
@@ -369,7 +385,7 @@
 
     {#if currentGroup && currentGroup.items.length > 1}
       <nav class="gtabs" aria-label="{currentGroup.label} pages" bind:this={gtabsEl}>
-        <span class="gpill" aria-hidden="true" bind:this={gpillEl}></span>
+        {#if glass}<span class="gpill" aria-hidden="true" bind:this={gpillEl}></span>{/if}
         {#each currentGroup.items as it (it.id)}
           {@const on = itemIsActive(it, router.route)}
           <a href={href(it.route)} class="press" class:on aria-current={on ? 'page' : undefined} style="--c:{it.color}"><it.icon size={15} aria-hidden="true" />{it.label}</a>
@@ -380,6 +396,7 @@
     <main id="main" tabindex="-1">{@render children()}</main>
   </div>
 
+  {#if glass}
   <nav class="bottom glass-strong" class:compact class:scrubbing aria-label="Main navigation" bind:this={barEl} use:glassLens={{ bezel: 16, disp: 12, ca: 0.5, radius: 31 }}
     style="--slots:{slots};--blob:{blobAt}{dragX !== null ? `;--drag:${dragX}px` : ''}">
     <span class="blob" class:idle={!showLens && pressSlot === null} class:drag={dragX !== null} class:lit={glow !== null}
@@ -393,6 +410,17 @@
     <button type="button" data-tab="more" class:active={moreActive} class:pressed={pressing === tabs.length} class:hot={hotSlot === tabs.length}
       onclick={openMore} aria-haspopup="dialog"><span class="tic" use:drawable><Ellipsis size={21} /></span><span class="tl">More</span></button>
   </nav>
+  {:else}
+  <nav class="bottom glass-strong" aria-label="Main navigation" style="--slots:{slots};--lens:{lens}">
+    {#if showLens}<span class="lens" aria-hidden="true"></span>{/if}
+    {#each tabs as t (t.id)}
+      <button type="button" class:active={t.on} aria-current={t.on ? 'page' : undefined} onclick={t.go}>
+        <t.icon size={21} /><span>{t.label}</span>
+      </button>
+    {/each}
+    <button type="button" class:active={moreActive} onclick={() => (more = true)} aria-haspopup="dialog"><Ellipsis size={21} /><span>More</span></button>
+  </nav>
+  {/if}
   {#if glass}
     <!-- Glass, phone: a separate accent + (outside the tab bar, which keeps its five tabs), the Now pill above the bar,
          and the scroll edges: content melts into a progressive blur under the bars instead of meeting a line -->
@@ -424,6 +452,10 @@
 </Modal>
 
 <style>
+  /* Isolation: every look but Glass keeps main's shell CSS exactly. Where Glass needs something different, the rule is
+     split at the same place with a zero-specificity prefix, so each side's cascade is what it was:
+       G  = :global(:where(:root[data-style='glass']))        — Glass only
+       NG = :global(:where(:root:not([data-style='glass'])))  — every other look (main's rule, untouched) */
   .shell { min-height: 100dvh; }
   main:focus { outline: none; }
 
@@ -433,50 +465,51 @@
   .top {
     position: sticky; top: var(--banner-offset, 0px); z-index: var(--z-nav); display: flex; align-items: center; gap: var(--space-2);
     margin: 0 calc(-1 * var(--space-4)); padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-4) var(--space-3);
-    border-bottom: 1px solid transparent; transition: background-color var(--dur-slow) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out);
+    border-bottom: 1px solid transparent; transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
   }
+  :global(:where(:root[data-style='glass'])) .top { transition: background-color var(--dur-slow) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out); }
   .top.scrolled {
-    background: var(--glass-bg-strong);
+    background: var(--glass-bg-strong); border-bottom-color: var(--glass-edge);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
   }
-  /* scroll edge: content fades softly into the bar instead of meeting a hard line (Almanac keeps its rule, below) */
-  .top::after {
-    content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 22px; pointer-events: none; opacity: 0;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 58%, transparent), color-mix(in srgb, var(--bg) 0%, transparent));
-    transition: opacity var(--dur-slow) var(--ease-out);
-  }
-  .top.scrolled::after { opacity: 1; }
+  :global(:where(:root[data-style='glass'])) .top.scrolled { border-bottom-color: transparent; }
   .mbrand { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-md); color: var(--text); text-decoration: none; }
   .spacer { flex: 1; }
   .tbtn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: var(--radius-btn); cursor: pointer;
     border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text); font-weight: 600; font-size: var(--text-sm);
     box-shadow: var(--glass-highlight); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+  }
+  :global(:where(:root[data-style='glass'])) .tbtn {
     transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
     --press-scale: .94; /* the press itself + its spring back come from styles/motion.css */
   }
-  /* once the bar itself blurs what is under it, its buttons need no second blur of their own (it would only
-     sample the bar) — one fewer backdrop pass per button while scrolled */
-  .top.scrolled .tbtn { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Glass: once the bar itself blurs what is under it, its buttons need no second blur of their own */
+  :global(:where(:root[data-style='glass'])) .top.scrolled .tbtn { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .tbtn.icon { width: 40px; }
   .tbtn:hover { border-color: var(--border-strong); }
+  :global(:where(:root:not([data-style='glass']))) .tbtn:active { transform: scale(.95); }
   .newbtn { padding: 0 var(--space-4); background: var(--accent-grad); color: var(--on-accent); border-color: transparent; box-shadow: var(--shadow-1), var(--glow); }
   :global(:is([data-theme='soft'], [data-theme='light'])) .newbtn { color: #fff; }
   .newbtn:hover { filter: brightness(1.06); border-color: transparent; }
 
   /* ---- phone: page pills for the current group ----
-     ONE pill (.gpill, placed from JS) glides between them like a matched-geometry highlight; the links themselves
-     stay put. Idle pills are see-through enough that the moving pill reads as passing behind them. */
-  .gtabs { position: relative; display: flex; gap: var(--space-2); overflow-x: auto; margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: 2px var(--space-4); scrollbar-width: none; }
+     Glass: ONE pill (.gpill, placed from JS) glides between them like a matched-geometry highlight; the links
+     themselves stay put. Idle pills are see-through enough that the moving pill reads as passing behind them. */
+  .gtabs { display: flex; gap: var(--space-2); overflow-x: auto; margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: 2px var(--space-4); scrollbar-width: none; }
+  :global(:where(:root[data-style='glass'])) .gtabs { position: relative; }
   .gtabs::-webkit-scrollbar { display: none; }
   .gtabs a {
-    position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 var(--space-3); border-radius: 999px; text-decoration: none;
-    font-weight: 600; font-size: var(--text-sm); color: var(--text-2); border: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 62%, transparent);
+    display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 var(--space-3); border-radius: 999px; text-decoration: none;
+    font-weight: 600; font-size: var(--text-sm); color: var(--text-2); border: 1px solid var(--border); background: var(--surface);
     transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
   }
-  .gtabs a.on { color: var(--text); border-color: transparent; background: transparent; }
+  :global(:where(:root[data-style='glass'])) .gtabs a { position: relative; z-index: 1; background: color-mix(in srgb, var(--surface) 62%, transparent); }
+  .gtabs a.on { color: var(--text); border-color: color-mix(in srgb, var(--c) 55%, var(--border)); background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
+  :global(:where(:root[data-style='glass'])) .gtabs a.on { border-color: transparent; background: transparent; }
   .gtabs a :global(svg) { color: var(--c); }
-  .gpill {
+  :global(:where(:root[data-style='glass'])) .gpill {
     position: absolute; z-index: 0; left: 0; top: 2px; width: 0; height: 36px; border-radius: 999px; pointer-events: none; opacity: 0;
     transform-origin: 0 50%; will-change: transform;
     background: color-mix(in srgb, var(--pc, var(--accent)) 14%, var(--surface));
@@ -485,16 +518,25 @@
   }
 
   /* ---- phone: floating tab bar ----
-     The lens glides on the bounce spring (`translate`), stretches along its travel (`scale`, from JS) and glows
-     where you touch it. Press and slide across the bar: the lens follows the finger, the icon under it grows,
-     letting go picks it. While you scroll down the bar settles a touch smaller; it comes back on the way up. */
+     Every look but Glass: a lens that glides between tabs (main's bar, verbatim).
+     Glass: the lens (.blob) glides on the bounce spring (`translate`), stretches along its travel (`scale`, from JS)
+     and glows where you touch it. Press and slide across the bar: the lens follows the finger, the icon under it
+     grows, letting go picks it. While you scroll down the bar settles a touch smaller; it comes back on the way up. */
   .bottom {
     position: fixed; z-index: var(--z-nav); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right));
     bottom: max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(var(--slots), 1fr); padding: 6px;
-    border-radius: var(--radius-2xl); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    border-radius: var(--radius-2xl);
+  }
+  :global(:where(:root[data-style='glass'])) .bottom {
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
     transform-origin: 50% 100%; transition: scale var(--spring-bounce-dur) var(--spring-bounce), translate var(--spring-bounce-dur) var(--spring-bounce);
   }
-  .bottom.compact { scale: .93; translate: 0 5px; }
+  :global(:where(:root[data-style='glass'])) .bottom.compact { scale: .93; translate: 0 5px; }
+  :global(:where(:root:not([data-style='glass']))) .lens {
+    position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--slots)); border-radius: calc(var(--radius-2xl) - 6px);
+    background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent), var(--glow);
+    transform: translateX(calc(var(--lens) * 100%)); transition: transform var(--dur-xslow) var(--ease-emphasis);
+  }
   .blob {
     position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--slots)); border-radius: calc(var(--radius-2xl) - 6px);
     overflow: hidden; pointer-events: none;
@@ -516,11 +558,17 @@
   .blob.lit .glow { opacity: 1; transition-duration: 90ms; }
   .bottom button {
     position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; border-radius: var(--radius-lg);
-    color: var(--text-3); font-size: 11px; font-weight: 650; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    color: var(--text-3); font-size: 11px; font-weight: 650; background: none; border: 0; cursor: pointer;
+    transition: color var(--dur) var(--ease-out);
+  }
+  :global(:where(:root[data-style='glass'])) .bottom button {
+    -webkit-tap-highlight-color: transparent;
     scale: 1; transition: color var(--dur) var(--ease-out), scale var(--spring-pop-dur) var(--spring-pop);
   }
   .bottom button.pressed { scale: .92; transition: color var(--dur) var(--ease-out), scale 130ms var(--ease-out); }
   .bottom button.active { color: var(--text); }
+  :global(:where(:root:not([data-style='glass']))) .bottom button.active :global(svg) { color: var(--accent-ink); transform: translateY(-1px); }
+  :global(:where(:root:not([data-style='glass']))) .bottom button :global(svg) { transition: transform var(--dur) var(--ease-emphasis), color var(--dur) var(--ease-out); }
   .tic { display: grid; place-items: center; transition: scale var(--spring-bounce-dur) var(--spring-bounce), translate var(--spring-bounce-dur) var(--spring-bounce); }
   .tic :global(svg) { transition: color var(--dur) var(--ease-out), stroke-width var(--dur) var(--ease-out); }
   .bottom button.active .tic { translate: 0 -1px; }
@@ -540,28 +588,34 @@
          contain/transform — that makes it scroll away with the page.) */
       position: fixed; top: calc(var(--banner-offset, 0px) + var(--sidebar-gap)); left: var(--sidebar-gap); bottom: var(--sidebar-gap);
       width: var(--sidebar-w); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-3);
-      border-radius: var(--radius-2xl); overflow: hidden; z-index: var(--z-nav);
+      border-radius: var(--radius-2xl); overflow-y: auto; z-index: var(--z-nav);
     }
-    /* the nav is the scroller (on a laptop the full list does not fit): brand stays on top, Start focus /
+    /* Glass: the nav is the scroller (on a laptop the full list does not fit): brand stays on top, Start focus /
        Search / Settings stay pinned underneath — they were being pushed below the fold and sliced by the corner */
-    .sidebar nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; overscroll-behavior: contain; scrollbar-width: thin; }
-    .sidebar .brand, .sidebar .vol, .sidebar .foot { flex: none; }
+    :global(:where(:root[data-style='glass'])) .sidebar { border-radius: var(--radius-2xl); overflow: hidden; }
+    :global(:where(:root[data-style='glass'])) .sidebar nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; overscroll-behavior: contain; scrollbar-width: thin; }
+    :global(:where(:root[data-style='glass'])) .sidebar .brand, :global(:where(:root[data-style='glass'])) .sidebar .vol, :global(:where(:root[data-style='glass'])) .sidebar .foot { flex: none; }
     /* the focus ring sits inside the row: the scroller would clip one drawn outside it */
-    .sidebar a:focus-visible { outline-offset: -2px; }
+    :global(:where(:root[data-style='glass'])) .sidebar a:focus-visible { outline-offset: -2px; }
     .main { margin-left: calc(var(--sidebar-w) + var(--sidebar-gap) * 2); padding: 0 var(--space-8) var(--space-10); max-width: calc(var(--content-max) + var(--sidebar-w) + var(--sidebar-gap) * 2); }
     .top { margin: 0 calc(-1 * var(--space-8)); padding: var(--space-5) var(--space-8) var(--space-3); }
   }
+
   .brand { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3) var(--space-2); font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-lg); color: var(--text); text-decoration: none; }
   nav { position: relative; display: grid; gap: 2px; }
   .indicator {
     position: absolute; left: 0; right: 0; top: 0; height: var(--ind-h, 0px); border-radius: var(--radius-sm); pointer-events: none; opacity: var(--ind-o, 0);
-    translate: 0 var(--ind-y, 0px); background: color-mix(in srgb, var(--ind-c, var(--accent)) 13%, transparent);
+    transform: translateY(var(--ind-y, 0px)); background: color-mix(in srgb, var(--ind-c, var(--accent)) 13%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ind-c, var(--accent)) 26%, transparent);
-    /* glides on the bounce spring; the stretch along the way is a `scale` animation from JS (navfx.stretch) */
+    transition: transform var(--dur-slow) var(--ease-glide), height var(--dur-slow) var(--ease-glide), opacity var(--dur) var(--ease-out), background-color var(--dur-slow) var(--ease-out);
+  }
+  /* Glass: glides on the bounce spring; the stretch along the way is a `scale` animation from JS (navfx.stretch) */
+  :global(:where(:root[data-style='glass'])) .indicator {
+    transform: none; translate: 0 var(--ind-y, 0px);
     transition: translate var(--spring-bounce-dur) var(--spring-bounce), opacity var(--dur) var(--ease-out), background-color var(--dur-slow) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out);
   }
   @supports not (translate: 0) {
-    .indicator { transform: translateY(var(--ind-y, 0px)); transition: transform var(--dur-slow) var(--ease-glide), opacity var(--dur) var(--ease-out); }
+    :global(:where(:root[data-style='glass'])) .indicator { transform: translateY(var(--ind-y, 0px)); transition: transform var(--dur-slow) var(--ease-glide), opacity var(--dur) var(--ease-out); }
   }
   .group { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--text-3); padding: var(--space-4) var(--space-3) var(--space-1); }
   .sidebar a, .sheet-links a, .sheet-links button {
@@ -574,20 +628,22 @@
   .ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-xs); color: var(--text-2); flex: none; }
   .ico.mod, .sidebar a.active .ico { color: var(--c); }
   .ico.mod { background: color-mix(in srgb, var(--c) 12%, transparent); }
-  /* the icon tile answers the pointer: leans in on hover, gives on press, springs back */
-  .sidebar .ico { transition: scale var(--spring-pop-dur) var(--spring-pop), background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out); }
-  .sidebar a:hover .ico { scale: 1.07; }
-  .sidebar a:active .ico { scale: .9; transition-duration: 120ms; transition-timing-function: var(--ease-out); }
-  .sidebar a.active .ico :global(svg) { stroke-width: 2.25; }
-  .sidebar a.active .ico.mod { background: color-mix(in srgb, var(--c) 20%, transparent); }
+  /* Glass: the icon tile answers the pointer: leans in on hover, gives on press, springs back */
+  :global(:where(:root[data-style='glass'])) .sidebar .ico { transition: scale var(--spring-pop-dur) var(--spring-pop), background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out); }
+  :global(:where(:root[data-style='glass'])) .sidebar a:hover .ico { scale: 1.07; }
+  :global(:where(:root[data-style='glass'])) .sidebar a:active .ico { scale: .9; transition-duration: 120ms; transition-timing-function: var(--ease-out); }
+  :global(:where(:root[data-style='glass'])) .sidebar a.active .ico :global(svg) { stroke-width: 2.25; }
+  :global(:where(:root[data-style='glass'])) .sidebar a.active .ico.mod { background: color-mix(in srgb, var(--c) 20%, transparent); }
   .foot { margin-top: auto; display: grid; gap: var(--space-2); border-top: 1px solid var(--glass-edge); padding-top: var(--space-3); }
   .focusbtn {
     display: flex; align-items: center; justify-content: center; gap: var(--space-2); height: 42px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 700; font-size: var(--text-sm);
     color: var(--text); border: 1px solid color-mix(in srgb, var(--mod-focus) 40%, transparent);
     background: linear-gradient(135deg, color-mix(in srgb, var(--mod-focus) 20%, transparent), color-mix(in srgb, var(--accent) 12%, transparent));
-    transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+    transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
   }
+  :global(:where(:root[data-style='glass'])) .focusbtn { transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
   .focusbtn:hover { border-color: var(--mod-focus); box-shadow: 0 0 22px color-mix(in srgb, var(--mod-focus) 28%, transparent); }
+  :global(:where(:root:not([data-style='glass']))) .focusbtn:active { transform: scale(.97); }
   .focusbtn :global(svg) { color: var(--mod-focus); }
   .searchpill {
     display: flex; align-items: center; gap: var(--space-2); height: 38px; padding: 0 var(--space-3); border-radius: var(--radius-sm); cursor: pointer;
@@ -601,23 +657,23 @@
   .sheet-links a, .sheet-links button { min-height: 52px; font-size: var(--text-md); color: var(--text); width: 100%; }
   .sheet-links a:hover, .sheet-links button:hover { background: var(--surface-2); }
 
-  /* a laptop screen (≤ 940px tall): tighter rows so Plan / Life / Reflect fit with little or no scrolling */
+  /* Glass, a laptop screen (≤ 940px tall): tighter rows so Plan / Life / Reflect fit with little or no scrolling */
   @media (min-width: 1024px) and (max-height: 940px) {
-    .sidebar { gap: var(--space-2); padding-block: var(--space-3); }
-    .sidebar nav { gap: 0; }
-    .sidebar nav a { min-height: 34px; }
-    .sidebar .ico { width: 26px; height: 26px; }
-    .group { padding-top: var(--space-2); padding-bottom: 2px; }
-    .sidebar .foot { gap: 6px; padding-top: var(--space-2); }
-    .sidebar .foot a { min-height: 36px; }
-    .focusbtn { height: 38px; }
-    .searchpill { height: 34px; }
+    :global(:where(:root[data-style='glass'])) .sidebar { gap: var(--space-2); padding-block: var(--space-3); }
+    :global(:where(:root[data-style='glass'])) .sidebar nav { gap: 0; }
+    :global(:where(:root[data-style='glass'])) .sidebar nav a { min-height: 34px; }
+    :global(:where(:root[data-style='glass'])) .sidebar .ico { width: 26px; height: 26px; }
+    :global(:where(:root[data-style='glass'])) .group { padding-top: var(--space-2); padding-bottom: 2px; }
+    :global(:where(:root[data-style='glass'])) .sidebar .foot { gap: 6px; padding-top: var(--space-2); }
+    :global(:where(:root[data-style='glass'])) .sidebar .foot a { min-height: 36px; }
+    :global(:where(:root[data-style='glass'])) .focusbtn { height: 38px; }
+    :global(:where(:root[data-style='glass'])) .searchpill { height: 34px; }
   }
   @media (min-width: 1024px) and (max-height: 760px) {
-    .vol { display: none !important; }
-    .sidebar nav a { min-height: 32px; }
-    .group { padding-top: var(--space-1); }
-    .sidebar .foot a, .railbtn { min-height: 32px; }
+    :global(:where(:root[data-style='glass'])) .vol { display: none !important; }
+    :global(:where(:root[data-style='glass'])) .sidebar nav a { min-height: 32px; }
+    :global(:where(:root[data-style='glass'])) .group { padding-top: var(--space-1); }
+    :global(:where(:root[data-style='glass'])) .sidebar .foot a, :global(:where(:root[data-style='glass'])) .railbtn { min-height: 32px; }
   }
 
   /* ================================================================== Almanac (Paper / Night Ink)
@@ -671,49 +727,13 @@
 
   :global([data-style='almanac']) .gtabs { gap: var(--space-5); border-bottom: 1px solid var(--border-strong); padding-bottom: 0; margin-bottom: var(--space-5); }
   :global([data-style='almanac']) .gtabs a { height: 42px; padding: 0 1px; border: 0; border-radius: 0; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
-  :global([data-style='almanac']) .gtabs a.on { background: none; color: var(--text); border-bottom-color: transparent; }
+  :global([data-style='almanac']) .gtabs a.on { background: none; color: var(--text); border-bottom-color: var(--accent); }
   :global([data-style='almanac']) .gtabs a :global(svg) { display: none; }
-  /* the gliding pill becomes the vermilion underline: a 2px rule that slides under the current page */
-  :global([data-style='almanac']) .gpill { top: auto; bottom: 0; height: 2px; border-radius: 0; background: var(--accent); box-shadow: none; z-index: 2; }
-  :global([data-style='almanac']) .top::after { display: none; }
 
   :global([data-style='almanac']) .bottom { left: 0; right: 0; bottom: 0; border-radius: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--bg); border: 0; border-top: 1px solid var(--text); }
-  :global([data-style='almanac']) .blob { top: -1px; bottom: auto; left: 0; height: 3px; width: calc(100% / var(--slots)); border-radius: 0; background: var(--accent); box-shadow: none; }
+  :global([data-style='almanac']) .lens { top: -1px; bottom: auto; left: 0; height: 3px; width: calc(100% / var(--slots)); border-radius: 0; background: var(--accent); box-shadow: none; }
   :global([data-style='almanac']) .bottom button { min-height: 60px; border-radius: 0; font: 500 9.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
   :global([data-style='almanac']) .bottom button.active :global(svg) { color: var(--accent-ink); }
-  /* print stays print: the bar never shrinks, the bookmark doesn't swell or glow */
-  :global([data-style='almanac']) .bottom.compact { scale: 1; translate: 0 0; }
-  :global([data-style='almanac']) .bottom.scrubbing .blob { scale: 1; }
-  :global([data-style='almanac']) .glow { display: none; }
-  :global([data-style='almanac']) .bottom button.active .tic :global(svg) { stroke-width: 2; }
-
-  /* ---- Soft / Light / Dark (Studio structure): "a bit glassy" ------------------------------------------
-     Only the floating nav layer — sidebar, tab bar and the scrolled top bar — turns gently translucent over the
-     page, keeping each look's own ink outline and offset shadow. Cards and content stay solid Studio panels.
-     Every colour here is the look's own token (surface / bg / ink); nothing is recoloured. */
-  :global(:root[data-style='aurora']) .sidebar,
-  :global(:root[data-style='aurora']) .bottom {
-    background: color-mix(in srgb, var(--surface) 72%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
-    border: var(--card-border);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent), var(--shadow-2);
-  }
-  :global(:root[data-style='aurora']) .top.scrolled {
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
-  }
-  :global(:root[data-style='aurora']) .tbtn:not(.newbtn) { background: color-mix(in srgb, var(--surface) 80%, transparent); }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    :global(:root[data-style='aurora']) .sidebar, :global(:root[data-style='aurora']) .bottom { background: var(--surface); }
-    :global(:root[data-style='aurora']) .top.scrolled { background: var(--bg); }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    :global(:root[data-style='aurora']) .sidebar, :global(:root[data-style='aurora']) .bottom { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    :global(:root[data-style='aurora']) .top.scrolled { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  }
-  :global(:root[data-style='aurora'][data-reduce-transparency='true']) .sidebar,
-  :global(:root[data-style='aurora'][data-reduce-transparency='true']) .bottom { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :global(:root[data-style='aurora'][data-reduce-transparency='true']) .top.scrolled { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 
   /* ==================================================================== Glass ("Light table")
      Floating chrome only is glass. Regular glass = a white gradient that follows the light (--light), a 14px blur +
@@ -994,7 +1014,7 @@
   /* reduced motion: the bar and + change size at once (base.css flattens transitions); nothing else to do here */
   /* forced colours: the lens / pill backgrounds are dropped, so the current tab and page get a real outline */
   @media (forced-colors: active) {
-    .bottom button.active, .gtabs a.on, .sidebar a.active { outline: 2px solid Highlight; outline-offset: -2px; }
+    :global(:root[data-style='glass']) .bottom button.active, :global(:root[data-style='glass']) .gtabs a.on, :global(:root[data-style='glass']) .sidebar a.active { outline: 2px solid Highlight; outline-offset: -2px; }
   }
 
   /* ---- Nebula (liquid glass) ---------------------------------------------------- */
@@ -1003,5 +1023,5 @@
   :global(:root[data-style='nebula']) .brand { font-weight: 650; letter-spacing: -0.03em; }
   :global(:root[data-style='nebula']) .newbtn { background: var(--accent-grad); color: #fff; box-shadow: 0 8px 22px rgba(123, 97, 255, .4), inset 0 1px 0 rgba(255, 255, 255, .35); }
   :global(:root[data-style='nebula']) .bottom { background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, 0) 40%), var(--glass-bg-strong); }
-  :global(:root[data-style='nebula']) .blob { background: linear-gradient(90deg, rgba(183, 140, 255, .3), rgba(255, 113, 200, .16)); box-shadow: inset 0 0 0 1px rgba(214, 190, 255, .35), 0 0 24px rgba(183, 140, 255, .35); }
+  :global(:root[data-style='nebula']) .lens { background: linear-gradient(90deg, rgba(183, 140, 255, .3), rgba(255, 113, 200, .16)); box-shadow: inset 0 0 0 1px rgba(214, 190, 255, .35), 0 0 24px rgba(183, 140, 255, .35); }
 </style>

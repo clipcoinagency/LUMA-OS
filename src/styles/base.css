@@ -42,15 +42,16 @@ img, svg { display: block; }
    Glass controls all paint one, and a more specific box-shadow beats the line above). An outline is a separate
    channel — no box-shadow can cancel it — so interactive controls also get one, in the look's own accent. Inputs
    get it at zero specificity (:where): their wrappers draw a focus ring of their own (search, quick capture) and
-   say so with outline:none. Programmatic focus on <main> (tabindex=-1) shows nothing, as before. */
-html:root :is(a[href], button, summary, [role='button'], [role='switch'], [role='radio'], [role='checkbox'], [role='tab'], [role='menuitem'], [role='option']):focus-visible {
+   say so with outline:none. Programmatic focus on <main> (tabindex=-1) shows nothing, as before.
+   Glass only (the :where keeps the specificity it always had); the other looks keep main's ring as it was. */
+html:root:where([data-style='glass']) :is(a[href], button, summary, [role='button'], [role='switch'], [role='radio'], [role='checkbox'], [role='tab'], [role='menuitem'], [role='option']):focus-visible {
   outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 2px;
 }
-:where(input:not([type='checkbox']):not([type='radio']), select, textarea, [tabindex]:not([tabindex='-1'])):focus-visible {
+:where(html[data-style='glass']) :where(input:not([type='checkbox']):not([type='radio']), select, textarea, [tabindex]:not([tabindex='-1'])):focus-visible {
   outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 1px;
 }
 @media (forced-colors: active) {
-  html:root :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  html:root:where([data-style='glass']) :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
 
 ::selection { background: var(--accent-soft); color: var(--text); }
@@ -169,15 +170,14 @@ html { touch-action: pan-y pinch-zoom; }
 /* ---- Calmer visuals (Settings → Calmer visuals; also on by itself for a touch device that looks short on
    power, see lib/calm.ts). html[data-calm='true'] freezes the drifting background, removes the pointer light
    and drops the blur on everything that is not a floating bar: cards, hero, top-bar buttons lose their
-   backdrop-filter, the nav and sheets keep a plain 12px blur. The look's colours are untouched. ---- */
-html[data-calm='true'] .aurora :is(.b, .orb, .lamp) { animation: none !important; }
-html[data-calm='true'] .aurora .lamp { display: none !important; }
-html[data-calm='true'] :is(.sidebar, .bottom, .top.scrolled, dialog > .sheet, .glass, .glass-strong),
-html[data-calm='true'] .top.scrolled::before {
+   backdrop-filter, the nav and sheets keep a plain 12px blur. The look's colours are untouched.
+   Glass only: the other looks render exactly as they always have, whatever data-calm says. ---- */
+html[data-style='glass'][data-calm='true'] :is(.sidebar, .bottom, .top.scrolled, dialog > .sheet, .glass, .glass-strong),
+html[data-style='glass'][data-calm='true'] .top.scrolled::before {
   -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important;
 }
 /* (the second list out-specifies the first on purpose: .top.scrolled .tbtn is three classes, so a hero that is
    also .glass-strong ends up with none) */
-html[data-calm='true'] :is(.gcard, .hero, .tbtn, main .glass, main .glass-strong, .top.scrolled .tbtn) {
+html[data-style='glass'][data-calm='true'] :is(.gcard, .hero, .tbtn, main .glass, main .glass-strong, .top.scrolled .tbtn) {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }

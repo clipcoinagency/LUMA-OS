@@ -65,7 +65,8 @@ export function playDialogEnter(dialog: HTMLDialogElement, panelSel = ':scope > 
 export function playDialogExit(dialog: HTMLDialogElement, panelSel = ':scope > .sheet'): void {
   const glass = isGlass();
   const reduced = reducedMotion();
-  if (typeof document === 'undefined' || (reduced && !glass) || typeof dialog.animate !== 'function' || !dialog.open) return;
+  // Glass only: every other look closes its dialogs at once, as it always has
+  if (typeof document === 'undefined' || !glass || typeof dialog.animate !== 'function' || !dialog.open) return;
   const sheet = dialog.querySelector<HTMLElement>(panelSel);
   const r = dialog.getBoundingClientRect();
   if (!sheet || r.width < 1 || r.height < 1) return;

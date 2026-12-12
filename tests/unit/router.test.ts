@@ -13,7 +13,7 @@ function installDom() {
   const main = { style };
   const pending: (() => void)[] = [];
   const doc = {
-    documentElement: { dataset: {} as Record<string, string> },
+    documentElement: { dataset: { style: 'glass' } as Record<string, string> }, // page transitions are Glass-only
     visibilityState: 'visible',
     getElementById: (id: string) => (id === 'main' ? main : null),
     startViewTransition: (cb: () => void) => {
@@ -82,6 +82,18 @@ describe('router: fast navigation inside one frame', { timeout: 60000 }, () => {
     dom.navigate('#/settings/backup');
     expect(dom.pending.length).toBe(0);
     expect(router.route).toMatchObject({ name: 'settings', section: 'backup' });
+  });
+
+  it('in any look but Glass the route changes at once, with no transition', async () => {
+    for (const style of ['aurora', 'almanac', 'nebula']) {
+      vi.resetModules();
+      dom.doc.documentElement.dataset.style = style;
+      dom.loc.hash = '#/habits';
+      const { router } = await import('../../src/lib/router.svelte');
+      dom.navigate('#/tasks');
+      expect(dom.pending.length).toBe(0);
+      expect(router.route).toMatchObject({ module: 'tasks' });
+    }
   });
 
   it('without the View Transitions API the route changes at once', async () => {

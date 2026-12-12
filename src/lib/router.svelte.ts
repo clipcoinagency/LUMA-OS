@@ -3,6 +3,10 @@ import { flushSync } from 'svelte';
 import { MODULE_IDS, type ModuleId } from './db/schema';
 import { reducedMotion } from './motion';
 
+/** View Transitions are the Glass look's page change only; every other look swaps the page at once, as before
+ *  (its own in:fly entrance in App.svelte plays instead). */
+const glassOn = (): boolean => document.documentElement?.dataset?.style === 'glass';
+
 export type Route =
   | { name: 'dashboard' }
   | { name: 'module'; module: ModuleId }
@@ -99,7 +103,7 @@ class Router {
     this.target = next;
     const doc = document as DocVT;
     const main = document.getElementById('main');
-    if (!main || typeof doc.startViewTransition !== 'function' || pageKey(prev) === pageKey(next) || reducedMotion()
+    if (!main || typeof doc.startViewTransition !== 'function' || !glassOn() || pageKey(prev) === pageKey(next) || reducedMotion()
       || document.visibilityState !== 'visible') {
       this.route = next;
       return;

@@ -157,9 +157,12 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
   .stats > div { display: grid; align-content: start; gap: 2px; padding: var(--space-2) var(--space-3); background: var(--surface-2); border-radius: var(--radius-sm); }
   .stats.room > div { min-height: 5.25rem; }
-  .v { font-weight: 700; font-variant-numeric: tabular-nums; }
-  .l { font-size: var(--text-xs); color: var(--text-2); }
-  .name .meta { color: var(--text-2); }
+  .v { font-weight: 700; }
+  .l { font-size: var(--text-xs); color: var(--text-3); }
+  /* Glass: tabular figures and a stronger label / meta ink on the light table */
+  :global(:where(:root[data-style='glass'])) .v { font-variant-numeric: tabular-nums; }
+  :global(:where(:root[data-style='glass'])) .l { color: var(--text-2); }
+  :global(:where(:root[data-style='glass'])) .name .meta { color: var(--text-2); }
   .stripbtn { background: none; border: 0; padding: 0; cursor: pointer; }
   .stripbtn:focus-visible { border-radius: var(--radius-xs); }
   .arch { margin-top: var(--space-5); }

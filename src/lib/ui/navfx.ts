@@ -74,6 +74,8 @@ export function installPressSpring(): () => void {
   let held: HTMLElement | null = null;
   let from = ''; // the scale the press left the element at, read a frame after pointerdown
   const down = (e: PointerEvent) => {
+    // Glass only: the other looks keep their own CSS presses, with no spring back
+    if (!isGlass()) { held = null; from = ''; return; }
     if (e.button !== 0) return;
     const t = e.target as Element | null;
     // Glass: anything marked .press swells a touch and lights up where it was touched (styles/motion.css);

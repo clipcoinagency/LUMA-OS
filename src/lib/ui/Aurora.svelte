@@ -25,7 +25,7 @@
     let raf = 0;
     let px = 0, py = 0;
     const move = (e: PointerEvent) => {
-      if (reducedMotion() || e.pointerType === 'touch' || document.documentElement.dataset.calm === 'true') return;
+      if (reducedMotion() || e.pointerType === 'touch') return;
       px = e.clientX / window.innerWidth - 0.5;
       py = e.clientY / window.innerHeight - 0.5;
       if (!raf) raf = requestAnimationFrame(() => {
@@ -43,7 +43,7 @@
   <GlassTable />
 {:else}
   <div class="aurora" bind:this={host} aria-hidden="true">
-    <i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i>
+    <i class="b b1"></i><i class="b b2"></i><i class="b b3"></i>
     <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
     <i class="grain"></i>
     <i class="lamp"></i>
@@ -58,7 +58,6 @@
     transition: filter 6s linear, opacity 6s linear;
   }
   .b { position: absolute; display: block; border-radius: 50%; will-change: transform; }
-  .b4 { display: none; }
   /* Almanac draws its own paper (grain + vignette in almanac.css): no light fields, no orbs. */
   :global([data-style='almanac']) .aurora { display: none; }
   .b1 {
@@ -114,10 +113,4 @@
   background: radial-gradient(closest-side, rgba(170, 120, 255, .16), rgba(255, 110, 200, .06) 55%, transparent 100%);
   transition: left .9s var(--ease-glide), top .9s var(--ease-glide);
   }
-
-  /* Glass: no aurora is rendered (see the markup) — GlassTable draws the light table instead. */
-  /* Calmer visuals (Settings → Calmer visuals, or automatic on a low-power touch device): the field stands
-     still and the pointer light is gone — base.css carries the same rule for every other look */
-  :global(html[data-calm='true']) .aurora :is(.b, .orb) { animation: none; }
-  :global(html[data-calm='true']) .lamp { display: none; }
 </style>

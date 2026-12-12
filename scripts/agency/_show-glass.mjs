@@ -41,7 +41,7 @@ for (const t of looks) {
   for (const [vw, vh, tag] of [[1440, 900, 'desktop'], [390, 844, 'phone']]) {
     await page.setViewportSize({ width: vw, height: vh });
     await go('dashboard'); await page.screenshot({ path: path.join(out, `${tag}-${t}-home.png`) });
-    if (t === 'glass') { for (const h of ['year', 'close', 'habits', 'settings']) { await go(h); await page.screenshot({ path: path.join(out, `${tag}-${t}-${h}.png`) }); } }
+    if (t === 'glass') { for (const h of ['year', 'close', 'habits', 'settings']) { await go(h); if (h === 'year') { await page.getByRole('button', { name: /^Steady$/ }).first().click().catch(() => {}); await page.waitForTimeout(1200); } await page.screenshot({ path: path.join(out, `${tag}-${t}-${h}.png`) }); } }
     if (t === 'glass' || t === 'soft') { await go('year'); await page.screenshot({ path: path.join(out, `${tag}-${t}-year.png`) }); await go('tasks'); await page.screenshot({ path: path.join(out, `${tag}-${t}-tasks.png`) }); }
   }
 }

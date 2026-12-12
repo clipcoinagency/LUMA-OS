@@ -53,7 +53,7 @@ await page.locator('aside.sidebar nav').getByRole('link', { name: 'Study & Read'
 await page.getByRole('heading', { level: 1, name: 'Study & Read' }).waitFor();
 check(await page.getByRole('radio', { name: 'Library' }).isVisible() && await page.getByRole('radio', { name: 'Flashcards' }).isVisible() && await page.getByRole('radio', { name: 'Subjects' }).isVisible(), 'Study & Read has Subjects, Library and Flashcards tabs');
 await page.getByRole('radio', { name: 'Library' }).click();
-check(await page.getByText('Your library is empty').isVisible(), 'An empty library invites the first book');
+check(await page.getByText('Your library is empty').waitFor({ timeout: 4000 }).then(() => true, () => false), 'An empty library invites the first book');
 
 async function addBook(title, author, total, status = 'Reading') {
   await page.getByRole('button', { name: /Add (your first )?book/ }).first().click();

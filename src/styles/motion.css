@@ -69,13 +69,14 @@
 /* Components that already press themselves (a `transform: scale()` in their own :active rule — IconButton, the
    dashboard's small round buttons, the pickers, the date/time chips …) are left out, so a press is never
    compressed twice. */
-:where(button, [role='button'], [role='tab'], [role='radio'], [role='checkbox'], [role='switch'], summary, a.card, a.tile, .gcard.lift):where(:not(
+/* Glass only: the other looks keep main's per-component presses exactly as they were. */
+:where(:root[data-style='glass']) :where(button, [role='button'], [role='tab'], [role='radio'], [role='checkbox'], [role='switch'], summary, a.card, a.tile, .gcard.lift):where(:not(
   .btn, :disabled, [aria-disabled='true'],
   .ib, .ba, .go, .fb, .round, .rb, .k, .pt, .opt, .goal, .d, .nb, .done, .plus, .chip, button.tile, .pill, .trigger, button.card
 )):active {
   scale: var(--press-scale);
 }
-:where(a.card, .gcard.lift, li > a, li > button) { --press-scale: .985; }
+:where(:root[data-style='glass']) :where(a.card, .gcard.lift, li > a, li > button) { --press-scale: .985; }
 
 /* ---- Glass ----------------------------------------------------------------------------------------------------
    One spring for the look (--g-spring): appear = scale .92 → 1 + blur 6 → 0 (lib/motion.ts glassAppear), never a plain
@@ -111,5 +112,5 @@
 /* Things that glide or toggle with a little life (switch thumbs, picked chips, the old lens curve) now share
    the same spring as the nav — one rhythm. Only where real springs exist; elsewhere the original curve stays. */
 @supports (transition-timing-function: linear(0, 1)) {
-  :root { --ease-emphasis: var(--spring-bounce); }
+  :root[data-style='glass'] { --ease-emphasis: var(--spring-bounce); }
 }

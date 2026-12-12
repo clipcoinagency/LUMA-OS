@@ -28,8 +28,9 @@ function mediaBlock(css: string, query: string, from = 0): string {
 }
 
 describe('focus ring', () => {
-  it('is also an outline, so no component box-shadow can remove it', () => {
-    expect(base).toMatch(/html:root :is\(a\[href\], button[^)]*\[role='switch'\][^)]*\):focus-visible\s*\{\s*outline: 2px solid/);
+  it('is also an outline in Glass, so no component box-shadow can remove it (the other looks keep main\'s ring)', () => {
+    expect(base).toMatch(/html:root:where\(\[data-style='glass'\]\) :is\(a\[href\], button[^)]*\[role='switch'\][^)]*\):focus-visible\s*\{\s*outline: 2px solid/);
+    expect(base).not.toMatch(/^html:root :is\(/m);
   });
   it('keeps the old box-shadow ring too', () => {
     expect(base).toMatch(/:focus-visible \{ box-shadow: var\(--focus\)/);
@@ -63,10 +64,10 @@ describe('touch devices (Glass)', () => {
 });
 
 describe('calmer visuals', () => {
-  it('freezes the field, removes the lamp and drops card / hero blurs (base.css)', () => {
-    expect(base).toMatch(/html\[data-calm='true'\] \.aurora :is\(\.b, \.orb, \.lamp\) \{ animation: none/);
-    expect(base).toMatch(/html\[data-calm='true'\] \.aurora \.lamp \{ display: none/);
-    expect(base).toMatch(/html\[data-calm='true'\] :is\(\.gcard, \.hero,/);
+  it('drops card / hero blurs in Glass only (base.css); the other looks never read data-calm', () => {
+    expect(base).toMatch(/html\[data-style='glass'\]\[data-calm='true'\] :is\(\.gcard, \.hero,/);
+    expect(base).not.toMatch(/^html\[data-calm='true'\]/m);
+    expect(read('lib/ui/Aurora.svelte')).not.toContain('data-calm');
   });
 });
 

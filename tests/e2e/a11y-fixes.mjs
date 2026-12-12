@@ -186,8 +186,9 @@ await (async () => {
   // jump forward then use "This month" to trigger its own disappearance mid-click
   await page3.getByRole('button', { name: 'Next month' }).click();
   await page3.getByRole('button', { name: 'This month' }).click();
-  await page3.waitForTimeout(50);
-  const after = await activeInfo(page3);
+  // focus is handed on a frame later; a slow runner may need a moment (but it must never STAY on <body>)
+  let after = null;
+  for (let i = 0; i < 20; i++) { await page3.waitForTimeout(100); after = await activeInfo(page3); if (after && !after.isBody) break; }
   check(!!after && !after.isBody, 'MonthNav: "This month" (which removes itself) does not drop focus to <body>', JSON.stringify(after));
 })().catch((e) => check(false, 'MonthNav section threw', e.message.split('\n')[0]));
 

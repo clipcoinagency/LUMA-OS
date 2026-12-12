@@ -67,3 +67,7 @@ Steps:
 - AFTER it passes: commit, merge upgrade-10 into main (fast-forward), push, watch CI (app-e2e, Android APK, Tauri), confirm Vercel deploy + android-latest release rebuilt. Etsy files NOT updated until the user asks.
 
 ## 13 Dec — PUSHED. main = upgrade-10 = 9f45e4a (Glass isolated; six looks verified identical to the previous main except the new features). Watching CI; Vercel deploys from main; android-latest APK rebuilt by CI. Etsy files untouched.
+
+13 Dec — CI GREEN on main 1c03c14 (Windows + macOS e2e). Test-only fixes after the Glass push: Calmer-visuals check honours
+auto-calm, year label in either date order, clarity check honours OS reduce-transparency, MonthNav focus poll, toast
+animation recorded at start. Glass task COMPLETE.

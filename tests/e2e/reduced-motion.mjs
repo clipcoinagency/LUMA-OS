@@ -17,6 +17,17 @@ const errors = [];
 
 async function onboardedPage(browser, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, ...opts });
+  // record every Web Animation a toast starts, the moment it starts: on a slow runner a short fly-in can finish
+  // (and leave getAnimations()) before a poll ever sees it, which read as "0 ms" (observed on GitHub's macOS runners)
+  await ctx.addInitScript(() => {
+    const orig = Element.prototype.animate;
+    window.__toastAnimMs = [];
+    Element.prototype.animate = function (kf, opts) {
+      const a = orig.call(this, kf, opts);
+      try { if (this.classList?.contains('toast')) window.__toastAnimMs.push(Number(a.effect.getTiming().duration) || 0); } catch { /* ignore */ }
+      return a;
+    };
+  });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url);
@@ -53,8 +64,9 @@ async function toastAnimationDurationMs(page) {
   // right after 'attached' can catch it before animate() has actually run yet (real, observed
   // on GitHub's macOS runners; never locally). Poll for the Animation to actually exist first,
   // same "wait for the real condition, not a fixed instant" fix as Gotcha #6 elsewhere in this repo.
-  await page.waitForFunction((sel) => (document.querySelector(sel)?.getAnimations().length ?? 0) > 0, '.toast', { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction((sel) => (document.querySelector(sel)?.getAnimations().length ?? 0) > 0 || (window.__toastAnimMs?.length ?? 0) > 0, '.toast', { timeout: 5000 }).catch(() => {});
   return page.evaluate((sel) => {
+    if (window.__toastAnimMs?.length) return Math.max(...window.__toastAnimMs);
     const el = document.querySelector(sel);
     const anims = el ? el.getAnimations() : [];
     const durations = anims.map((a) => a.effect.getTiming().duration);

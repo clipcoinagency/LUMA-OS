@@ -77,6 +77,37 @@
 }
 :where(a.card, .gcard.lift, li > a, li > button) { --press-scale: .985; }
 
+/* ---- Glass ----------------------------------------------------------------------------------------------------
+   One spring for the look (--g-spring): appear = scale .92 → 1 + blur 6 → 0 (lib/motion.ts glassAppear), never a plain
+   fade. Press (.press) = the glass swells to 1.04 and an inner white glow lights up where the finger is (--px/--py,
+   set by installPressSpring); release springs back. Reduced motion: no swelling, no glow — base.css flattens the rest. */
+:root[data-style='glass'] {
+  --g-spring: cubic-bezier(.34, 1.4, .5, 1);
+  --g-ease-out: cubic-bezier(.22, 1, .36, 1);
+}
+:where(:root[data-style='glass'] .press) { position: relative; }
+:root[data-style='glass'] .press { --press-scale: 1.04; }
+:root[data-style='glass'] .press:not(:disabled, [aria-disabled='true']):active { scale: var(--press-scale); transition: scale 140ms var(--g-ease-out); }
+:root[data-style='glass'] .press::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; opacity: 0;
+  background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 70%);
+  mix-blend-mode: plus-lighter; transition: opacity 260ms var(--g-ease-out);
+}
+:root[data-style='glass'] .press:not(:disabled, [aria-disabled='true']):active::after { opacity: 1; transition-duration: 60ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-style='glass'] .press:active { scale: 1; }
+  :root[data-style='glass'] .press::after { display: none; }
+}
+:root[data-style='glass'][data-reduce-motion='true'] .press:active { scale: 1; }
+:root[data-style='glass'][data-reduce-motion='true'] .press::after { display: none; }
+
+/* Glass page changes: the new page rises out of a light blur (the lens tiers only — the cheap tier keeps the plain rise) */
+:root[data-style='glass'].has-lens::view-transition-new(page) {
+  animation: vt-page-rise 420ms var(--spring-smooth) both, vt-page-fade 220ms var(--ease-out) 20ms both, vt-glass-unblur 300ms var(--ease-out) both;
+}
+:root[data-style='glass'].has-lens[data-vt='back']::view-transition-new(page) { animation-name: vt-page-drop, vt-page-fade, vt-glass-unblur; }
+@keyframes vt-glass-unblur { from { filter: blur(5px); } }
+
 /* Things that glide or toggle with a little life (switch thumbs, picked chips, the old lens curve) now share
    the same spring as the nav — one rhythm. Only where real springs exist; elsewhere the original curve stays. */
 @supports (transition-timing-function: linear(0, 1)) {

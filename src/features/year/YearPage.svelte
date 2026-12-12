@@ -16,6 +16,10 @@
   import YearPixels from './YearPixels.svelte';
   import YearReview from './YearReview.svelte';
   import { createSaveGuard } from './saveGuard';
+  import { styleOf } from '../../lib/theme';
+  import GlassWord from './GlassWord.svelte';
+  import GlassQuarters from './GlassQuarters.svelte';
+  import StainedGlass from './StainedGlass.svelte';
 
   const thisYear = $derived(yearOf(clock.today));
   let picked = $state<number | null>(null);
@@ -55,8 +59,32 @@
 
   const goalsOn = $derived(app.workspace?.enabledModules.includes('goals') ?? false);
   const ready = $derived(data !== null && data.year === year && planYear === year);
+  // Glass: its own word, quarters and stained glass; before a year begins the window shows the year so far
+  const glass = $derived(styleOf(app.settings?.theme ?? 'soft') === 'glass');
+  const pix = $derived(data ? (data.prior ?? { year: data.year, moods: data.moods, ink: data.ink, lines: data.lines }) : null);
 </script>
 
+{#if glass}
+<header class="gph">
+  <h1><span class="crumb" aria-hidden="true">Plan · </span>Your year</h1>
+  <div class="gacts">
+    <Segmented label="Year" size="sm" options={[{ value: String(thisYear), label: String(thisYear) }, { value: String(thisYear + 1), label: String(thisYear + 1) }]}
+      value={String(year)} onchange={(v) => { picked = Number(v); }} />
+  </div>
+</header>
+{#if ready && data && pix}
+  <div class="glass-year">
+    <GlassWord {year} {plan} onsave={save} />
+    <GlassQuarters {year} {plan} goals={data.goals} {goalsOn} onsave={save} />
+    <div class="gpair">
+      <YearGlance {year} marks={data.marks} />
+      <Countdowns items={data.countdowns} />
+    </div>
+    <StainedGlass year={pix.year} moods={pix.moods} ink={pix.ink} lines={pix.lines} />
+    {#if data.review}<YearReview stats={data.review} partial={data.reviewPartial} />{/if}
+  </div>
+{/if}
+{:else}
 <header class="ph">
   <span class="ico" aria-hidden="true"><CalendarRange size={24} /></span>
   <div class="t">
@@ -79,8 +107,18 @@
   <YearPixels {year} moods={data.moods} ink={data.ink} />
   {#if data.review}<YearReview stats={data.review} partial={data.reviewPartial} />{/if}
 {/if}
+{/if}
 
 <style>
+  /* ---- Glass ---------------------------------------------------------------------------------------------- */
+  .gph { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 4px 0 var(--space-5); flex-wrap: wrap; }
+  .gph h1 { margin: 0; font: 500 15px var(--font-body); letter-spacing: -0.005em; color: var(--text-2); }
+  .crumb { color: var(--text-3); }
+  .gacts { width: 172px; max-width: 100%; display: flex; }
+  .gacts > :global(*) { flex: 1; }
+  .glass-year { position: relative; }
+  .gpair { container-type: inline-size; display: grid; margin-top: var(--space-8); gap: 28px 40px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1180px) { .gpair { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; } .gpair > :global(.cd) { margin-top: 58px; } }
   .ph { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-6); flex-wrap: wrap; }
   .ico { width: 52px; height: 52px; border-radius: var(--radius-lg); display: grid; place-items: center; color: var(--mod-goals); background: color-mix(in srgb, var(--mod-goals) 14%, transparent); box-shadow: var(--glow); flex: none; }
   .t { flex: 1; min-width: 180px; }

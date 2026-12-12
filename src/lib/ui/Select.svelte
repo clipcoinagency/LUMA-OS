@@ -32,4 +32,8 @@
   /* ---- Almanac ---------------------------------------------------------------- */
   :global(:root[data-style='almanac']) label { font: 500 10.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
   :global(:root[data-style='almanac']) select:focus-visible { border-color: var(--text); }
+
+  /* ---- Glass (light table) — the well itself is in glass.css (.field select) ------------------------------- */
+  :global(:root[data-style='glass']) select:hover:not(:focus-visible) { background-color: rgba(14, 21, 48, .06); }
+  :global(:root[data-style='glass']) svg { color: var(--text-3); }
 </style>

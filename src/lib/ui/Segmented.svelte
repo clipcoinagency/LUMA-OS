@@ -5,7 +5,8 @@
   // the real button instead of a fraction of the width. Looks that wrap long labels never get there.
   import { tick } from 'svelte';
   import { overflowsColumns, scrollTarget } from './segFit';
-  import { reducedMotion } from '../motion';
+  import { reducedMotion, dur } from '../motion';
+  import { lens } from './lens';
   interface Option { value: string; label: string }
   interface Props { label: string; options: Option[]; value?: string; onchange?: (v: string) => void; size?: 'sm' | 'md' }
   let { label, options, value = $bindable(''), onchange, size = 'md' }: Props = $props();
@@ -14,6 +15,30 @@
   let scroll = $state(false);
   let pillAt = $state({ left: 0, width: 0 });
   const index = $derived(Math.max(0, options.findIndex((o) => o.value === value)));
+  let pill: HTMLSpanElement | undefined = $state();
+
+  // Glass: the thumb is a clear lens capsule that stretches with its speed while it travels (scaleX 1 + |v|·0.0008,
+  // at most 1.25), squashes to .94 when it stops and springs back. Individual `scale`, so it composes with the
+  // translate the CSS transition is doing. Never under reduced motion.
+  let lastIndex = -1;
+  $effect(() => {
+    const i = index;
+    const from = lastIndex;
+    lastIndex = i;
+    const p = pill;
+    if (from < 0 || from === i || !p || document.documentElement.dataset.style !== 'glass' || reducedMotion() || typeof p.animate !== 'function') return;
+    const ms = dur(420);
+    if (!ms) return;
+    const dist = Math.abs(i - from) * (p.offsetWidth || 60);
+    const v = dist / (ms / 1000) * 0.6;   // px/s over the busy part of the glide
+    const sx = 1 + Math.min(v * 0.0008, 0.25);
+    p.animate([
+      { scale: '1 1' },
+      { scale: `${sx.toFixed(3)} ${(1 - (sx - 1) * 0.35).toFixed(3)}`, offset: 0.35 },
+      { scale: '.94 1.04', offset: 0.72 },
+      { scale: '1 1' },
+    ], { duration: ms, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  });
 
   function fit(move = false) {
     const h = host;
@@ -58,7 +83,7 @@
 
 <div class="seg {size}" class:scroll bind:this={host} role="radiogroup" aria-label={label} tabindex="-1" onkeydown={onkey}
   style="--n:{options.length};--i:{index};--pl:{pillAt.left}px;--pw:{pillAt.width}px">
-  <span class="pill" aria-hidden="true"></span>
+  <span class="pill" aria-hidden="true" bind:this={pill} use:lens={{ mag: 1.12, xl: true, bezel: 5, disp: 5 }}></span>
   {#each options as o, i (o.value)}
     <button bind:this={buttons[i]} type="button" role="radio" aria-checked={o.value === value}
       tabindex={o.value === value || (!value && i === 0) ? 0 : -1} onclick={() => select(i)}>{o.label}</button>
@@ -96,4 +121,30 @@
   :global(:root[data-style='almanac']) .pill { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); background: var(--text); box-shadow: none; border-radius: 999px; }
   :global(:root[data-style='almanac']) button { font-weight: 500; }
   :global(:root[data-style='almanac']) button[aria-checked='true'] { color: var(--bg); }
+
+  /* ---- Glass (light table) ------------------------------------------------------
+     the track is Regular glass; the thumb a clear lens capsule riding in it (on the roomiest desktops it refracts
+     and magnifies the track, 1.12×: lens.ts, { xl }) */
+  :global(:root[data-style='glass']) .seg {
+    border: 0; padding: 4px; border-radius: 999px;
+    background: linear-gradient(var(--light), rgba(255, 255, 255, .5), rgba(255, 255, 255, .22)), rgba(14, 21, 48, .045);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -1px 1px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(14, 21, 48, .12), inset 0 1px 3px rgba(14, 21, 48, .07);
+    -webkit-backdrop-filter: blur(10px) saturate(1.7); backdrop-filter: blur(10px) saturate(1.7);
+  }
+  :global(:root[data-style='glass']) .pill {
+    border-radius: 999px; transform-origin: 50% 50%;
+    background:
+      radial-gradient(80% 70% at 40% 0%, #fff, rgba(255, 255, 255, .78)),
+      rgba(255, 255, 255, .5);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -4px 8px -6px rgba(14, 21, 48, .12), 0 0 0 .5px rgba(14, 21, 48, .12), 0 4px 10px -4px rgba(14, 21, 48, .25);
+    transition: transform var(--t-mid) var(--spring);
+  }
+  :global(:root[data-style='glass'].lens-xl) .pill.lens {
+    background: radial-gradient(80% 70% at 40% 0%, rgba(255, 255, 255, .85), rgba(255, 255, 255, .35)), rgba(255, 255, 255, .18);
+    -webkit-backdrop-filter: saturate(1.2) brightness(1.04); backdrop-filter: var(--lens, ) saturate(1.2) brightness(1.04);
+  }
+  :global(:root[data-style='glass']) button { color: var(--text-3); font-weight: 600; }
+  :global(:root[data-style='glass']) button[aria-checked='true'] { color: var(--text); }
+  :global(:root[data-style='glass']) .seg.scroll .pill { transition: transform var(--t-mid) var(--spring), width var(--t-mid) var(--spring); }
+  @media (prefers-reduced-transparency: reduce) { :global(:root[data-style='glass']) .seg { -webkit-backdrop-filter: none; backdrop-filter: none; background: #fbfbfd; } }
 </style>

@@ -27,6 +27,8 @@
   import { openRunner } from '../routines/runner.svelte';
   import { ListOrdered, CalendarRange } from '@lucide/svelte';
   import { openWordOfYear } from '../year/yearUi.svelte';
+  import { playDialogEnter, playDialogExit } from '../../lib/ui/modalfx';
+  import { isGlass } from '../../lib/motion';
 
   interface Cmd { id: string; label: string; hint: string; icon: Component; color: string; run: () => void }
 
@@ -105,8 +107,12 @@
       q = '';
       found = [];
       dlg.showModal();
+      playDialogEnter(dlg, ':scope > .panel');   // Glass only: grows out of the search button
       void tick().then(() => input?.focus());
-    } else if (!palette.open && dlg.open) dlg.close();
+    } else if (!palette.open && dlg.open) {
+      if (isGlass()) playDialogExit(dlg, ':scope > .panel');
+      dlg.close();
+    }
   });
 
   function choose(c: Cmd | undefined) {
@@ -171,6 +177,51 @@
   .none { color: var(--text-3); justify-content: center; cursor: default; }
   @keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(.975); } }
   @keyframes fade { from { opacity: 0; } }
+
+  /* ---- Glass: a floating Regular-glass panel over a white veil; the current row is a white pill with a rim ---- */
+  :global(:root[data-style='glass']) dialog.pal::backdrop { background: rgba(245, 246, 249, .46); -webkit-backdrop-filter: none; backdrop-filter: none; animation: fade 240ms var(--ease-out); }
+  :global(:root[data-style='glass'].lens-xl) dialog.pal::backdrop { background: rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(8px) saturate(1.15); backdrop-filter: blur(8px) saturate(1.15); }
+  :global(:root[data-style='glass']) dialog.pal::after {
+    content: ''; position: absolute; inset: 0; border-radius: 28px; padding: 1.2px; pointer-events: none;
+    background: var(--rim, linear-gradient(135deg, #fff, rgba(255, 255, 255, .25) 22%, rgba(255, 255, 255, .08) 50%, rgba(255, 255, 255, .3) 78%, rgba(255, 255, 255, .95)));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
+  }
+  :global(:root[data-style='glass']) .panel {
+    border: 0; border-radius: 28px; padding: 8px; animation: none;
+    background: linear-gradient(var(--light, 180deg), rgba(255, 255, 255, .84), rgba(255, 255, 255, .66)) rgba(255, 255, 255, .12);
+    box-shadow:
+      var(--g-inner, inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -14px 24px -18px #fff),
+      var(--hairline-out, 0 0 0 .5px rgba(14, 21, 48, .1)), 0 30px 80px -24px rgba(14, 21, 48, .3), 0 8px 20px -10px rgba(14, 21, 48, .12);
+    -webkit-backdrop-filter: blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9)); backdrop-filter: blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9));
+  }
+  /* the query sits in a paper well (no divider under it) */
+  :global(:root[data-style='glass']) .search {
+    height: 52px; margin-bottom: 6px; border: 0; border-radius: 20px; color: var(--text-3);
+    background: rgba(14, 21, 48, .04); box-shadow: inset 0 0 0 .5px var(--border-strong);
+  }
+  :global(:root[data-style='glass']) .search:focus-within { background: #fff; }
+  :global(:root[data-style='glass']) input { font-size: 17px; letter-spacing: -0.015em; }
+  :global(:root[data-style='glass']) input:focus-visible { box-shadow: none; outline: none; }
+  :global(:root[data-style='glass']) kbd { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 500; border: 0; background: rgba(14, 21, 48, .05); box-shadow: inset 0 0 0 .5px var(--border-strong); }
+  :global(:root[data-style='glass']) ul { padding: 2px; }
+  :global(:root[data-style='glass']) li { position: relative; min-height: 44px; border-radius: 22px; color: var(--text-2); font-weight: 500; }
+  :global(:root[data-style='glass']) li.on {
+    color: var(--text);
+    background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .82));
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 1px rgba(255, 255, 255, .6), 0 0 0 .5px rgba(14, 21, 48, .1), 0 4px 12px -4px rgba(14, 21, 48, .16);
+  }
+  :global(:root[data-style='glass']) .ico { width: 28px; height: 28px; border-radius: 50%; color: color-mix(in oklab, var(--c) 80%, #000); background: color-mix(in srgb, var(--c) 11%, transparent); }
+  :global(:root[data-style='glass']) .lbl { font-weight: 550; }
+  :global(:root[data-style='glass']) .hint { color: var(--text-3); }
+  @media (prefers-reduced-transparency: reduce) {
+    :global(:root[data-style='glass']) .panel { background: rgba(250, 251, 253, .97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) .panel { background: rgba(250, 251, 253, .97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @media (prefers-contrast: more) {
+    :global(:root[data-style='glass']) .panel { box-shadow: 0 0 0 1px var(--border-strong), 0 30px 80px -24px rgba(14, 21, 48, .3); }
+    :global(:root[data-style='glass']) dialog.pal::after { display: none; }
+  }
 
   /* ---- Almanac: an index card — ink border, offset shadow, typewriter hints, a vermilion cursor bar ---- */
   :global(:root[data-style='almanac']) dialog.pal::backdrop { backdrop-filter: none; }

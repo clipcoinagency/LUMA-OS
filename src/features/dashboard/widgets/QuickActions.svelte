@@ -1,11 +1,19 @@
 <script lang="ts">
-  // One-tap entry points, only for enabled modules.
+  // One-tap entry points, only for enabled modules. In the Glass look the Create sheet (wrap) becomes the capture
+  // sheet: a line with live highlights, chips, a "lands in…" preview and the quick-start grid (glass/GlassCreate).
   import { enabledQuickActions } from '../../quick/actions';
+  import GlassCreate from '../../glass/GlassCreate.svelte';
+  import { app } from '../../../lib/app.svelte';
+  import { styleOf } from '../../../lib/theme';
 
   let { onrun, wrap = false }: { onrun?: () => void; wrap?: boolean } = $props();
   const actions = $derived(enabledQuickActions(wrap));
+  const glassCreate = $derived(wrap && styleOf(app.settings?.theme ?? 'soft') === 'glass');
 </script>
 
+{#if glassCreate}
+  <GlassCreate {onrun} />
+{:else}
 <section class="qa" class:wrap aria-label="Quick actions">
   {#each actions as a (a.id)}
     <button type="button" style="--c:{a.color}" onclick={() => { onrun?.(); a.run(); }}>
@@ -14,6 +22,7 @@
     </button>
   {/each}
 </section>
+{/if}
 
 <style>
   .qa { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: var(--space-2); }

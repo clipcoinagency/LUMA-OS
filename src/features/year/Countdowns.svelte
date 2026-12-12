@@ -59,4 +59,18 @@
   .empty { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); font-size: 13px; line-height: 1.4; color: var(--text-2); }
   .empty p { margin: 0; }
   :global(:root[data-style='almanac']) :is(.cd, .empty) { border-radius: 0; }
+  /* ---- Glass: a quiet list on paper — a thin big number, the kind's dot, the title and the date ------------------ */
+  :global(:root[data-style='glass']) .cd { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :global(:root[data-style='glass']) .cd::before, :global(:root[data-style='glass']) .cd::after { display: none; }
+  :global(:root[data-style='glass']) .cd h2 { font: 600 13px var(--font-body); color: var(--text-3); margin-bottom: 6px; }
+  :global(:root[data-style='glass']) h2 :global(svg) { display: none; }
+  :global(:root[data-style='glass']) .list li { grid-template-columns: 82px minmax(0, 1fr); padding: 14px 0; border-top: 1px solid var(--border); }
+  :global(:root[data-style='glass']) .list li:first-child { border-top: 1px solid var(--border); padding-top: 14px; }
+  :global(:root[data-style='glass']) .big { border-left: 0; padding-left: 0; }
+  :global(:root[data-style='glass']) .big b { font: 300 40px/1 var(--font-display); letter-spacing: -0.05em; }
+  :global(:root[data-style='glass']) .big small { font: 500 12px var(--font-body); text-transform: none; letter-spacing: 0; color: var(--text-3); }
+  :global(:root[data-style='glass']) .t { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  :global(:root[data-style='glass']) .t::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 3px color-mix(in srgb, var(--k) 18%, transparent); flex: none; }
+  :global(:root[data-style='glass']) .m { color: var(--text-3); padding-left: 16px; }
+  :global(:root[data-style='glass']) .m :global(svg) { display: none; }
 </style>

@@ -77,7 +77,7 @@
             {#each w as d, di (di)}
               {#if d}
                 {@const kinds = markKinds(marks.get(d))}
-                <button type="button" class="d" data-d={d} class:today={d === clock.today} class:past={d < clock.today} class:sel={d === selected} class:has={kinds.length > 0}
+                <button type="button" class="d" data-d={d} style={kinds.length ? `--k0:${KIND_COLOR[kinds[0]!]}` : undefined} class:today={d === clock.today} class:past={d < clock.today} class:sel={d === selected} class:has={kinds.length > 0}
                   tabindex={d === stop ? 0 : -1} aria-label={dayLabel(d)} aria-pressed={d === selected}
                   onclick={() => { cursor = d; selected = selected === d ? null : d; }} onkeydown={(e) => move(e, d)}>
                   <span class="n">{Number(d.slice(8))}</span>
@@ -156,4 +156,31 @@
 
   :global(:root[data-style='almanac']) .d { border-radius: 0; }
   :global(:root[data-style='almanac']) .gl { border-radius: 0; }
+  /* ---- Glass: on paper, no card. Each month is a grid of dots; a day that matters is a small glass marble ---------- */
+  :global(:root[data-style='glass']) .gl { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :global(:root[data-style='glass']) .gl::before, :global(:root[data-style='glass']) .gl::after { display: none; }
+  :global(:root[data-style='glass']) .glh { margin-bottom: 22px; }
+  :global(:root[data-style='glass']) .gl h2 { font: 700 30px/1.1 var(--font-display); letter-spacing: -0.035em; }
+  :global(:root[data-style='glass']) .legend { font: 600 13px var(--font-body); color: var(--text-3); }
+  :global(:root[data-style='glass']) .months { grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr)); gap: 28px 26px; }
+  :global(:root[data-style='glass']) .mn { font: 650 14px var(--font-body); margin-bottom: 10px; }
+  :global(:root[data-style='glass']) .wd { display: none; }
+  :global(:root[data-style='glass']) .days { gap: 1px; }
+  :global(:root[data-style='glass']) .d { border-radius: 50%; }
+  :global(:root[data-style='glass']) .d .n { position: absolute; opacity: 0; }
+  :global(:root[data-style='glass']) .d .dots { display: none; }
+  :global(:root[data-style='glass']) .d::before { content: ''; width: 56%; aspect-ratio: 1; border-radius: 50%; background: rgba(14, 21, 48, .09); transition: transform 160ms var(--spring, ease); }
+  :global(:root[data-style='glass']) .d.blank::before { display: none; }
+  :global(:root[data-style='glass']) .d.past::before { background: rgba(14, 21, 48, .06); }
+  :global(:root[data-style='glass']) .d.has::before {
+    transform: scale(1.3);
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--k0) 38%, #fff), var(--k0) 70%);
+    box-shadow: inset 0 -1px 1px color-mix(in srgb, var(--k0) 70%, #000), 0 3px 6px -2px color-mix(in srgb, var(--k0) 80%, transparent);
+  }
+  :global(:root[data-style='glass']) .d:hover:not(.blank) { background: none; }
+  :global(:root[data-style='glass']) .d:hover:not(.blank)::before { transform: scale(1.5); }
+  :global(:root[data-style='glass']) .d.today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  :global(:root[data-style='glass']) .d.sel { background: none; }
+  :global(:root[data-style='glass']) .d.sel::before { background: var(--text); box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--text); transform: scale(1.2); }
+  :global(:root[data-style='glass']) .detail { border-top-color: var(--border); }
 </style>

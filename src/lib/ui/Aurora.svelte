@@ -5,8 +5,19 @@
   import { onMount } from 'svelte';
   import { applyAtmosphere } from '../atmosphere';
   import { reducedMotion } from '../motion';
+  import GlassTable from './GlassTable.svelte';
 
   let host: HTMLDivElement | undefined = $state();
+  // Glass draws no aurora at all: its field is the light table (GlassTable — one per page, even if App renders one too)
+  let glass = $state(typeof document !== 'undefined' && document.documentElement.dataset.style === 'glass');
+  onMount(() => {
+    const root = document.documentElement;
+    const sync = () => { glass = root.dataset.style === 'glass'; };
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(root, { attributes: true, attributeFilter: ['data-style'] });
+    return () => mo.disconnect();
+  });
 
   onMount(() => {
     applyAtmosphere();
@@ -28,12 +39,16 @@
   });
 </script>
 
-<div class="aurora" bind:this={host} aria-hidden="true">
-  <i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i>
-  <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
-  <i class="grain"></i>
-  <i class="lamp"></i>
-</div>
+{#if glass}
+  <GlassTable />
+{:else}
+  <div class="aurora" bind:this={host} aria-hidden="true">
+    <i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i>
+    <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
+    <i class="grain"></i>
+    <i class="lamp"></i>
+  </div>
+{/if}
 
 <style>
   .aurora {
@@ -100,38 +115,7 @@
   transition: left .9s var(--ease-glide), top .9s var(--ease-glide);
   }
 
-  /* ---- Glass (clear liquid glass) -------------------------------------------------
-     A flowing mesh of four soft lights — two analogous cool hues (sky, ice-cyan) with a periwinkle neighbour and
-     one restrained warm glow low in the corner (see --aurora-* in tokens.css) — for the clear panels to bend. No time-of-day
-     hue shift (it would muddy the mesh), no orbs (the panels are the glass), and a quiet white specular light
-     that follows the pointer on desktop. Transform-only; still under reduced motion (base.css). */
-  :global(:root[data-style='glass']) .aurora { filter: none; opacity: 1; background: var(--bg); }
-  :global(:root[data-style='glass']) .orb { display: none; }
-  :global(:root[data-style='glass']) .grain { opacity: .035; }
-  :global(:root[data-style='glass']) .b1 { width: 92vmax; height: 92vmax; top: -46vmax; right: -30vmax; animation: g1 46s var(--ease-in-out) infinite alternate; }
-  :global(:root[data-style='glass']) .b2 { width: 84vmax; height: 84vmax; bottom: -44vmax; left: -30vmax; animation: g2 58s var(--ease-in-out) infinite alternate; }
-  :global(:root[data-style='glass']) .b3 { width: 62vmax; height: 62vmax; top: 30vh; left: 38vw; animation: g3 52s var(--ease-in-out) infinite alternate; }
-  :global(:root[data-style='glass']) .b4 {
-    display: block; width: 66vmax; height: 66vmax; top: -30vmax; left: -22vmax;
-    background: radial-gradient(closest-side, var(--aurora-4), transparent 100%);
-    translate: calc(var(--px) * 22px) calc(var(--py) * -20px);
-    animation: g4 64s var(--ease-in-out) infinite alternate;
-  }
-  @keyframes g1 { from { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(-8vw, 10vh, 0) scale(1.1); } to { transform: translate3d(-16vw, 4vh, 0) scale(.96); } }
-  @keyframes g2 { from { transform: translate3d(0, 0, 0) scale(1.04); } 50% { transform: translate3d(12vw, -8vh, 0) scale(.94); } to { transform: translate3d(20vw, -2vh, 0) scale(1.08); } }
-  @keyframes g3 { from { transform: translate3d(-10vw, 0, 0) scale(.9); } 50% { transform: translate3d(4vw, -12vh, 0) scale(1.08); } to { transform: translate3d(-18vw, -6vh, 0) scale(1.14); } }
-  @keyframes g4 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(14vw, 16vh, 0) scale(1.12); } }
-  :global(:root[data-style='glass']) .lamp {
-    display: block; position: absolute; width: 40vmax; height: 40vmax; border-radius: 50%; pointer-events: none; left: 0; top: 0;
-    translate: calc((var(--px) + .5) * 100vw - 20vmax) calc((var(--py) + .5) * 100vh - 20vmax);   /* compositor-only */
-    background: radial-gradient(closest-side, rgba(255, 255, 255, .42), rgba(255, 255, 255, .12) 50%, transparent 100%);
-    transition: translate 1.1s var(--ease-glide);
-  }
-  /* the lamp is a pointer light: no fine pointer (phones, tablets) or still motion → no lamp */
-  @media (hover: none), (prefers-reduced-motion: reduce) { :global(:root[data-style='glass']) .lamp { display: none; } }
-  :global(:root[data-style='glass'][data-reduce-motion='true']) .lamp { display: none; }
-  /* a sheet or dialog is open: nobody is looking at the drift, and the compositor has the sheet's own blur to do */
-  :global(:root[data-style='glass']:has(dialog[open])) .b { animation-play-state: paused; }
+  /* Glass: no aurora is rendered (see the markup) — GlassTable draws the light table instead. */
   /* Calmer visuals (Settings → Calmer visuals, or automatic on a low-power touch device): the field stands
      still and the pointer light is gone — base.css carries the same rule for every other look */
   :global(html[data-calm='true']) .aurora :is(.b, .orb) { animation: none; }

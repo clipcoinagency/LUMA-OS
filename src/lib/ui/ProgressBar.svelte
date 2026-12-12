@@ -31,11 +31,13 @@
   /* ---- Nebula (liquid glass) ---------------------------------------------------- */
   :global(:root[data-style='nebula']) .fill { background-image: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .25)); }
 
-  /* ---- Glass (clear liquid glass) ------------------------------------------------
-     a clear groove with an inner shade; the fill is a glossy bead of colour (highlight on its upper half) */
-  :global(:root[data-style='glass']) .track { background: rgba(16, 30, 80, .08); box-shadow: inset 0 1px 2px rgba(16, 30, 80, .1), 0 1px 0 rgba(255, 255, 255, .7); }
+  /* ---- Glass (light table) --------------------------------------------------------
+     a well cut into the paper; the fill is a thin tinted slab (gloss on its upper half, a coloured glow under it).
+     No idle shimmer: a still bar on paper is calm, and nothing moves that you did not cause. */
+  :global(:root[data-style='glass']) .track { background: rgba(14, 21, 48, .07); box-shadow: inset 0 0 0 .5px rgba(14, 21, 48, .08), inset 0 1px 2px rgba(14, 21, 48, .08), 0 1px 0 rgba(255, 255, 255, .8); }
   :global(:root[data-style='glass']) .fill {
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 55%, rgba(0, 0, 0, .06));
-    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .4), 0 1px 6px color-mix(in srgb, var(--fillc, var(--accent)) 40%, transparent);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, .08));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 0 0 .5px color-mix(in srgb, var(--fillc, var(--accent)) 70%, #000), 0 2px 8px -2px color-mix(in srgb, var(--fillc, var(--accent)) 55%, transparent);
   }
+  :global(:root[data-style='glass']) .fill:not(.indeterminate)::after { display: none; }
 </style>

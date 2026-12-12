@@ -57,4 +57,9 @@
   :global(:root[data-style='almanac']) label { font: 500 10.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
   :global(:root[data-style='almanac']) input:hover, :global(:root[data-style='almanac']) textarea:hover { border-color: var(--text-2); }
   :global(:root[data-style='almanac']) input:focus-visible, :global(:root[data-style='almanac']) textarea:focus-visible { border-color: var(--text); }
+
+  /* ---- Glass (light table) — the well itself is in glass.css (.field input); here only its states ---------- */
+  :global(:root[data-style='glass']) label { color: var(--text-2); font-weight: 600; }
+  :global(:root[data-style='glass']) input:hover:not(:focus-visible), :global(:root[data-style='glass']) textarea:hover:not(:focus-visible) { background-color: rgba(14, 21, 48, .06); }
+  :global(:root[data-style='glass']) .invalid input, :global(:root[data-style='glass']) .invalid textarea { box-shadow: inset 0 0 0 1px var(--danger); }
 </style>

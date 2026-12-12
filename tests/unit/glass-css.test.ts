@@ -45,10 +45,14 @@ describe('reduced transparency (Glass)', () => {
     expect(m).toContain('.hero.glass-strong');
     expect(m).toMatch(/backdrop-filter: none/);
   });
-  it('turns the scrolled top bar opaque (AppShell)', () => {
-    const m = mediaBlock(shell, '(prefers-reduced-transparency: reduce)', shell.indexOf("data-style='glass'"));
-    expect(m).toContain('.top.scrolled::before');
-    expect(m).toContain('var(--glass-bg-strong)');
+  it('turns every glass material opaque, with no blur (utilities, sheets, popovers)', () => {
+    const m = mediaBlock(glass, '(prefers-reduced-transparency: reduce)');
+    expect(m).toMatch(/\.g-reg, \.g-clear/);
+    expect(m).toContain('dialog > .sheet');
+    expect(glass).toMatch(/\[data-reduce-transparency='true'\] :is\(\.glass, \.glass-strong, \.g-reg, \.g-clear/);
+  });
+  it('the shell still answers the OS setting (AppShell)', () => {
+    expect(shell).toMatch(/prefers-reduced-transparency: reduce/);
   });
 });
 
@@ -76,16 +80,12 @@ describe('print (Glass)', () => {
 });
 
 describe('Glass material', () => {
-  it('has a second specular edge token used by the sidebar and sheets', () => {
+  it('has a second specular edge token used by the sheets', () => {
     expect(tokens).toMatch(/--glass-specular:/);
-    expect(shell).toContain('var(--glass-specular)');
     expect(glass).toContain('var(--glass-specular)');
   });
   it('the sheet blur is ~18px, not 30px', () => {
     expect(glass).toMatch(/dialog > \.sheet \{[^}]*blur\(18px\)/s);
-  });
-  it('the scrolled top bar is feathered with a mask on its pseudo-element', () => {
-    expect(shell).toMatch(/\.top\.scrolled::before \{[^}]*mask-image: linear-gradient/s);
   });
 });
 
@@ -138,5 +138,93 @@ describe('Calmer visuals setting', () => {
   });
   it('is applied at boot, on load and on every change', () => {
     expect((app.match(/applyCalm\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+// ---------------------------------------------------------------- Glass v2: "Light table"
+const glassTokens = tokens.slice(tokens.indexOf("[data-theme='glass'] {"));
+
+describe('Light table tokens', () => {
+  it('paper, ink and the vermilion accent', () => {
+    expect(glassTokens).toMatch(/--bg: #f5f6f9;/);
+    expect(glassTokens).toMatch(/--text: #0e1530;/);
+    expect(glassTokens).toMatch(/--accent: #c8320c;/);
+    expect(glassTokens).toMatch(/--accent-signal: #ff4a1c;/);
+  });
+  it('the material recipes from the spec, with the light angle set from JS', () => {
+    for (const t of ['--g-reg-fill:', '--g-reg-blur: 14px', '--g-clear-fill:', '--rim:', '--hairline-out:', '--g-inner:', '--shadow-over-text:', '--r-sheet: 32px', '--light: 180deg', '--warm: 0']) expect(glassTokens).toContain(t);
+  });
+});
+
+describe('published utility classes', () => {
+  it('are documented at the top of glass.css and defined for Glass only', () => {
+    const head = glass.slice(0, glass.indexOf('*/'));
+    for (const c of ['.g-reg', '.g-clear', '.slab', '.marble', '.caustic', '.paper-lift', '.well', '.press']) expect(head).toContain(c);
+    for (const c of ['g-reg', 'g-clear', 'slab', 'marble', 'caustic', 'paper-lift', 'well']) expect(glass).toMatch(new RegExp(`:root\\[data-style='glass'\\] \\.${c}\\b`));
+  });
+  it('regular glass refracts through the lens variable and draws a masked rim', () => {
+    expect(glass).toMatch(/backdrop-filter: var\(--lens, \) blur\(var\(--g-reg-blur\)\)/);
+    expect(glass).toMatch(/:is\(\.g-reg, \.g-clear\)::before \{[^}]*background: var\(--rim\);[^}]*mask: [^}]*exclude/s);
+  });
+  it('a slab clamps its text zone so a white label passes on every module colour', () => {
+    expect(glass).toContain('oklch(from var(--sc) min(l, .53) c h)');
+    expect(glass).toContain('color-mix(in oklab, var(--sc) 78%, #000)');
+    expect(glass).toMatch(/\.slab \{[^}]*color: #fff/s);
+  });
+});
+
+describe('Clarity', () => {
+  it('has clear / frosted steps, and tinted glass still means frosted', () => {
+    expect(glass).toContain("[data-clarity='clear']");
+    expect(glass).toContain(":is([data-clarity='frosted'], [data-glass-tint='true'])");
+  });
+  it('more contrast swaps the rim for a solid outline', () => {
+    expect(mediaBlock(glass, '(prefers-contrast: more)')).toMatch(/--rim: linear-gradient\(var\(--border-strong\), var\(--border-strong\)\)/);
+  });
+  it('is a Settings control stored as glassClarity, applied as html[data-clarity]', () => {
+    const settings = read('features/settings/Settings.svelte');
+    const app = read('lib/app.svelte.ts');
+    expect(settings).toContain('label="Glass clarity"');
+    expect(settings).toContain('glassClarity:');
+    expect(settings).not.toContain('label="Tinted glass"');
+    expect(app).toMatch(/dataset\.clarity = /);
+    expect((app.match(/applyClarity\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('the field', () => {
+  it('Glass draws no aurora; the light table renders instead', () => {
+    const aurora = read('lib/ui/Aurora.svelte');
+    expect(aurora).toMatch(/\{#if glass\}\s*<GlassTable \/>/);
+    const table = read('lib/ui/GlassTable.svelte');
+    expect(table).not.toMatch(/<feTurbulence|%3CfeTurbulence/);
+    expect(table).toContain('--warm');
+    expect(table).toContain('--lx');
+  });
+});
+
+describe('lens tiers', async () => {
+  const { decideTier } = await import('../../src/lib/ui/lens');
+  const desk = { chromium: true, android: false, deviceMemory: 8, cores: 12, finePointer: true, reducedTransparency: false, clarity: 'balanced', calm: false };
+  it('a roomy Chromium desktop gets T2, a smaller one T1', () => {
+    expect(decideTier(desk)).toBe(2);
+    expect(decideTier({ ...desk, cores: 4 })).toBe(1);
+  });
+  it('T0 for non-Chromium, low memory, reduced transparency, Frosted and Calmer visuals', () => {
+    expect(decideTier({ ...desk, chromium: false })).toBe(0);
+    expect(decideTier({ ...desk, deviceMemory: 2 })).toBe(0);
+    expect(decideTier({ ...desk, reducedTransparency: true })).toBe(0);
+    expect(decideTier({ ...desk, clarity: 'frosted' })).toBe(0);
+    expect(decideTier({ ...desk, calm: true })).toBe(0);
+  });
+  it('Android defaults to T0; Clarity = Clear opts in to T1 only after the frame benchmark passes', () => {
+    const phone = { ...desk, android: true, finePointer: false };
+    expect(decideTier(phone)).toBe(0);
+    expect(decideTier({ ...phone, clarity: 'clear', androidBenchOk: false })).toBe(0);
+    expect(decideTier({ ...phone, clarity: 'clear', androidBenchOk: true })).toBe(1);
+  });
+  it('?nolens and ?lens=N override everything', () => {
+    expect(decideTier({ ...desk, noLens: true })).toBe(0);
+    expect(decideTier({ ...desk, chromium: false, forced: '1' })).toBe(1);
   });
 });

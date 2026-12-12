@@ -13,7 +13,7 @@
   let { variant = 'secondary', size = 'md', loading = false, full = false, icon, children, disabled, type = 'button', ...rest }: Props = $props();
 </script>
 
-<button {type} class="btn {variant} {size}" class:full disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+<button {type} class="btn press {variant} {size}" class:full disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
   {#if loading}<span class="spinner" aria-hidden="true"></span>{:else if icon}<span class="icon" aria-hidden="true">{@render icon()}</span>{/if}
   {#if children}<span class="label">{@render children()}</span>{/if}
 </button>
@@ -71,29 +71,50 @@
   :global(:root[data-style='nebula']) .secondary:hover:not(:disabled) { border-color: var(--accent); background: rgba(183, 140, 255, .1); }
   :global(:root[data-style='nebula']) .danger { color: #1a0610; }
 
-  /* ---- Glass (clear liquid glass) ------------------------------------------------
-     primary = a solid cobalt pill with a glass rim and a gloss on its upper half; secondary = clear glass. */
+  /* ---- Glass (light table) --------------------------------------------------------
+     44px capsules. primary = a vermilion slab with a white label (text zone clamped dark: 5.4:1+); danger = the
+     same slab in the danger red; secondary = Regular glass at .85 with rim + hairline; ghost = ink-2 text, no
+     container. The press (1.04 + an inner glow at the touch point) is glass.css's .press. */
+  :global(:root[data-style='glass']) .btn { font-weight: 600; letter-spacing: -.01em; border: 0; position: relative; isolation: isolate; }
+  :global(:root[data-style='glass']) .btn:active:not(:disabled) { transform: none; }
+  :global(:root[data-style='glass']) .btn.md { min-height: 44px; padding: 0 18px; }
+  :global(:root[data-style='glass']) .btn.md:has(.icon) { padding-left: 14px; }
   :global(:root[data-style='glass']) .primary, :global(:root[data-style='glass']) .danger {
-    position: relative; overflow: hidden; border-color: rgba(255, 255, 255, .32);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 18, 80, .22), 0 1px 2px rgba(10, 36, 130, .22), 0 8px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent);
+    --sc: var(--accent-slab);
+    --cz: color-mix(in oklab, var(--sc) 78%, #000);
+    color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 48%),
+      linear-gradient(180deg, color-mix(in oklab, var(--sc) 90%, #fff) 0%, var(--cz) 36%, var(--cz) 64%, color-mix(in oklab, var(--cz) 86%, #000) 100%);
+    box-shadow:
+      inset 0 1.2px 0 rgba(255, 255, 255, .72), inset 0 -2px 0 color-mix(in srgb, var(--cz) 70%, #000), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 60%, #000),
+      0 14px 24px -12px color-mix(in srgb, var(--sc) 80%, transparent);
   }
-  :global(:root[data-style='glass']) .primary { background: var(--accent-grad); color: #fff; }
-  :global(:root[data-style='glass']) .danger { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(80, 10, 0, .2), 0 1px 2px rgba(120, 20, 0, .2), 0 8px 20px -6px color-mix(in srgb, var(--danger) 55%, transparent); }
-  :global(:root[data-style='glass']) .primary::before, :global(:root[data-style='glass']) .danger::before {
-    content: ''; position: absolute; inset: 0 0 48% 0; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0));
+  :global(:root[data-style='glass']) .danger { --sc: #d8321f; }
+  @supports (color: oklch(from red l c h)) {
+    :global(:root[data-style='glass']) .primary, :global(:root[data-style='glass']) .danger { --cz: oklch(from var(--sc) min(l, .53) c h); }
   }
-  :global(:root[data-style='glass']) .primary:hover:not(:disabled) {
-    background: var(--accent-grad); transform: translateY(-1px);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(0, 18, 80, .22), 0 2px 4px rgba(10, 36, 130, .2), 0 14px 28px -8px color-mix(in srgb, var(--accent) 70%, transparent);
-    filter: brightness(1.06) saturate(1.05);
+  :global(:root[data-style='glass']) .primary:hover:not(:disabled), :global(:root[data-style='glass']) .danger:hover:not(:disabled) {
+    filter: brightness(1.05) saturate(1.04); transform: none;
+    box-shadow:
+      inset 0 1.2px 0 rgba(255, 255, 255, .8), inset 0 -2px 0 color-mix(in srgb, var(--cz) 70%, #000), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 60%, #000),
+      0 18px 30px -12px color-mix(in srgb, var(--sc) 90%, transparent);
   }
   :global(:root[data-style='glass']) .secondary {
-    background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .34)); border-color: rgba(255, 255, 255, .9); color: var(--text);
-    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(20, 40, 110, .06), 0 1px 2px rgba(20, 34, 90, .06), 0 6px 16px -6px rgba(30, 48, 120, .18);
+    color: var(--text);
+    background: linear-gradient(var(--light), rgba(255, 255, 255, .92), rgba(255, 255, 255, .78));
+    box-shadow: var(--g-inner), var(--hairline-out), 0 8px 18px -12px rgba(14, 21, 48, .22);
+    -webkit-backdrop-filter: blur(10px) saturate(1.6); backdrop-filter: blur(10px) saturate(1.6);
   }
-  :global(:root[data-style='glass']) .secondary:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .56)); border-color: #fff; }
-  :global(:root[data-style='glass']) .ghost { color: var(--text-2); }
-  :global(:root[data-style='glass']) .ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .5); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9); }
-  :global(:root[data-style='glass']) .btn:active:not(:disabled) { transform: scale(.96); }
+  :global(:root[data-style='glass']) .secondary::before {
+    content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.2px; pointer-events: none;
+    background: var(--rim);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  :global(:root[data-style='glass']) .secondary:hover:not(:disabled) { background: #fff; }
+  :global(:root[data-style='glass']) .ghost { color: var(--text-2); background: none; }
+  :global(:root[data-style='glass']) .ghost:hover:not(:disabled) { color: var(--text); background: rgba(14, 21, 48, .05); }
+  :global(:root[data-style='glass']) .btn:disabled { opacity: .5; filter: saturate(.6); }
+  @media (prefers-reduced-transparency: reduce) { :global(:root[data-style='glass']) .secondary { -webkit-backdrop-filter: none; backdrop-filter: none; background: #fff; } }
 </style>

@@ -36,7 +36,8 @@ class AppState {
       applyTheme(shownTheme(info.settings.theme, info.settings.almanacAuto), false);
       setInterval(() => this.syncAutoTheme(), 60_000); // "turn the page at night" (Paper / Night Ink only)
       applyMotion(info.settings.reduceMotion);
-      applyGlassTint(!!info.settings.glassTint);
+      applyClarity(info.settings);
+      startLightClock();
       applyCalm(info.settings.calmVisuals);
       this.status = 'ready';
       // Durable storage where the browser grants it silently; never blocks (Firefox prompts).
@@ -62,7 +63,7 @@ class AppState {
     this.firstRun = s.firstRun;
     applyTheme(shownTheme(s.settings.theme, s.settings.almanacAuto), true);
     applyMotion(s.settings.reduceMotion);
-    applyGlassTint(!!s.settings.glassTint);
+    applyClarity(s.settings);
     applyCalm(s.settings.calmVisuals);
     void this.refreshBackupReminder();
   }
@@ -82,7 +83,7 @@ class AppState {
       applyTheme(shownTheme(patch.theme ?? this.settings?.theme ?? 'soft', patch.almanacAuto ?? this.settings?.almanacAuto), true);
     }
     if (patch.reduceMotion !== undefined) applyMotion(patch.reduceMotion);
-    if (patch.glassTint !== undefined) applyGlassTint(patch.glassTint);
+    if (patch.glassTint !== undefined || patch.glassClarity !== undefined) applyClarity({ ...this.settings, ...patch });
     if ('calmVisuals' in patch) applyCalm(patch.calmVisuals);
     this.settings = await saveSettings(patch);
     if (patch.backupReminderDays !== undefined) void this.refreshBackupReminder();
@@ -104,7 +105,7 @@ class AppState {
 
 export const app = new AppState();
 
-const THEME_COLORS: Record<ThemeId, string> = { paper: '#efe9dd', ink: '#11100e', nebula: '#0b0716', soft: '#fbf6f2', light: '#f2f5fc', dark: '#04050d', glass: '#dfe7f7' };
+const THEME_COLORS: Record<ThemeId, string> = { paper: '#efe9dd', ink: '#11100e', nebula: '#0b0716', soft: '#fbf6f2', light: '#f2f5fc', dark: '#04050d', glass: '#f5f6f9' };
 
 /** The theme actually on screen: the chosen one, except that Paper/Night Ink with "turn the page at
  *  night" follow the clock. The original three themes are always shown exactly as chosen. */
@@ -129,10 +130,49 @@ export function applyMotion(reduce: boolean) {
   document.documentElement.dataset.reduceMotion = String(reduce);
 }
 
-/** Glass only: "Tinted" frosts the panels for more contrast (glass.css reads html[data-glass-tint]). Set for
- *  every look so switching to Glass later needs no extra step; the other looks never read it. */
-export function applyGlassTint(tint: boolean) {
-  document.documentElement.dataset.glassTint = String(tint);
+/** Glass only: Clarity — how see-through the floating chrome is (glass.css reads html[data-clarity]; lens.ts drops the
+ *  refraction for 'frosted'). Old backups only carry glassTint: tinted = frosted. data-glass-tint mirrors 'frosted' so
+ *  older selectors keep working. Set for every look so switching to Glass later needs no extra step. */
+export function clarityOf(s: Pick<Settings, 'glassClarity' | 'glassTint'> | null | undefined): 'clear' | 'balanced' | 'frosted' {
+  return s?.glassClarity ?? (s?.glassTint ? 'frosted' : 'balanced');
+}
+export function applyClarity(s: Pick<Settings, 'glassClarity' | 'glassTint'> | null | undefined) {
+  const c = clarityOf(s);
+  document.documentElement.dataset.clarity = c;
+  document.documentElement.dataset.glassTint = String(c === 'frosted');
+}
+/** kept for callers of the old API: tinted = frosted, untinted = balanced */
+export function applyGlassTint(tint: boolean) { applyClarity({ glassTint: tint }); }
+
+/** The light of the Glass look follows the clock. Every minute: --light = 90deg + (hour − 12)·15deg (the angle the rim
+ *  light falls from), --lx = where the sun bloom sits across the page, and --warm = golden-hour strength, peaking
+ *  within ±1 h of sunrise and sunset (a seasonal day length for mid latitudes — no location needed). Plain inline
+ *  custom properties on <html>, so the pop-out window copies them with the style attribute. */
+export function lightAt(d: Date): { light: number; lx: number; warm: number } {
+  const h = d.getHours() + d.getMinutes() / 60;
+  const start = new Date(d.getFullYear(), 0, 0).getTime();
+  const doy = Math.floor((d.getTime() - start) / 86_400_000);
+  const dayLen = 12 + 3.6 * Math.cos((2 * Math.PI * (doy - 172)) / 365);   // ≈ 8.4 h in December, 15.6 h in June
+  const noon = 12.5, rise = noon - dayLen / 2, set = noon + dayLen / 2;
+  const light = 90 + (h - 12) * 15;
+  const day = Math.min(1, Math.max(0, (h - rise) / (set - rise)));
+  const lx = 8 + day * 84;
+  const near = Math.min(Math.abs(h - rise), Math.abs(h - set));
+  const t = Math.max(0, 1 - near / 1.25);
+  const warm = t * t * (3 - 2 * t);
+  return { light, lx, warm };
+}
+let lightTimer: ReturnType<typeof setInterval> | null = null;
+export function startLightClock() {
+  const set = () => {
+    const { light, lx, warm } = lightAt(new Date());
+    const st = document.documentElement.style;
+    st.setProperty('--light', `${light.toFixed(1)}deg`);
+    st.setProperty('--lx', `${lx.toFixed(1)}%`);
+    st.setProperty('--warm', warm.toFixed(3));
+  };
+  set();
+  if (!lightTimer) lightTimer = setInterval(set, 60_000);
 }
 
 /** "Calmer visuals": html[data-calm='true'] freezes the background drift, removes the pointer light and drops the

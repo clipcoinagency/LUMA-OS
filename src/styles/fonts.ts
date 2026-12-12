@@ -9,6 +9,8 @@ import almanacSerifItalic from '@fontsource-variable/fraunces/files/fraunces-lat
 import almanacMono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 // Nebula only: a geometric display face.
 import nebulaSans from '@fontsource-variable/sora/files/sora-latin-wght-normal.woff2?url';
+// Glass only: Inter with its optical-size axis (tight display cuts at 52–88px, open text sizes).
+import interGlass from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
 
 const faces = [
   ['Inter Variable', inter, '100 900', 'normal'],
@@ -18,6 +20,7 @@ const faces = [
   ['Fraunces Almanac', almanacSerifItalic, '100 900', 'italic'],
   ['Almanac Mono', almanacMono, '100 800', 'normal'],
   ['Nebula Sans', nebulaSans, '100 800', 'normal'],
+  ['Inter Glass', interGlass, '100 900', 'normal'],
 ] as const;
 
 export function installFonts() {

@@ -1,223 +1,343 @@
-/* Glass — the global layer for the clear liquid-glass look (html[data-style='glass']). Only active when the Glass
-   theme is chosen; no other look matches these selectors. Colours come from the [data-theme='glass'] tokens.
-   Rules of the look (after Apple's Liquid Glass guidance):
-     • glass sits over colour, never over glass: content panels are clear fills (no blur of their own — the field
-       behind them is already soft), only floating things (nav, hero, sheets, popovers) blur what is under them;
-     • a bright rim of light on the top-left edge and a faint shade along the bottom give every panel its edge;
-     • "Tinted" (data-glass-tint='true') raises the opacity of everything for readability, like iOS 26.1;
-     • reduced transparency / no backdrop-filter fall back to the near-opaque --surface (base.css + below). */
+/* Glass — "Light table": the global layer for html[data-style='glass']. No other look matches these selectors.
+   Colours and recipes come from the [data-theme='glass'] tokens (tokens.css); the field is GlassTable.svelte; the
+   refraction is lib/ui/lens.ts (html.no-lens / .has-lens / .lens-xl).
 
-/* ---- the page ----------------------------------------------------------------------------------------- */
-/* a baked colour field under everything: shows in the pop-out Today window (no <Aurora/> there) and while
-   the live field is loading, so the glass never sits on flat grey */
+   THE RULE — glass is only visible when colour passes under it.
+     PAPER   all content. Ink on paper, no boxes, no blur. Group with space and the odd hairline.
+     TINTED  your life (time blocks, quarters, habits, moods, the primary button): saturated glass slabs.
+     CLEAR   floating chrome only (sidebar, add bar, tab bar, Now pill, sheets, segmented thumbs, the NOW lens).
+   Mono is for times and numbers only. Section labels are sentence case, 13/600, --text-3 — no uppercase eyebrows.
+
+   UTILITY CLASSES (Glass only; elsewhere they do nothing). Use them instead of re-deriving the recipes.
+     .g-reg       Regular glass — bars, menus, sheets, icon buttons, the add bar. Fill --g-reg-fill, blur + saturate,
+                  inner light, hairline, soft shadow. Draws its rim on ::before (keep ::before free). Refracts when
+                  the element also has use:lens (backdrop-filter: var(--lens, ) blur(…)).
+     .g-clear     Clear glass — the NOW lens, segmented thumbs, anything that must stay see-through. Rim on ::before.
+     .slab        Tinted slab in --c (default: the vermilion --accent-slab). White 600 label, text shadow, and a text
+                  zone clamped to OKLab L ≤ .53, so a white label passes 4.5:1 on EVERY --mod-* colour. Casts its
+                  colour onto the paper. Add .slab.frost for a finished/past slab (paper fill, colour at 35%).
+     .marble      A glass marble in --c (size: --m, default 52px). .marble.empty is a clear marble (not done yet).
+                  Specular highlight on ::before, contact shadow on ::after.
+     .caustic     A focused pool of light under something floating over paper (::after, 70% wide, 18px tall, 10px
+                  below the bottom edge, faint spectrum at its rim). Also sets --contact (a 1px contact line) which
+                  .g-reg / .g-clear / .slab / .marble / .paper-lift add to their own shadow; hand-rolled elements can
+                  append `var(--contact, 0 0 #0000)` to theirs.
+     .paper-lift  Lifted paper: #fff at .72, a hairline, r 28, no blur (the stained-glass frame, the dump list).
+     .well        Input well cut into paper: rgba(14,21,48,.04), inner .5px edge, r 14; turns white with the focus ring
+                  while anything inside has focus.
+     .press       Press: grows to 1.04 with an inner white glow at the touch point. Lives in styles/motion.css (the
+                  motion layer owns it; --px/--py come from installPressSpring). Do not combine with .caustic (both
+                  draw on ::after).
+   Clarity (Settings): html[data-clarity='clear' | 'balanced' | 'frosted']; data-glass-tint='true' = frosted.
+   Reduced transparency (OS or data-reduce-transparency) = frosted and no blur. prefers-contrast: more = solid
+   1px --border-strong outlines instead of the rim gradient. */
+
+/* =========================================================================================== 0. page & type */
+/* the baked field (paper + sun bloom): what the pop-out Today window shows and what sits behind GlassTable */
 :root[data-style='glass'] { background: var(--bg-accent), var(--bg); background-attachment: fixed; }
-
-/* Content panels inside the page read --surface: inside <main> it becomes clear glass. --surface itself stays
-   opaque on :root (home-screen widgets, the theme preview tile and fallbacks read it there). */
+:root[data-style='glass'] body { letter-spacing: -.006em; font-feature-settings: 'cv11', 'ss01', 'ss03'; }
+/* content inside the page reads --surface as lifted paper; --surface itself stays opaque white on :root (home-screen
+   widgets, the theme preview tile and fallbacks read it there) */
 :root[data-style='glass'] #main,
-:root[data-style='glass'] .ob {
-  --surface: var(--glass-fill);
-}
-
-/* Tinted: frostier panels with more contrast */
-:root[data-style='glass'][data-glass-tint='true'] {
-  --glass-bg: rgba(255, 255, 255, .64);
-  --glass-bg-strong: rgba(255, 255, 255, .8);
-  --glass-fill: rgba(255, 255, 255, .78);
-  --card-bg: rgba(255, 255, 255, .74);
-  --surface-2: rgba(16, 28, 72, .06);
-  --border: rgba(20, 34, 84, .14);
-  --border-strong: rgba(20, 34, 84, .28);
-  --text-2: #333d5c;
-}
-/* No backdrop-filter (old Android WebView, some Linux WebKit): nothing can frost what is under it, so every glass
-   token turns near-opaque — the nav and sheets stay readable over the field and over scrolled content. Content
-   panels can stay a little clear: they never sit over other content, only over the soft field. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-style='glass'] {
-    --glass-bg: rgba(248, 250, 255, .94); --glass-bg-strong: rgba(248, 250, 255, .96);
-    --glass-fill: rgba(255, 255, 255, .66); --card-bg: rgba(255, 255, 255, .66);
-  }
-  :root[data-style='glass'][data-glass-tint='true'] { --glass-bg: rgba(248, 250, 255, .94); --glass-bg-strong: rgba(248, 250, 255, .96); }
-}
-/* the big hero is content-sized glass: keep its blur at the card level (cheap on phones). It sits ABOVE the
-   reduced-transparency and touch rules on purpose: they have the same specificity, so the last one wins. */
-:root[data-style='glass'] .hero.glass-strong {
-  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(var(--glass-sat));
-  backdrop-filter: blur(var(--card-blur)) saturate(var(--glass-sat));
-}
-
-/* Reduced transparency (OS setting or the app's own attribute): solid panels, no blur anywhere */
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-style='glass'] { --glass-fill: #f8faff; --card-bg: #f8faff; --glass-bg: #f8faff; --glass-bg-strong: #f8faff; }
-}
-:root[data-style='glass'][data-reduce-transparency='true'] { --glass-fill: #f8faff; --card-bg: #f8faff; --glass-bg: #f8faff; --glass-bg-strong: #f8faff; }
-/* …and the hero keeps no blur it no longer needs (its fill is already opaque), nor does anything else floating */
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-style='glass'] .hero.glass-strong, :root[data-style='glass'] :is(.glass, .glass-strong) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-:root[data-style='glass'][data-reduce-transparency='true'] .hero.glass-strong,
-:root[data-style='glass'][data-reduce-transparency='true'] :is(.glass, .glass-strong) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-
-/* ---- type, selection, scrollbars, focus ------------------------------------------------------------------ */
-:root[data-style='glass'] ::selection { background: rgba(22, 82, 240, .22); color: var(--text); }
-:root[data-style='glass'] * { scrollbar-color: rgba(20, 34, 84, .24) transparent; }
-/* page titles: deep ink with a faint cobalt depth at the foot of the letters — no rainbow */
-:root[data-style='glass'] main h1 {
-  background: linear-gradient(180deg, #0f1630 40%, #24357a 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
+:root[data-style='glass'] .ob { --surface: rgba(255, 255, 255, .66); }
+:root[data-style='glass'] main h1 { color: var(--text); font-weight: 700; letter-spacing: -.045em; }
+:root[data-style='glass'] main h2 { letter-spacing: -.035em; font-weight: 700; }
+:root[data-style='glass'] main h3 { letter-spacing: -.02em; font-weight: 650; }
+:root[data-style='glass'] :is(.eyebrow, .eye, .kicker) { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text-3); }
+:root[data-style='glass'] kbd { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--text-3); padding: 3px 7px; border-radius: 7px; border: 0; background: rgba(14, 21, 48, .05); box-shadow: inset 0 0 0 .5px var(--border-strong); }
+:root[data-style='glass'] ::selection { background: rgba(255, 74, 28, .18); color: var(--text); }
+:root[data-style='glass'] * { scrollbar-color: rgba(14, 21, 48, .22) transparent; }
 @media print {
-  /* background-clip:text + transparent ink prints as nothing when "background graphics" is off */
+  :root[data-style='glass'] { background: #fff; }
   :root[data-style='glass'] main h1 { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--text); -webkit-text-fill-color: currentColor; }
 }
 :root[data-style='glass'] main#main:focus-visible { box-shadow: none; }
-/* focus must read on any glass: a white halo inside a cobalt ring (the --focus token), plus inputs */
-:root[data-style='glass'] :is(input, select, textarea):focus-visible { border-color: var(--accent); }
 
-/* ---- floating glass: specular sheen along the top ------------------------------------------------------- */
-:root[data-style='glass'] .glass,
-:root[data-style='glass'] .glass-strong {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 42%);
+/* =========================================================================================== 1. clarity */
+:root[data-style='glass'][data-clarity='clear'] {
+  --g-reg-fill: linear-gradient(var(--light), rgba(255, 255, 255, .62), rgba(255, 255, 255, .36));
+  --g-reg-blur: 10px; --g-sat: 2.1;
+  --g-clear-fill: rgba(255, 255, 255, .04);
+  --glass-bg: rgba(255, 255, 255, .56); --glass-bg-strong: rgba(255, 255, 255, .72);
 }
-/* Touch devices (phones, tablets): the field behind the content panels is already soft, so a blur there changes
-   little but costs a re-blur per card every frame while the field drifts. Drop it; the clear fill stays. The nav,
-   top bar and sheets (floating over scrolled content) keep theirs. */
-@media (hover: none) {
-  :root[data-style='glass'] .gcard,
-  :root[data-style='glass'] .hero.glass-strong,
-  :root[data-style='glass'] main :is(.glass, .glass-strong) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-style='glass']:is([data-clarity='frosted'], [data-glass-tint='true']) {
+  --g-reg-fill: linear-gradient(var(--light), rgba(252, 252, 254, .94), rgba(248, 249, 252, .88));
+  --g-reg-blur: 20px; --g-sat: 1.4;
+  --g-clear-fill: rgba(255, 255, 255, .72);
+  --glass-bg: rgba(250, 251, 253, .9); --glass-bg-strong: rgba(250, 251, 253, .95);
+  --glass-fill: rgba(255, 255, 255, .86); --card-bg: rgba(255, 255, 255, .8);
+}
+/* no backdrop-filter at all (old Android WebView, some Linux WebKit): nothing can frost what is under it */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-style='glass'] {
+    --g-reg-fill: rgba(250, 251, 253, .97); --g-clear-fill: rgba(255, 255, 255, .86);
+    --glass-bg: rgba(250, 251, 253, .96); --glass-bg-strong: rgba(250, 251, 253, .98);
+  }
+}
+/* more contrast: solid outlines, no rim gradient, no pale fills */
+@media (prefers-contrast: more) {
+  :root[data-style='glass'] {
+    --rim: linear-gradient(var(--border-strong), var(--border-strong));
+    --hairline-out: 0 0 0 1px rgba(14, 21, 48, .3);
+    --g-reg-fill: rgba(252, 252, 254, .97); --g-clear-fill: rgba(255, 255, 255, .9);
+    --text-3: #434c68;
+  }
 }
 
-/* ---- glass cards (dashboard widgets, Card) ------------------------------------------------------------------ */
-:root[data-style='glass'] .gcard {
+/* =========================================================================================== 2. materials */
+/* ---- Regular glass ---- */
+:root[data-style='glass'] .g-reg {
+  position: relative; isolation: isolate;
+  background: var(--g-reg-fill);
+  -webkit-backdrop-filter: blur(var(--g-reg-blur)) saturate(var(--g-sat));
+  backdrop-filter: var(--lens, ) blur(var(--g-reg-blur)) saturate(var(--g-sat));
+  box-shadow: var(--g-inner), var(--hairline-out), var(--shadow-over-text), var(--contact, 0 0 #0000);
+}
+/* ---- Clear glass ---- */
+:root[data-style='glass'] .g-clear {
+  position: relative; isolation: isolate;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .36), rgba(255, 255, 255, 0) 38%),
-    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 10%, transparent), transparent 56%),
-    var(--card-bg);
-  box-shadow: var(--glass-highlight), var(--shadow-1);
+    radial-gradient(60% 50% at 30% 8%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(50% 40% at 72% 100%, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 70%),
+    var(--g-clear-fill);
+  -webkit-backdrop-filter: blur(var(--g-clear-blur)) saturate(1.6) brightness(1.03);
+  backdrop-filter: var(--lens, ) blur(var(--g-clear-blur)) saturate(1.6) brightness(1.03);
+  box-shadow:
+    inset 2px 2px 1px -1px rgba(255, 255, 255, .95), inset -2px -2px 1px -1px rgba(255, 255, 255, .8),
+    inset 0 -10px 22px -8px rgba(255, 255, 255, .7), inset 10px 0 20px -14px rgba(14, 21, 48, .14), inset -10px 0 20px -14px rgba(14, 21, 48, .14),
+    var(--hairline-out), 0 2px 3px rgba(14, 21, 48, .06), 0 20px 36px -18px rgba(14, 21, 48, .3), var(--contact, 0 0 #0000);
 }
-/* a rim of light: bright on the top-left, the card's own colour faintly on the bottom-right */
-:root[data-style='glass'] .gcard::before {
-  background: linear-gradient(150deg, rgba(255, 255, 255, .98), rgba(255, 255, 255, .35) 30%, rgba(255, 255, 255, 0) 58%, color-mix(in srgb, var(--c) 34%, transparent));
-  opacity: .9;
-}
-:root[data-style='glass'] .gcard::after {
-  background: radial-gradient(300px circle at var(--sx, 50%) var(--sy, 0%), rgba(255, 255, 255, .5), transparent 66%);
-}
-:root[data-style='glass'] .gcard.lift:hover { border-color: rgba(255, 255, 255, .9); }
-
-/* ---- hand-rolled content cards (pages that paint var(--surface) + var(--card-border) + var(--shadow-1)) ----
-   They are already clear (see #main above) with a bright rim and an inner top light from the tokens; this adds
-   the same sheen as .gcard so pages and the dashboard match. */
-:root[data-style='glass'] main :is(.card, .goal, .habit, .debt, .bill, .stat, .wk, .feed, .sts, .editor) {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 120px);
-}
-
-/* ---- "Do this next" (NowCard): its edge is a conic ring painted under a --surface padding-box. With clear
-   glass that ring would show through the whole card, so the edge becomes a masked rim of light instead —
-   white glints and the accent, turning slowly while hovered or focused (still when motion is reduced). */
-@property --gl-edge { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-:root[data-style='glass'] section.now[aria-label='Right now'] {
-  border: 1px solid rgba(255, 255, 255, .7);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 70%),
-    var(--glass-fill);
-  box-shadow: var(--glass-highlight), var(--shadow-2);
-  animation: none;
-}
-:root[data-style='glass'] section.now[aria-label='Right now']::after {
-  content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1.5px; pointer-events: none;
-  background: conic-gradient(from var(--gl-edge), rgba(255, 255, 255, .95), var(--accent) 16%, rgba(255, 255, 255, .5) 34%, rgba(255, 255, 255, .95) 52%, var(--accent-2) 70%, rgba(255, 255, 255, .6) 86%, rgba(255, 255, 255, .95));
+/* the rim: a 1.2px specular edge, brightest at the two corners facing the light (and the pointer, --lean) */
+:root[data-style='glass'] :is(.g-reg, .g-clear)::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.2px; pointer-events: none;
+  background: var(--rim);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: .85; animation: gl-edge 16s linear infinite; animation-play-state: paused;
 }
-/* the light only runs round the rim while you are with the card (no motion you did not cause) */
-:root[data-style='glass'] section.now[aria-label='Right now']:is(:hover, :focus-within)::after { animation-play-state: running; }
-@keyframes gl-edge { to { --gl-edge: 360deg; } }
+/* T0: blur, rim and caustic still carry it — a touch more fill so nothing reads thin without the refraction */
+:root[data-style='glass'].no-lens .g-clear { --g-clear-blur: 6px; }
 
-/* Command-centre briefing rows: white fills on the glass (no glass-on-glass); the coloured icon carries meaning */
-:root[data-style='glass'] .brief .b {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .38));
-  border-color: rgba(255, 255, 255, .85);
-  box-shadow: inset 0 1px 0 #fff, 0 2px 10px -4px rgba(30, 48, 120, .16);
+/* ---- Tinted slab ---- */
+:root[data-style='glass'] .slab {
+  --sc: var(--c, var(--accent-slab));
+  --cz: color-mix(in oklab, var(--sc) 78%, #000);   /* the text zone (fallback: the spec's fixed darkening) */
+  color: #fff; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, color-mix(in oklab, var(--sc) 90%, #fff) 0%, var(--cz) 36%, var(--cz) 64%, color-mix(in oklab, var(--cz) 86%, #000) 100%);
+  box-shadow:
+    inset 0 1.2px 0 rgba(255, 255, 255, .72), inset 0 -2px 0 color-mix(in srgb, var(--cz) 70%, #000), inset 0 0 0 .5px color-mix(in srgb, var(--cz) 60%, #000),
+    0 16px 26px -14px color-mix(in srgb, var(--sc) 85%, transparent), var(--contact, 0 0 #0000);
+}
+/* relative colour: clamp the text zone's lightness only where it is too light, so blue stays blue and only the
+   bright hues (goals, habits, study, the vermilion) deepen — every --mod-* then carries white at ≥ 4.6:1 */
+@supports (color: oklch(from red l c h)) {
+  :root[data-style='glass'] .slab { --cz: oklch(from var(--sc) min(l, .53) c h); }
+}
+@supports not (color: color-mix(in srgb, red, blue)) {
+  :root[data-style='glass'] .slab { background: var(--sc); }
+}
+/* a finished slab frosts over: paper fill, its colour at 35%, ink label (no white text on pale) */
+:root[data-style='glass'] .slab.frost {
+  color: var(--text-2); text-shadow: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .9), color-mix(in srgb, var(--sc) 14%, #fff));
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px color-mix(in srgb, var(--sc) 35%, transparent), 0 10px 20px -14px color-mix(in srgb, var(--sc) 40%, transparent);
 }
 
-/* ---- controls on glass: real fills, not more glass ---------------------------------------------------------- */
-/* Switch (lib/ui/Switch, role=switch): the off track is a grey fill like iOS (a white-on-white track vanished on
-   clear glass); the thumb gets a crisp edge; on = cobalt with a gloss */
-:root[data-style='glass'] button.switch[role='switch'] { background: rgba(16, 28, 72, .16); border-color: rgba(16, 28, 72, .1); box-shadow: inset 0 1px 2px rgba(16, 28, 72, .12); }
-:root[data-style='glass'] button.switch[role='switch'].on {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 60%), var(--accent); border-color: var(--accent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 12px -4px color-mix(in srgb, var(--accent) 60%, transparent);
+/* ---- Marble ---- */
+:root[data-style='glass'] .marble {
+  --m: 52px; --sc: var(--c, var(--accent-slab));
+  position: relative; display: block; flex: none; width: var(--m); height: var(--m); border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 118%, color-mix(in srgb, var(--sc) 30%, #fff) 0, rgba(255, 255, 255, 0) 42%),
+    radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--sc) 55%, #fff), var(--sc) 62%, color-mix(in srgb, var(--sc) 65%, #000));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), inset -5px -7px 12px rgba(0, 0, 0, .18), 0 0 0 .5px color-mix(in srgb, var(--sc) 60%, #000), var(--contact, 0 0 #0000);
 }
-:root[data-style='glass'] button.switch[role='switch'] > .thumb { box-shadow: 0 0 0 .5px rgba(16, 28, 72, .08), 0 2px 6px rgba(16, 28, 72, .22); }
-:root[data-style='glass'] button.sw[role='switch'] { box-shadow: inset 0 1px 2px rgba(16, 28, 72, .12); }
-/* Segmented (role=radiogroup .seg): a recessed grey groove with a bright white lozenge riding in it */
-:root[data-style='glass'] .seg[role='radiogroup'] { background: rgba(16, 28, 72, .07); border-color: rgba(255, 255, 255, .6); box-shadow: inset 0 1px 2px rgba(16, 28, 72, .08); }
-:root[data-style='glass'] .seg[role='radiogroup'] > .pill {
-  background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .82));
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .9), 0 1px 2px rgba(16, 28, 72, .1), 0 4px 12px -2px rgba(30, 48, 120, .16);
+:root[data-style='glass'] .marble.empty {
+  background:
+    radial-gradient(circle at 50% 120%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 45%),
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .5), rgba(225, 231, 241, .55) 70%, rgba(200, 208, 222, .8));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), inset -4px -6px 12px rgba(14, 21, 48, .08), 0 0 0 .5px rgba(14, 21, 48, .16), var(--contact, 0 0 #0000);
 }
-/* Nebula Sans runs wide: tighter side padding keeps one-word labels ("Tomorrow") whole instead of breaking mid-word */
-:root[data-style='glass'] .seg[role='radiogroup'] > button { padding-inline: 6px; overflow-wrap: normal; word-break: keep-all; white-space: nowrap; }
-/* on a phone the label is tighter still; when even that does not fit (five options at 360px) Segmented.svelte
-   measures it and lets the control scroll sideways with the pill riding on the real button (.seg.scroll) */
-@media (max-width: 420px) {
-  :root[data-style='glass'] .seg[role='radiogroup'] > button { padding-inline: 4px; font-size: var(--text-sm); letter-spacing: -.005em; }
+/* the window highlight */
+:root[data-style='glass'] .marble::before {
+  content: ''; position: absolute; left: 22%; top: 14%; width: 30%; height: 20%; border-radius: 50%; pointer-events: none;
+  background: #fff; filter: blur(1.5px); transform: rotate(-30deg); opacity: .9;
 }
-/* the shared fields (TextField, Select: div.field) read as wells cut into the glass: a whiter fill with an inner
-   shade on top. Borderless inputs inside their own bars (search, quick capture) are left alone. */
-:root[data-style='glass'] .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
-  background-color: rgba(255, 255, 255, .62);
+/* contact shadow + the light it focuses onto the paper */
+:root[data-style='glass'] .marble::after {
+  content: ''; position: absolute; left: 20%; top: 78%; width: 90%; height: 46%; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 1) 18%, color-mix(in srgb, var(--sc) 45%, transparent) 55%, transparent);
+  filter: blur(3px);
 }
-:root[data-style='glass'] .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea):not(:focus-visible) {
-  box-shadow: inset 0 1px 2px rgba(16, 28, 72, .07);
-}
-:root[data-style='glass'][data-glass-tint='true'] .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) { background-color: rgba(255, 255, 255, .86); }
+:root[data-style='glass'] .marble.empty::after { background: radial-gradient(closest-side, rgba(255, 255, 255, 1) 20%, rgba(14, 21, 48, .10) 60%, transparent); }
 
-/* "Get reminded" ask strip (dashboard): a cobalt-tinted pane rather than a flat lilac wash */
+/* ---- Caustic ---- */
+:root[data-style='glass'] .caustic { --contact: inset 0 -1px 0 rgba(14, 21, 48, .12); }
+:root[data-style='glass'] .caustic::after {
+  content: ''; position: absolute; left: 15%; width: 70%; bottom: -19px; height: 18px; z-index: -1; border-radius: 50%; pointer-events: none;
+  background:
+    radial-gradient(closest-side, #fff 0 30%, rgba(255, 255, 255, 0) 70%),
+    conic-gradient(from 200deg, rgba(255, 122, 122, .35), rgba(255, 197, 107, .35), rgba(255, 242, 122, .35), rgba(116, 227, 154, .35), rgba(108, 196, 255, .35), rgba(169, 139, 255, .35), rgba(255, 122, 122, .35));
+  -webkit-mask: radial-gradient(closest-side, #000 40%, transparent); mask: radial-gradient(closest-side, #000 40%, transparent);
+  filter: blur(10px);
+}
+
+/* ---- Lifted paper ---- */
+:root[data-style='glass'] .paper-lift {
+  background: rgba(255, 255, 255, .72); border-radius: var(--r-panel);
+  box-shadow: inset 0 1px 0 #fff, var(--hairline-out), var(--shadow-over-paper), var(--contact, 0 0 #0000);
+}
+
+/* ---- Well ---- */
+:root[data-style='glass'] .well {
+  background: rgba(14, 21, 48, .04); border-radius: var(--r-tile);
+  box-shadow: inset 0 0 0 .5px var(--border-strong), inset 0 1px 2px rgba(14, 21, 48, .05);
+  transition: background-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+:root[data-style='glass'] .well:focus-within { background: #fff; box-shadow: inset 0 0 0 .5px var(--border-strong), var(--focus); }
+
+/* =========================================================================================== 3. app surfaces */
+/* floating glass from the shared .glass / .glass-strong utilities (base.css) becomes Regular glass */
+:root[data-style='glass'] :is(.glass, .glass-strong) {
+  background: var(--g-reg-fill); border-color: transparent;
+  box-shadow: var(--g-inner), var(--hairline-out), var(--shadow-over-text);
+  -webkit-backdrop-filter: blur(var(--g-reg-blur)) saturate(var(--g-sat));
+  backdrop-filter: var(--lens, ) blur(var(--g-reg-blur)) saturate(var(--g-sat));
+}
+/* the old Home hero is content: paper weight, no blur of its own. It sits ABOVE the reduced-transparency and touch
+   rules on purpose (same specificity: the last one wins). */
+:root[data-style='glass'] .hero.glass-strong {
+  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--card-blur)) saturate(var(--glass-sat));
+  background: rgba(255, 255, 255, .62);
+}
+
+/* content cards (Card, dashboard widgets): paper laid on paper — a faint lift and a hairline, no blur, no glow */
+:root[data-style='glass'] .gcard {
+  background: rgba(255, 255, 255, .6); border-color: rgba(14, 21, 48, .07); border-radius: var(--r-panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), var(--shadow-over-paper);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-style='glass'] .gcard::before { display: none; }
+:root[data-style='glass'] .gcard::after { background: radial-gradient(300px circle at var(--sx, 50%) var(--sy, 0%), rgba(255, 255, 255, .7), transparent 66%); }
+:root[data-style='glass'] .gcard.lift:hover { border-color: rgba(14, 21, 48, .1); box-shadow: inset 0 1px 0 #fff, 0 16px 30px -18px rgba(14, 21, 48, .2); }
+:root[data-style='glass'] .gcard :is(h2, .title) { font-size: 17px; letter-spacing: -.02em; font-weight: 650; }
+
+/* "Do this next" (the old NowCard): paper with a vermilion hairline instead of a spinning conic ring */
+:root[data-style='glass'] section.now[aria-label='Right now'] {
+  border: 1px solid color-mix(in srgb, var(--accent-signal) 28%, transparent);
+  background: rgba(255, 255, 255, .72);
+  box-shadow: inset 0 1px 0 #fff, 0 16px 34px -20px color-mix(in srgb, var(--accent-signal) 45%, transparent);
+  animation: none;
+}
+:root[data-style='glass'] section.now[aria-label='Right now']::after { display: none; }
+
+/* Command-centre briefing rows: paper rows, the coloured icon carries meaning */
+:root[data-style='glass'] .brief .b { background: rgba(255, 255, 255, .62); border-color: rgba(14, 21, 48, .07); box-shadow: inset 0 1px 0 #fff; }
+
+/* "Get reminded" ask strip: a faint vermilion wash on paper */
 :root[data-style='glass'] main .ask:has(> .ic) {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .22)), color-mix(in srgb, var(--accent) 9%, transparent);
-  border-color: rgba(255, 255, 255, .8);
-  box-shadow: var(--glass-highlight), var(--shadow-1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .5)), color-mix(in srgb, var(--accent-signal) 8%, transparent);
+  border-color: rgba(14, 21, 48, .07);
+  box-shadow: inset 0 1px 0 #fff;
 }
 :root[data-style='glass'] main .ask:has(> .ic) > .ic { background: var(--accent-grad); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 4px 10px -3px color-mix(in srgb, var(--accent) 55%, transparent); }
 
-/* ---- sheets and dialogs: thick glass over a light scrim ----------------------------------------------------- */
-:root[data-style='glass'] dialog { --surface: rgba(255, 255, 255, .55); }
-:root[data-style='glass'] dialog::backdrop { background: var(--scrim); }
-:root[data-style='glass'] dialog > .sheet {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .2) 34%),
-    rgba(246, 249, 255, .58);
-  border: 1px solid rgba(255, 255, 255, .85);
-  box-shadow:
-    var(--glass-highlight), var(--glass-specular), var(--shadow-3);
-  /* ~18px: the page behind a sheet still reads through it (glass over glass), instead of melting into a fog */
-  -webkit-backdrop-filter: blur(18px) saturate(1.8);
-  backdrop-filter: blur(18px) saturate(1.8);
+/* popovers: Regular glass */
+:root[data-style='glass'] [popover].pop {
+  background: var(--g-reg-fill); border: 0; border-radius: 22px;
+  box-shadow: var(--g-inner), var(--hairline-out), 0 24px 50px -20px rgba(14, 21, 48, .3);
+  -webkit-backdrop-filter: blur(18px) saturate(var(--g-sat)); backdrop-filter: blur(18px) saturate(var(--g-sat));
 }
-:root[data-style='glass'][data-glass-tint='true'] dialog > .sheet { background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .2) 34%), rgba(248, 250, 255, .9); }
-/* the sheet's backdrop-filter above is what makes it glass: under Calmer visuals it is a plain 12px (base.css) */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-style='glass'] dialog > .sheet { background: #f8faff; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-style='glass'] dialog > .sheet { background: #f8faff; -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-:root[data-style='glass'][data-reduce-transparency='true'] dialog > .sheet { background: #f8faff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
-/* ---- small contrast fixes the light looks also carry (their component rules list soft/light by name) ------- */
-/* the Pulse tiles' "Start"/"Log" pills and status words: deepen the module colour so 12px text stays ≥ 4.5:1 */
+/* ---- sheets and dialogs: Regular glass, r 32. The page behind blurs 8px under a white veil at .35. ---- */
+:root[data-style='glass'] dialog { --surface: rgba(255, 255, 255, .7); }
+:root[data-style='glass'] dialog::backdrop { background: rgba(238, 240, 245, .35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+:root[data-style='glass'] dialog > .sheet {
+  position: relative; isolation: isolate;
+  background: linear-gradient(var(--light), rgba(255, 255, 255, .9), rgba(255, 255, 255, .74));
+  border: 0; border-radius: var(--r-sheet);
+  box-shadow: var(--glass-specular), inset 0 -20px 40px -30px #fff, 0 30px 80px -24px rgba(14, 21, 48, .32), 0 8px 20px -10px rgba(14, 21, 48, .12);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: var(--lens, ) blur(18px) saturate(1.8);
+}
+:root[data-style='glass'][data-clarity='clear'] dialog > .sheet { background: linear-gradient(var(--light), rgba(255, 255, 255, .8), rgba(255, 255, 255, .6)); }
+:root[data-style='glass']:is([data-clarity='frosted'], [data-glass-tint='true']) dialog > .sheet { background: linear-gradient(var(--light), rgba(253, 253, 254, .97), rgba(250, 251, 253, .94)); }
+/* phone: the sheet floats 8px in from the edges; its bottom corners follow the device */
+@media (max-width: 639px) {
+  :root[data-style='glass'] dialog > .sheet { margin: 0 8px max(8px, env(safe-area-inset-bottom)); border-radius: var(--r-sheet) var(--r-sheet) max(28px, var(--r-sheet) - 4px) max(28px, var(--r-sheet) - 4px); max-height: calc(100dvh - 24px); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-style='glass'] dialog > .sheet { background: #fbfbfd; }
+}
+
+/* =========================================================================================== 4. controls on paper */
+/* focus must read on paper and on glass: a white halo inside the vermilion ring (--focus / --focus-ring) */
+:root[data-style='glass'] :is(input, select, textarea):focus-visible { border-color: var(--accent); }
+/* the shared fields (TextField, Select: div.field) are wells cut into the paper */
+:root[data-style='glass'] .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+  background-color: rgba(14, 21, 48, .04); border-color: transparent; border-radius: var(--r-tile);
+}
+:root[data-style='glass'] .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea):not(:focus-visible) {
+  box-shadow: inset 0 0 0 .5px var(--border-strong), inset 0 1px 2px rgba(14, 21, 48, .05);
+}
+:root[data-style='glass'] .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea):hover:not(:focus-visible) { background-color: rgba(14, 21, 48, .06); }
+:root[data-style='glass'] .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea):focus-visible { background-color: #fff; border-color: transparent; }
+:root[data-style='glass']:is([data-clarity='frosted'], [data-glass-tint='true']) .field :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) { background-color: rgba(255, 255, 255, .9); }
+
+/* small toggles outside lib/ui/Switch (e.g. the widget list's .sw): the same well / slab pairing */
+:root[data-style='glass'] button.sw[role='switch'] { box-shadow: inset 0 0 0 .5px var(--border-strong), inset 0 1px 2px rgba(14, 21, 48, .08); }
+
+/* Segmented (role=radiogroup .seg, lib/ui/Segmented — the track/thumb live in the component): labels never break
+   mid-word; when even that does not fit, Segmented.svelte switches to a sideways-scrolling row */
+:root[data-style='glass'] .seg[role='radiogroup'] > button { padding-inline: 8px; overflow-wrap: normal; word-break: keep-all; white-space: nowrap; }
+@media (max-width: 420px) {
+  :root[data-style='glass'] .seg[role='radiogroup'] > button { padding-inline: 4px; font-size: var(--text-sm); letter-spacing: -.005em; }
+}
+
+/* =========================================================================================== 5. contrast fixes */
+/* module colours used as small text on paper: deepen them so 12–13px text stays ≥ 4.5:1 */
 :root[data-theme='glass'] .pulse :is(.go, .word) { color: color-mix(in srgb, var(--c) 78%, #000); }
-/* Command-centre nudges: warning text in the deeper amber */
 :root[data-theme='glass'] .b.warn { --t: var(--warning); }
 :root[data-theme='glass'] .b.info { --t: var(--accent-ink); }
-/* the coloured action pills / kickers whose 12px text was the bare module colour (2.3–3.9:1 on glass) */
 :root[data-theme='glass'] .brief .b .ba { color: color-mix(in srgb, var(--t) 62%, #000); }
 :root[data-theme='glass'] .ar { color: color-mix(in srgb, var(--c) 62%, #000); }
+
+/* =========================================================================================== 6. fallbacks */
+/* Reduced transparency (OS setting or the app's own attribute) = Frosted with no blur anywhere */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-style='glass'] {
+    --g-reg-fill: rgba(250, 251, 253, .97); --g-clear-fill: rgba(255, 255, 255, .9);
+    --glass-fill: #fbfbfd; --card-bg: #fbfbfd; --glass-bg: #fbfbfd; --glass-bg-strong: #fbfbfd;
+  }
+  :root[data-style='glass'] .hero.glass-strong,
+  :root[data-style='glass'] :is(.glass, .glass-strong, .g-reg, .g-clear, [popover].pop) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-style='glass'] dialog > .sheet { background: #fbfbfd; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-style='glass'] dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(238, 240, 245, .7); }
+}
+:root[data-style='glass'][data-reduce-transparency='true'] {
+  --g-reg-fill: rgba(250, 251, 253, .97); --g-clear-fill: rgba(255, 255, 255, .9);
+  --glass-fill: #fbfbfd; --card-bg: #fbfbfd; --glass-bg: #fbfbfd; --glass-bg-strong: #fbfbfd;
+}
+:root[data-style='glass'][data-reduce-transparency='true'] .hero.glass-strong,
+:root[data-style='glass'][data-reduce-transparency='true'] :is(.glass, .glass-strong, .g-reg, .g-clear, [popover].pop) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-style='glass'][data-reduce-transparency='true'] dialog > .sheet { background: #fbfbfd; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Touch devices: content never blurs (the field behind is static paper anyway); only floating chrome does */
+@media (hover: none) {
+  :root[data-style='glass'] .gcard,
+  :root[data-style='glass'] .hero.glass-strong,
+  :root[data-style='glass'] main :is(.glass, .glass-strong):not(.g-reg):not(.g-clear) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Android budget: floating glass blurs ≤ 12px */
+  :root[data-style='glass'] { --g-reg-blur: 12px; }
+}
+
+/* forced colours: fills and rims are dropped by the system, so glass pieces keep a real outline */
+@media (forced-colors: active) {
+  :root[data-style='glass'] :is(.g-reg, .g-clear, .slab, .marble, .paper-lift, .well) { outline: 1px solid CanvasText; }
+  :root[data-style='glass'] :is(.g-reg, .g-clear)::before { display: none; }
+}
 
 /* Insights' screen-reader tables: park off-screen (see nebula.css) */
 :root[data-style='glass'] table.sr-only { left: -10000px; }

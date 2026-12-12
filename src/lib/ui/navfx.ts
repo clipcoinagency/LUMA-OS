@@ -1,7 +1,7 @@
 // Small navigation effects shared by the shell: the icon "draw-on" (like SF Symbols' Draw), a single
 // spring bounce, the liquid stretch of a moving highlight, and a light haptic tick on Android.
 // Everything goes through animateEl() (lib/motion.ts), so reduced motion makes all of it a no-op.
-import { animateEl, reducedMotion, springEasing } from '../motion';
+import { animateEl, reducedMotion, springEasing, isGlass } from '../motion';
 
 const SHAPES = 'path, line, polyline, polygon, circle, rect, ellipse';
 
@@ -75,7 +75,16 @@ export function installPressSpring(): () => void {
   let from = ''; // the scale the press left the element at, read a frame after pointerdown
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
-    const el = (e.target as Element | null)?.closest?.<HTMLElement>(PRESSABLE) ?? null;
+    const t = e.target as Element | null;
+    // Glass: anything marked .press swells a touch and lights up where it was touched (styles/motion.css);
+    // --px/--py place that inner glow under the finger
+    const glassPress = isGlass() ? t?.closest?.<HTMLElement>('.press') ?? null : null;
+    if (glassPress) {
+      const r = glassPress.getBoundingClientRect();
+      glassPress.style.setProperty('--px', `${Math.round(e.clientX - r.left)}px`);
+      glassPress.style.setProperty('--py', `${Math.round(e.clientY - r.top)}px`);
+    }
+    const el = glassPress ?? t?.closest?.<HTMLElement>(PRESSABLE) ?? null;
     held = el && !el.matches('.btn, :disabled, [aria-disabled="true"], .bottom button') ? el : null;
     from = '';
     // Read what is computed once :active has been applied (it is already cleared by the time pointerup fires).
@@ -85,7 +94,8 @@ export function installPressSpring(): () => void {
     if (target) requestAnimationFrame(() => {
       if (held !== target) return;
       const s = getComputedStyle(target).scale;
-      from = s && s !== 'none' && parseFloat(s) < 0.999 ? s : '';
+      const v = s && s !== 'none' ? parseFloat(s) : 1;
+      from = v < 0.999 || (target === glassPress && v > 1.001) ? s : '';   // pressed in (< 1), or swelled (a Glass .press, > 1)
     });
   };
   const up = () => {

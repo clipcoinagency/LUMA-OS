@@ -60,6 +60,43 @@ export function springOut(t: number): number {
   return 1 - (1 + w) * Math.exp(-w);
 }
 
+// ---- Glass ------------------------------------------------------------------------------------
+/** The Glass look's spring (spec --spring): a quick rise with a soft overshoot. */
+export const GLASS_SPRING = 'cubic-bezier(.34, 1.4, .5, 1)';
+/** The Glass look is on (html[data-style='glass']). */
+export function isGlass(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.dataset.style === 'glass';
+}
+/** The cheap Glass tier (T0 `no-lens`: Android by default, low memory, non-Chromium, Frosted / reduced transparency):
+ *  blur + rim only, no filter animations. Also true until lib/ui/lens.ts has decided a tier. */
+export function glassCheap(): boolean {
+  if (typeof document === 'undefined') return true;
+  const c = document.documentElement.classList;
+  return c.contains('no-lens') || !c.contains('has-lens');
+}
+
+/**
+ * Glass "appear": scale .92 → 1 and blur 6 → 0 on the spring (320ms), never a plain fade. `origin` (client px)
+ * makes it grow out of whatever was pressed. The cheap tier skips the blur; reduced motion is a 150ms crossfade.
+ * `transformEl` takes the scale (default: el itself) — pass an ancestor without opacity/filter when `el` must keep
+ * blurring what is behind it.
+ */
+export function glassAppear(el: HTMLElement | null | undefined, o: { origin?: { x: number; y: number } | null; from?: number; ms?: number; transformEl?: HTMLElement } = {}): void {
+  if (!el || typeof el.animate !== 'function') return;
+  try {
+    if (reducedMotion()) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' }); return; }
+    const t = o.transformEl ?? el;
+    const r = t.getBoundingClientRect();
+    const ox = o.origin ? o.origin.x - r.left : r.width / 2, oy = o.origin ? o.origin.y - r.top : r.height / 2;
+    const origin = `${ox.toFixed(1)}px ${oy.toFixed(1)}px`;
+    const ms = o.ms ?? 320, from = o.from ?? 0.92;
+    t.animate([{ transform: `scale(${from})`, transformOrigin: origin }, { transform: 'scale(1)', transformOrigin: origin }], { duration: ms, easing: GLASS_SPRING });
+    const cheap = glassCheap();
+    el.animate(cheap ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0px)' }],
+      { duration: Math.round(ms * 0.75), easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  } catch { /* an engine without WAAPI keyframe support: it just appears */ }
+}
+
 /**
  * element.animate() that respects reduced motion: returns null (and does nothing) when motion is
  * reduced or the Web Animations API is missing. Durations still pass through dur().

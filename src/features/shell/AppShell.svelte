@@ -15,7 +15,9 @@
   import { router, href } from '../../lib/router.svelte';
   import { navGroups, groupOfRoute, itemIsActive, tocNumbers, type GroupId, type NavItem } from '../../lib/nav';
   import Logo from '../../lib/ui/Logo.svelte';
-  import { themeName, nextTheme } from '../../lib/theme';
+  import { themeName, nextTheme, styleOf } from '../../lib/theme';
+  import { lens as glassLens } from '../../lib/ui/lens';
+  import NowPill from './NowPill.svelte';
   import ShortcutsSheet from './ShortcutsSheet.svelte';
   import { initShortcuts } from '../../lib/shortcuts.svelte';
   import { initWidgets } from '../../lib/widgets.svelte';
@@ -40,6 +42,8 @@
   const where = $derived(groupOfRoute(router.route));
   const currentGroup = $derived(groups.find((g) => g.id === where));
   const homeActive = $derived(router.route.name === 'dashboard');
+  // Glass: the floating capsule chrome (tab bar + a separate + and the Now pill, scroll-edge blur, lensed sidebar)
+  const glass = $derived(styleOf(app.settings?.theme ?? 'soft') === 'glass');
   const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
 
   // remember the last page visited in each group so its tab returns you there
@@ -155,7 +159,7 @@
   //   just became active bounces once and re-draws its strokes — only when you caused the change.
   // Keyboard and plain clicks go through each button's own onclick, untouched.
   let barEl: HTMLElement | undefined = $state();
-  let lensBody: HTMLElement | undefined = $state();
+  let blobEl: HTMLElement | undefined = $state();
   let lastIdx = $state(0);
   $effect(() => { if (activeIdx >= 0) lastIdx = activeIdx; });
   let pressSlot = $state<number | null>(null); // where the lens is previewing / following the finger
@@ -169,7 +173,7 @@
   let ptr: { id: number; x0: number; slot: number } | null = null;
   let suppressClick = false;
   let releaseTimer: ReturnType<typeof setTimeout> | undefined;
-  const lens = $derived(pressSlot ?? (activeIdx >= 0 ? activeIdx : lastIdx));
+  const blobAt = $derived(pressSlot ?? (activeIdx >= 0 ? activeIdx : lastIdx));
 
   function hit(clientX: number, clientY: number) {
     const bar = barEl!;
@@ -263,8 +267,8 @@
   // the glide's liquid stretch (not while the finger is dragging it)
   let prevLens: number | undefined;
   $effect(() => {
-    const l = lens, dragging = dragX !== null;
-    if (prevLens !== undefined && l !== prevLens && !dragging) stretch(lensBody, 'x', Math.sign(l - prevLens), 0.11, 560);
+    const l = blobAt, dragging = dragX !== null;
+    if (prevLens !== undefined && l !== prevLens && !dragging) stretch(blobEl, 'x', Math.sign(l - prevLens), 0.11, 560);
     prevLens = l;
   });
   // the icon that just became active: one bounce + its strokes drawn on — only if the user did it
@@ -300,35 +304,35 @@
 </script>
 
 <div class="shell">
-  <aside class="sidebar glass-strong" aria-label="Main navigation" bind:this={asideEl}>
+  <aside class="sidebar glass-strong" aria-label="Main navigation" bind:this={asideEl} use:glassLens={{ bezel: 22, disp: 14, radius: 28 }}>
     <a class="brand" href={href({ name: 'dashboard' })}><Logo size={34} />Life OS</a>
     <p class="vol kicker" aria-hidden="true">Vol. II · A personal almanac</p>
     <nav bind:this={navEl}>
       <span class="indicator" aria-hidden="true" bind:this={indicatorEl}></span>
-      <a href={href({ name: 'dashboard' })} class:active={homeActive} aria-current={homeActive ? 'page' : undefined} style="--c:var(--accent)" title={prefs.rail ? 'Home' : undefined}>
+      <a href={href({ name: 'dashboard' })} class="press" class:active={homeActive} aria-current={homeActive ? 'page' : undefined} style="--c:var(--accent)" title={prefs.rail ? 'Home' : undefined}>
         <span class="ico" use:drawable><House size={18} /></span><span class="lbl">Home</span><span class="lead" aria-hidden="true"></span><span class="pg" aria-hidden="true" data-pg="i"></span>
       </a>
       {#each groups as g (g.id)}
         <p class="group">{g.label}</p>
         {#each g.items as it (it.id)}
           {@const on = itemIsActive(it, router.route)}
-          <a href={href(it.route)} class:active={on} aria-current={on ? 'page' : undefined} style="--c:{it.color}" title={prefs.rail ? it.label : undefined}>
+          <a href={href(it.route)} class="press" class:active={on} aria-current={on ? 'page' : undefined} style="--c:{it.color}" title={prefs.rail ? it.label : undefined}>
             <span class="ico mod" use:drawable><it.icon size={18} /></span><span class="lbl">{it.label}</span><span class="lead" aria-hidden="true"></span><span class="pg" aria-hidden="true" data-pg={toc[it.id]?.no}></span>
           </a>
         {/each}
       {/each}
     </nav>
     <div class="foot">
-      <button type="button" class="focusbtn" onclick={() => focus.openFor()}>
+      <button type="button" class="focusbtn press" onclick={() => focus.openFor()}>
         <Focus size={17} aria-hidden="true" />{focus.active ? 'Focus in progress' : 'Start focus'}
       </button>
-      <button type="button" class="searchpill" onclick={() => palette.show()} aria-label="Search or jump to…">
+      <button type="button" class="searchpill press" onclick={() => palette.show()} aria-label="Search or jump to…">
         <Search size={15} aria-hidden="true" /><span>Search…</span><kbd><Command size={11} aria-hidden="true" />K</kbd>
       </button>
-      <a href={href({ name: 'settings' })} class:active={where === 'settings'} aria-current={where === 'settings' ? 'page' : undefined} style="--c:var(--text-2)" title={prefs.rail ? 'Settings' : undefined}>
+      <a href={href({ name: 'settings' })} class="press" class:active={where === 'settings'} aria-current={where === 'settings' ? 'page' : undefined} style="--c:var(--text-2)" title={prefs.rail ? 'Settings' : undefined}>
         <span class="ico" use:drawable><SettingsIcon size={18} /></span>Settings
       </a>
-      <button type="button" class="railbtn" onclick={() => { prefs.toggleRail(); void tick().then(() => placeIndicator()); }} aria-pressed={prefs.rail} aria-label={prefs.rail ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}>
+      <button type="button" class="railbtn press" onclick={() => { prefs.toggleRail(); void tick().then(() => placeIndicator()); }} aria-pressed={prefs.rail} aria-label={prefs.rail ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}>
         <ChevronsLeft size={15} aria-hidden="true" /><span class="rtxt">Collapse</span>
       </button>
     </div>
@@ -339,8 +343,8 @@
     <header class="top" class:scrolled>
       <a class="mbrand" href={href({ name: 'dashboard' })} aria-label="Life OS home"><Logo size={28} /><span>Life OS</span></a>
       <span class="spacer"></span>
-      <button type="button" class="tbtn icon" onclick={() => palette.show()} aria-label="Search or jump to…"><Search size={18} aria-hidden="true" /></button>
-      <button type="button" class="tbtn newbtn" onclick={() => (creating = true)}><Plus size={17} aria-hidden="true" /><span>New</span></button>
+      <button type="button" class="tbtn icon press" onclick={() => palette.show()} aria-label="Search or jump to…"><Search size={18} aria-hidden="true" /></button>
+      <button type="button" class="tbtn newbtn press" onclick={() => (creating = true)}><Plus size={17} aria-hidden="true" /><span>New</span></button>
     </header>
 
     {#if currentGroup && currentGroup.items.length > 1}
@@ -356,10 +360,10 @@
     <main id="main" tabindex="-1">{@render children()}</main>
   </div>
 
-  <nav class="bottom glass-strong" class:compact class:scrubbing aria-label="Main navigation" bind:this={barEl}
-    style="--slots:{slots};--lens:{lens}{dragX !== null ? `;--drag:${dragX}px` : ''}">
-    <span class="lens" class:idle={!showLens && pressSlot === null} class:drag={dragX !== null} class:lit={glow !== null}
-      aria-hidden="true" bind:this={lensBody}><span class="glow" style="--gx:{glowAt.x}px;--gy:{glowAt.y}px"></span></span>
+  <nav class="bottom glass-strong" class:compact class:scrubbing aria-label="Main navigation" bind:this={barEl} use:glassLens={{ bezel: 16, disp: 12, ca: 0.5, radius: 31 }}
+    style="--slots:{slots};--blob:{blobAt}{dragX !== null ? `;--drag:${dragX}px` : ''}">
+    <span class="blob" class:idle={!showLens && pressSlot === null} class:drag={dragX !== null} class:lit={glow !== null}
+      aria-hidden="true" bind:this={blobEl}><span class="glow" style="--gx:{glowAt.x}px;--gy:{glowAt.y}px"></span></span>
     {#each tabs as t, i (t.id)}
       <button type="button" data-tab={t.id} class:active={t.on} class:pressed={pressing === i} class:hot={hotSlot === i}
         aria-current={t.on ? 'page' : undefined} onclick={() => tapTab(t)}>
@@ -369,6 +373,14 @@
     <button type="button" data-tab="more" class:active={moreActive} class:pressed={pressing === tabs.length} class:hot={hotSlot === tabs.length}
       onclick={openMore} aria-haspopup="dialog"><span class="tic" use:drawable><Ellipsis size={21} /></span><span class="tl">More</span></button>
   </nav>
+  {#if glass}
+    <!-- Glass, phone: a separate accent + (outside the tab bar, which keeps its five tabs), the Now pill above the bar,
+         and the scroll edges: content melts into a progressive blur under the bars instead of meeting a line -->
+    <button type="button" class="fab press" class:compact onclick={() => (creating = true)} aria-label="Create" aria-haspopup="dialog"><Plus size={26} aria-hidden="true" /></button>
+    <NowPill tucked={compact} />
+    <div class="edge e-top" class:on={scrolled} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="edge e-bot" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  {/if}
 </div>
 
 <QuickHost />
@@ -383,9 +395,9 @@
 
 <Modal bind:open={more} title="More" size="sm">
   <div class="sheet-links">
-    <a href={href({ name: 'settings' })} onclick={() => (more = false)}><span class="ico"><SettingsIcon size={20} /></span>Settings</a>
-    <button type="button" onclick={() => { more = false; palette.show(); }}><span class="ico"><Search size={20} /></span>Search or jump to…</button>
-    <button type="button" onclick={() => void app.updateSettings({ theme: nextTheme(app.settings?.theme ?? 'soft') })}>
+    <a class="press" href={href({ name: 'settings' })} onclick={() => (more = false)}><span class="ico"><SettingsIcon size={20} /></span>Settings</a>
+    <button type="button" class="press" onclick={() => { more = false; palette.show(); }}><span class="ico"><Search size={20} /></span>Search or jump to…</button>
+    <button type="button" class="press" onclick={() => void app.updateSettings({ theme: nextTheme(app.settings?.theme ?? 'soft') })}>
       <span class="ico"><Palette size={20} /></span>Switch to {themeName(nextTheme(app.settings?.theme ?? 'soft'))} theme
     </button>
   </div>
@@ -463,25 +475,25 @@
     transform-origin: 50% 100%; transition: scale var(--spring-bounce-dur) var(--spring-bounce), translate var(--spring-bounce-dur) var(--spring-bounce);
   }
   .bottom.compact { scale: .93; translate: 0 5px; }
-  .lens {
+  .blob {
     position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--slots)); border-radius: calc(var(--radius-2xl) - 6px);
     overflow: hidden; pointer-events: none;
     background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent), var(--glow);
-    translate: calc(var(--lens) * 100%) 0;
+    translate: calc(var(--blob) * 100%) 0;
     transition: translate var(--spring-bounce-dur) var(--spring-bounce), scale var(--spring-bounce-dur) var(--spring-bounce), opacity var(--dur-slow) var(--ease-out);
   }
-  .lens.drag { translate: var(--drag) 0; transition: translate 90ms linear, scale var(--spring-bounce-dur) var(--spring-bounce), opacity var(--dur-slow) var(--ease-out); }
-  .bottom.scrubbing .lens { scale: 1.06 1.1; }
-  .lens.idle { opacity: .32; }
+  .blob.drag { translate: var(--drag) 0; transition: translate 90ms linear, scale var(--spring-bounce-dur) var(--spring-bounce), opacity var(--dur-slow) var(--ease-out); }
+  .bottom.scrubbing .blob { scale: 1.06 1.1; }
+  .blob.idle { opacity: .32; }
   @supports not (translate: 0) {
-    .lens { transform: translateX(calc(var(--lens) * 100%)); transition: transform var(--dur-xslow) var(--ease-emphasis), opacity var(--dur-slow) var(--ease-out); }
-    .lens.drag { transform: translateX(var(--drag)); transition: none; }
+    .blob { transform: translateX(calc(var(--blob) * 100%)); transition: transform var(--dur-xslow) var(--ease-emphasis), opacity var(--dur-slow) var(--ease-out); }
+    .blob.drag { transform: translateX(var(--drag)); transition: none; }
   }
   .glow {
     position: absolute; inset: 0; opacity: 0; transition: opacity 420ms var(--ease-out);
     background: radial-gradient(58px circle at var(--gx) var(--gy), color-mix(in srgb, var(--accent) 34%, transparent), transparent 72%);
   }
-  .lens.lit .glow { opacity: 1; transition-duration: 90ms; }
+  .blob.lit .glow { opacity: 1; transition-duration: 90ms; }
   .bottom button {
     position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; border-radius: var(--radius-lg);
     color: var(--text-3); font-size: 11px; font-weight: 650; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -646,12 +658,12 @@
   :global([data-style='almanac']) .top::after { display: none; }
 
   :global([data-style='almanac']) .bottom { left: 0; right: 0; bottom: 0; border-radius: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--bg); border: 0; border-top: 1px solid var(--text); }
-  :global([data-style='almanac']) .lens { top: -1px; bottom: auto; left: 0; height: 3px; width: calc(100% / var(--slots)); border-radius: 0; background: var(--accent); box-shadow: none; }
+  :global([data-style='almanac']) .blob { top: -1px; bottom: auto; left: 0; height: 3px; width: calc(100% / var(--slots)); border-radius: 0; background: var(--accent); box-shadow: none; }
   :global([data-style='almanac']) .bottom button { min-height: 60px; border-radius: 0; font: 500 9.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
   :global([data-style='almanac']) .bottom button.active :global(svg) { color: var(--accent-ink); }
   /* print stays print: the bar never shrinks, the bookmark doesn't swell or glow */
   :global([data-style='almanac']) .bottom.compact { scale: 1; translate: 0 0; }
-  :global([data-style='almanac']) .bottom.scrubbing .lens { scale: 1; }
+  :global([data-style='almanac']) .bottom.scrubbing .blob { scale: 1; }
   :global([data-style='almanac']) .glow { display: none; }
   :global([data-style='almanac']) .bottom button.active .tic :global(svg) { stroke-width: 2; }
 
@@ -683,66 +695,248 @@
   :global(:root[data-style='aurora'][data-reduce-transparency='true']) .bottom { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
   :global(:root[data-style='aurora'][data-reduce-transparency='true']) .top.scrolled { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 
-  /* ---- Glass: the full liquid-glass chrome --------------------------------------------------------------
-     Clear panels that bend light rather than frost it: a specular rim (bright top-left, a glint bottom-right),
-     a lensing glow pooled inside the lower edge, and a lens that is itself clear glass with a bright rim.
-     Tokens (--glass-*) come from the Glass look; Tinted / reduced transparency raise their opacity there. */
+  /* ==================================================================== Glass ("Light table")
+     Floating chrome only is glass. Regular glass = a white gradient that follows the light (--light), a 14px blur +
+     saturate, the refraction map on the lens tiers (var(--lens), set by lib/ui/lens.ts on the sidebar and tab bar), an
+     inner light, a hairline and a soft shadow, plus a 1.2px rim (::before) brightest at the corners facing the light.
+     Every material token has a fallback, so the shell stands on its own. The primary action is an accent slab. */
+  :global(:root[data-style='glass']) { --sidebar-w: 240px; --sidebar-gap: 16px; }
+  .fab, .edge { display: none; }
+
   :global(:root[data-style='glass']) .sidebar,
-  :global(:root[data-style='glass']) .bottom {
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 38%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, .18)),
-      var(--glass-bg);
-    border-color: var(--glass-border);
+  :global(:root[data-style='glass']) .bottom,
+  :global(:root[data-style='glass']) .top .tbtn:not(.newbtn) {
+    --g-spec: var(--glass-specular);
+    border: 0;
+    background: var(--g-reg-fill, linear-gradient(var(--light, 180deg), rgba(255, 255, 255, .8), rgba(255, 255, 255, .58)));
     box-shadow:
-      var(--glass-highlight),
-      inset -1px -1px 0 rgba(255, 255, 255, .35),
-      inset 0 -14px 26px -20px rgba(255, 255, 255, .95),
-      var(--glass-specular),
-      var(--glass-shadow);
-    -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(var(--glass-sat)) brightness(1.04);
-    backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(var(--glass-sat)) brightness(1.04);
+      var(--g-inner, inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -14px 24px -18px #fff),
+      var(--hairline-out, 0 0 0 .5px rgba(14, 21, 48, .1)),
+      var(--shadow-over-text, 0 1px 1px rgba(14, 21, 48, .05), 0 18px 40px -18px rgba(14, 21, 48, .24));
+    -webkit-backdrop-filter: blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9));
+    backdrop-filter: var(--lens, ) blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9));
   }
-  /* the tab bar gets a true gradient rim (the sidebar scrolls, so it keeps the inset one) */
-  :global(:root[data-style='glass']) .bottom::before {
-    content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.25px; pointer-events: none;
-    background: linear-gradient(118deg, #fff, rgba(255, 255, 255, .3) 26%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, .18) 74%, rgba(255, 255, 255, .95));
+  /* the sidebar is the biggest pane: the specular edge (a hairline of light all round + a shade pooled low) on top */
+  :global(:root[data-style='glass']) .sidebar {
+    box-shadow:
+      var(--g-spec, inset 0 0 0 1px rgba(255, 255, 255, .5)),
+      var(--g-inner, inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -14px 24px -18px #fff),
+      var(--hairline-out, 0 0 0 .5px rgba(14, 21, 48, .1)),
+      var(--shadow-over-text, 0 1px 1px rgba(14, 21, 48, .05), 0 18px 40px -18px rgba(14, 21, 48, .24));
+  }
+  :global(:root[data-style='glass']) .sidebar::before,
+  :global(:root[data-style='glass']) .bottom::before,
+  :global(:root[data-style='glass']) .top .tbtn:not(.newbtn)::before,
+  :global(:root[data-style='glass']) .indicator::before,
+  :global(:root[data-style='glass']) .blob::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none; z-index: 2;
+    background: var(--rim, linear-gradient(calc(var(--light, 180deg) - 45deg), #fff, rgba(255, 255, 255, .25) 22%, rgba(255, 255, 255, .08) 50%, rgba(255, 255, 255, .3) 78%, rgba(255, 255, 255, .95)));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
   }
-  :global(:root[data-style='glass']) .lens,
-  :global(:root[data-style='glass']) .indicator {
-    background: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .3));
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, .95), inset 0 1.5px 0 #fff, inset 0 -1px 0 rgba(20, 40, 110, .08),
-      inset 0 -10px 18px -12px color-mix(in srgb, var(--accent) 30%, transparent),
-      0 6px 16px -6px rgba(30, 48, 120, .3);
+
+  /* ---- desktop sidebar: floating 16px in, r28; 40px capsules; the current page is a white pill with an inner rim ---- */
+  @media (min-width: 1024px) {
+    :global(:root[data-style='glass']) .sidebar {
+      top: calc(var(--banner-offset, 0px) + 16px); left: 16px; bottom: 16px; border-radius: 28px; padding: 18px 12px 12px; gap: 6px;
+    }
   }
-  :global(:root[data-style='glass']) .glow { background: radial-gradient(62px circle at var(--gx) var(--gy), rgba(255, 255, 255, .95), color-mix(in srgb, var(--accent) 14%, transparent) 46%, transparent 74%); }
-  :global(:root[data-style='glass']) .bottom button { color: var(--text-3); }
-  :global(:root[data-style='glass']) .bottom button.active { color: var(--text); }
-  /* the scrolled bar is a pane of glass that melts into the page: its fill and blur live on a pseudo-element
-     whose lower edge is masked away, so it never reads as a flat band with a hard line (the buttons stay crisp —
-     a mask on the bar itself would fade them too) */
+  :global(:root[data-style='glass']) .brand { font-family: var(--font-body); font-size: 17px; font-weight: 650; letter-spacing: -0.02em; gap: 10px; padding: 2px 10px 12px; }
+  :global(:root[data-style='glass']) .sidebar nav { gap: 2px; padding-bottom: 4px; }
+  :global(:root[data-style='glass']) .sidebar nav a {
+    min-height: 40px; padding: 0 12px; gap: 12px; border-radius: 20px; font-weight: 500; color: var(--text-2); letter-spacing: -0.006em;
+    --press-scale: 1.015;
+  }
+  :global(:root[data-style='glass']) .sidebar nav a:hover { background: rgba(255, 255, 255, .55); color: var(--text); }
+  :global(:root[data-style='glass']) .sidebar nav a.active { color: var(--text); font-weight: 600; background: none; }
+  :global(:root[data-style='glass']) .sidebar .ico,
+  :global(:root[data-style='glass']) .sidebar .ico.mod { width: 22px; height: 22px; border-radius: 0; background: none; color: var(--text-3); }
+  :global(:root[data-style='glass']) .sidebar a.active .ico,
+  :global(:root[data-style='glass']) .sidebar a.active .ico.mod { color: var(--text); background: none; }
+  :global(:root[data-style='glass']) .indicator {
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(255, 255, 255, .86));
+    box-shadow: inset 0 -1px 1px rgba(255, 255, 255, .7), 0 0 0 .5px rgba(14, 21, 48, .1), 0 1px 2px rgba(14, 21, 48, .06), 0 6px 14px -6px rgba(14, 21, 48, .18);
+  }
+  /* section labels: sentence case, 13/600, ink-3 — no uppercase eyebrows */
+  :global(:root[data-style='glass']) .group { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; color: var(--text-3); padding: 14px 12px 4px; }
+  /* foot: Start focus · Settings + collapse · Search (last, at the very bottom) */
+  :global(:root[data-style='glass']) .foot { border-top: 0; padding-top: 8px; gap: 6px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  :global(:root[data-style='glass']) .focusbtn {
+    grid-column: 1 / -1; order: 1; height: 40px; border: 0; border-radius: 20px; font-weight: 600; color: var(--text);
+    background: rgba(255, 255, 255, .62); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(14, 21, 48, .1), 0 4px 10px -6px rgba(14, 21, 48, .18);
+  }
+  :global(:root[data-style='glass']) .focusbtn:hover { box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(14, 21, 48, .16), 0 6px 14px -6px rgba(14, 21, 48, .24); background: rgba(255, 255, 255, .85); }
+  :global(:root[data-style='glass']) .focusbtn :global(svg) { color: var(--mod-focus); }
+  :global(:root[data-style='glass']) .foot a { order: 2; min-height: 40px; border-radius: 20px; font-weight: 500; }
+  :global(:root[data-style='glass']) .foot a:hover { background: rgba(255, 255, 255, .55); color: var(--text); }
+  :global(:root[data-style='glass']) .foot a .ico { width: 22px; height: 22px; background: none; color: var(--text-3); }
+  :global(:root[data-style='glass']) .railbtn {
+    order: 3; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; color: var(--text-3);
+    background: rgba(14, 21, 48, .04); box-shadow: inset 0 0 0 .5px var(--border);
+  }
+  :global(:root[data-style='glass']) .railbtn:hover { color: var(--text); background: rgba(255, 255, 255, .7); }
+  :global(:root[data-style='glass']) .railbtn .rtxt { display: none; }
+  :global(:root[data-style='glass']) .searchpill {
+    grid-column: 1 / -1; order: 4; height: 40px; padding: 0 8px 0 13px; border: 0; border-radius: 20px; color: var(--text-3); font-size: 14.5px;
+    background: rgba(14, 21, 48, .04); box-shadow: inset 0 0 0 .5px var(--border-strong);
+  }
+  :global(:root[data-style='glass']) .searchpill:hover { color: var(--text-2); background: rgba(255, 255, 255, .7); }
+  :global(:root[data-style='glass']) kbd { font: 500 11px var(--font-mono, ui-monospace, monospace); border: 0; background: rgba(14, 21, 48, .05); box-shadow: inset 0 0 0 .5px var(--border-strong); color: var(--text-3); }
+  @media (min-width: 1024px) and (max-height: 940px) {
+    :global(:root[data-style='glass']) .sidebar nav a { min-height: 36px; }
+    :global(:root[data-style='glass']) .group { padding-top: 10px; }
+    :global(:root[data-style='glass']) :is(.focusbtn, .searchpill) { height: 38px; }
+    :global(:root[data-style='glass']) .foot a { min-height: 38px; }
+    :global(:root[data-style='glass']) .railbtn { width: 38px; height: 38px; }
+  }
+  @media (min-width: 1024px) and (max-height: 760px) {
+    :global(:root[data-style='glass']) .sidebar nav a { min-height: 32px; }
+    :global(:root[data-style='glass']) .group { padding-top: 6px; }
+  }
+  /* the icon rail (Collapse): icons centred, groups become hairlines, the foot stacks */
+  @media (min-width: 1024px) {
+    :global(:root[data-style='glass'][data-rail='true']) .sidebar { padding: 16px 10px 10px; }
+    :global(:root[data-style='glass'][data-rail='true']) .brand { font-size: 0; justify-content: center; padding: 2px 0 10px; gap: 0; }
+    :global(:root[data-style='glass'][data-rail='true']) .sidebar nav a { justify-content: center; padding: 0; gap: 0; }
+    :global(:root[data-style='glass'][data-rail='true']) .group { height: 1px; padding: 0; margin: 10px 12px 8px; font-size: 0; background: rgba(14, 21, 48, .08); overflow: hidden; }
+    :global(:root[data-style='glass'][data-rail='true']) .foot { grid-template-columns: minmax(0, 1fr); }
+    :global(:root[data-style='glass'][data-rail='true']) .focusbtn,
+    :global(:root[data-style='glass'][data-rail='true']) .searchpill,
+    :global(:root[data-style='glass'][data-rail='true']) .foot a { font-size: 0; justify-content: center; padding: 0; gap: 0; }
+    :global(:root[data-style='glass'][data-rail='true']) .railbtn { justify-self: center; }
+  }
+
+  /* ---- top bar: glass circles and the accent slab; no band when scrolled (the scroll edge blurs instead) ---- */
+  :global(:root[data-style='glass']) .top { gap: 10px; }
+  :global(:root[data-style='glass']) .top .tbtn { height: 48px; border-radius: 24px; color: var(--text); font-size: 15px; }
+  :global(:root[data-style='glass']) .top .tbtn.icon { width: 48px; }
+  :global(:root[data-style='glass']) .top .tbtn:not(.newbtn):hover { background: linear-gradient(var(--light, 180deg), #fff, rgba(255, 255, 255, .8)); }
+  /* primary: an accent slab with a white label (the label zone is the accent deepened ~16%, so white text stays ≥ 4.5:1) */
+  :global(:root[data-style='glass']) .newbtn {
+    --c: color-mix(in oklab, var(--accent) 84%, #000);
+    gap: 7px; padding: 0 20px 0 16px; border: 0; color: #fff; font-weight: 600; letter-spacing: -0.01em; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+    background: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 48%),
+      linear-gradient(color-mix(in srgb, var(--c) 90%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 86%, #000));
+    box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .7), inset 0 -2px 6px color-mix(in srgb, var(--c) 60%, #000),
+      0 0 0 .5px color-mix(in srgb, var(--c) 70%, #000), 0 16px 26px -14px color-mix(in srgb, var(--c) 85%, transparent);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  :global(:root[data-style='glass']) .newbtn:hover { filter: brightness(1.05) saturate(1.05); }
+  :global(:root[data-style='glass']) .newbtn :global(svg) { stroke-width: 2.4; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .2)); }
+  :global(:root[data-style='glass']) .mbrand { font-family: var(--font-body); font-size: 16px; font-weight: 650; letter-spacing: -0.02em; }
   :global(:root[data-style='glass']) .top.scrolled { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* a soft paper veil that melts away (no hard edge); the blur itself is the scroll edge below */
   :global(:root[data-style='glass']) .top.scrolled::before {
-    content: ''; position: absolute; inset: 0 0 -16px; z-index: -1; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .22));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
+    content: ''; position: absolute; inset: 0 0 -20px; z-index: -1; pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, transparent), color-mix(in srgb, var(--bg) 0%, transparent));
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
   }
   :global(:root[data-style='glass']) .top::after { display: none; }
-  :global(:root[data-style='glass']) .gtabs a { background: rgba(255, 255, 255, .34); border-color: rgba(255, 255, 255, .7); color: var(--text-2); }
-  :global(:root[data-style='glass']) .gpill {
-    background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .62));
-    box-shadow: inset 0 0 0 1px #fff, inset 0 -6px 12px -8px color-mix(in srgb, var(--pc, var(--accent)) 45%, transparent), 0 6px 14px -8px rgba(30, 48, 120, .35);
+
+  /* ---- scroll edges: a progressive blur (1 / 2 / 4 / 8px, each layer masked shorter) under the top bar and, on a
+     phone, under the tab bar + Now pill. The cheap tier (Android by default) keeps one 4px layer. */
+  :global(:root[data-style='glass']) .edge { display: block; position: fixed; left: 0; right: 0; z-index: calc(var(--z-nav) - 1); pointer-events: none; }
+  .edge i { position: absolute; inset: 0; }
+  .e-top { top: var(--banner-offset, 0px); height: calc(68px + env(safe-area-inset-top)); visibility: hidden; }
+  .e-top.on { visibility: visible; }
+  .e-bot { bottom: 0; height: calc(176px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 42%, transparent), color-mix(in srgb, var(--bg) 0%, transparent) 70%); }
+  .edge i:nth-child(1) { -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); --m: #000 0%, #000 72%, transparent 100%; }
+  .edge i:nth-child(2) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); --m: #000 0%, #000 48%, transparent 78%; }
+  .edge i:nth-child(3) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); --m: #000 0%, #000 26%, transparent 56%; }
+  .edge i:nth-child(4) { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); --m: #000 0%, #000 10%, transparent 34%; }
+  .e-top i { -webkit-mask-image: linear-gradient(180deg, var(--m)); mask-image: linear-gradient(180deg, var(--m)); }
+  .e-bot i { -webkit-mask-image: linear-gradient(0deg, var(--m)); mask-image: linear-gradient(0deg, var(--m)); }
+  :global(:root[data-style='glass']:not(.has-lens)) .edge i:not(:nth-child(3)) { display: none; }
+  :global(:root[data-style='glass']:not(.has-lens)) .edge i:nth-child(3) { --m: #000 0%, #000 30%, transparent 80%; }
+  @media (min-width: 1024px) { .e-bot { display: none !important; } }
+
+  /* ---- phone tab bar: a floating Regular capsule, 62px, 16px in; a separate 62px accent + to its right ---- */
+  :global(:root[data-style='glass']) .bottom {
+    left: max(16px, env(safe-area-inset-left)); right: calc(max(16px, env(safe-area-inset-right)) + 72px);
+    bottom: max(12px, env(safe-area-inset-bottom)); height: 62px; padding: 4px; border-radius: 31px;
+    transition: height 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), right 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1));
   }
+  /* scrolling down: the bar settles to 48px, icons only (and the + and the Now pill tuck in with it) */
+  :global(:root[data-style='glass']) .bottom.compact { scale: 1; translate: 0 0; height: 48px; right: calc(max(16px, env(safe-area-inset-right)) + 58px); }
+  :global(:root[data-style='glass']) .bottom.compact .tl { display: none; }
+  :global(:root[data-style='glass']) .blob {
+    top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--slots)); border-radius: 27px;
+    background: radial-gradient(80% 60% at 40% 0%, #fff, rgba(255, 255, 255, .64));
+    box-shadow: inset 0 -6px 12px -8px rgba(14, 21, 48, .12), 0 0 0 .5px rgba(14, 21, 48, .1), 0 6px 14px -6px rgba(14, 21, 48, .22);
+  }
+  :global(:root[data-style='glass']) .glow { background: radial-gradient(56px circle at var(--gx) var(--gy), rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 72%); }
+  :global(:root[data-style='glass']) .bottom button { min-height: 0; height: 100%; border-radius: 27px; gap: 1px; color: var(--text-2); font-size: 10.5px; font-weight: 600; letter-spacing: 0; }
+  :global(:root[data-style='glass']) .bottom button.active { color: var(--accent-ink); }
+  :global(:root[data-style='glass']) .bottom button .tic :global(svg) { width: 22px; height: 22px; }
+  :global(:root[data-style='glass']) .bottom button.active .tic { translate: 0 0; scale: 1.08; }
+  :global(:root[data-style='glass']) .bottom button.hot .tic { scale: 1.22; translate: 0 -2px; }
+  :global(:root[data-style='glass']) .fab {
+    --c: var(--accent);
+    display: grid; place-items: center; position: fixed; z-index: var(--z-nav);
+    right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 62px; height: 62px;
+    border: 0; border-radius: 50%; cursor: pointer; color: #fff; -webkit-tap-highlight-color: transparent;
+    background: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 55%),
+      linear-gradient(180deg, color-mix(in srgb, var(--c) 88%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 86%, #000));
+    box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .7), inset 0 -2px 6px color-mix(in srgb, var(--c) 60%, #000),
+      0 0 0 .5px color-mix(in srgb, var(--c) 70%, #000), 0 16px 26px -14px color-mix(in srgb, var(--c) 85%, transparent);
+    transition: width 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1)), height 420ms var(--g-spring, cubic-bezier(.34, 1.4, .5, 1));
+  }
+  :global(:root[data-style='glass']) .fab.compact { width: 48px; height: 48px; }
+  .fab :global(svg) { stroke-width: 2.3; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22)); }
+  :global(:root[data-style='glass']) .fab:focus-visible { box-shadow: var(--focus); }
+  @media (min-width: 1024px) { :global(:root[data-style='glass']) .fab { display: none; } }
+  @media (max-width: 1023.98px) {
+    /* the + replaces New; content scrolls clear of the bar + the Now pill */
+    :global(:root[data-style='glass']) .newbtn { display: none; }
+    :global(:root[data-style='glass']) .top .tbtn.icon { width: 44px; height: 44px; }
+    :global(:root[data-style='glass']) .main { padding-bottom: calc(62px + 48px + 12px + 10px + 24px + env(safe-area-inset-bottom)); }
+    :global(:root[data-style='glass'] .toaster) { --toast-offset: 140px; }
+  }
+
+  /* ---- phone page pills: the current page is a white pill that glides; the others are quiet paper wells ---- */
+  :global(:root[data-style='glass']) .gtabs a { height: 36px; border: 0; border-radius: 18px; background: rgba(14, 21, 48, .035); color: var(--text-2); font-weight: 550; }
+  :global(:root[data-style='glass']) .gtabs a.on { color: var(--text); background: transparent; font-weight: 600; }
+  :global(:root[data-style='glass']) .gpill {
+    border-radius: 18px;
+    background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .84));
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(14, 21, 48, .1), 0 4px 12px -4px rgba(14, 21, 48, .18);
+  }
+
+  /* ---- the More sheet ---- */
+  :global(:root[data-style='glass']) .sheet-links { gap: 2px; }
+  :global(:root[data-style='glass']) .sheet-links a,
+  :global(:root[data-style='glass']) .sheet-links button { border-radius: 20px; font-weight: 550; --press-scale: 1.02; }
+  :global(:root[data-style='glass']) .sheet-links a:hover,
+  :global(:root[data-style='glass']) .sheet-links button:hover { background: rgba(255, 255, 255, .6); }
+  :global(:root[data-style='glass']) .sheet-links .ico {
+    width: 36px; height: 36px; border-radius: 50%; color: var(--text);
+    background: radial-gradient(80% 60% at 40% 0%, #fff, rgba(255, 255, 255, .72));
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(14, 21, 48, .1), 0 4px 10px -6px rgba(14, 21, 48, .25);
+  }
+
+  /* ---- reduced transparency / Frosted: same shapes, near-opaque paper, nothing blurred, no scroll-edge blur ---- */
   @media (prefers-reduced-transparency: reduce) {
-    :global(:root[data-style='glass']) .sidebar, :global(:root[data-style='glass']) .bottom { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    :global(:root[data-style='glass']) .top.scrolled::before { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; inset: 0; }
+    :global(:root[data-style='glass']) .sidebar, :global(:root[data-style='glass']) .bottom, :global(:root[data-style='glass']) .top .tbtn:not(.newbtn) { background: rgba(250, 251, 253, .97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    :global(:root[data-style='glass']) .top.scrolled::before { background: linear-gradient(rgba(250, 251, 253, .97), rgba(250, 251, 253, .97)), var(--glass-bg-strong); -webkit-mask-image: none; mask-image: none; inset: 0; }
+    :global(:root[data-style='glass']) .edge { display: none; }
   }
   :global(:root[data-style='glass'][data-reduce-transparency='true']) .sidebar,
-  :global(:root[data-style='glass'][data-reduce-transparency='true']) .bottom { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :global(:root[data-style='glass'][data-reduce-transparency='true']) .top.scrolled::before { background: var(--glass-bg-strong); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; inset: 0; }
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) .bottom,
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) .top .tbtn:not(.newbtn) { background: rgba(250, 251, 253, .97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) .top.scrolled::before { background: linear-gradient(rgba(250, 251, 253, .97), rgba(250, 251, 253, .97)), var(--glass-bg-strong); -webkit-mask-image: none; mask-image: none; inset: 0; }
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) .edge { display: none; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :global(:root[data-style='glass']) .sidebar, :global(:root[data-style='glass']) .bottom, :global(:root[data-style='glass']) .top .tbtn:not(.newbtn) { background: rgba(250, 251, 253, .97); }
+  }
+  /* more contrast: solid outlines instead of the light rim */
+  @media (prefers-contrast: more) {
+    :global(:root[data-style='glass']) .sidebar, :global(:root[data-style='glass']) .bottom, :global(:root[data-style='glass']) .top .tbtn:not(.newbtn) { box-shadow: 0 0 0 1px var(--border-strong), 0 10px 30px -14px rgba(14, 21, 48, .25); }
+    :global(:root[data-style='glass']) .sidebar::before, :global(:root[data-style='glass']) .bottom::before, :global(:root[data-style='glass']) .top .tbtn:not(.newbtn)::before,
+    :global(:root[data-style='glass']) .indicator::before, :global(:root[data-style='glass']) .blob::before { display: none; }
+    :global(:root[data-style='glass']) .indicator, :global(:root[data-style='glass']) .blob { box-shadow: 0 0 0 1px var(--border-strong); }
+  }
+  /* reduced motion: the bar and + change size at once (base.css flattens transitions); nothing else to do here */
   /* forced colours: the lens / pill backgrounds are dropped, so the current tab and page get a real outline */
   @media (forced-colors: active) {
     .bottom button.active, .gtabs a.on, .sidebar a.active { outline: 2px solid Highlight; outline-offset: -2px; }
@@ -754,5 +948,5 @@
   :global(:root[data-style='nebula']) .brand { font-weight: 650; letter-spacing: -0.03em; }
   :global(:root[data-style='nebula']) .newbtn { background: var(--accent-grad); color: #fff; box-shadow: 0 8px 22px rgba(123, 97, 255, .4), inset 0 1px 0 rgba(255, 255, 255, .35); }
   :global(:root[data-style='nebula']) .bottom { background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, 0) 40%), var(--glass-bg-strong); }
-  :global(:root[data-style='nebula']) .lens { background: linear-gradient(90deg, rgba(183, 140, 255, .3), rgba(255, 113, 200, .16)); box-shadow: inset 0 0 0 1px rgba(214, 190, 255, .35), 0 0 24px rgba(183, 140, 255, .35); }
+  :global(:root[data-style='nebula']) .blob { background: linear-gradient(90deg, rgba(183, 140, 255, .3), rgba(255, 113, 200, .16)); box-shadow: inset 0 0 0 1px rgba(214, 190, 255, .35), 0 0 24px rgba(183, 140, 255, .35); }
 </style>

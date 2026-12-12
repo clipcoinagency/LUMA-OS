@@ -3,7 +3,7 @@
   // type (dates, times, !priority, #tags, "remind me to …") and lands in a preview where you choose Today / Later /
   // Drop. One press sorts them all (one transaction) and the toast's Undo takes them all back. The draft is kept
   // for this session, so closing the sheet by accident loses nothing.
-  import { CalendarDays, Clock, Hash, Flag, BellRing, Inbox, ListChecks, CornerDownLeft } from '@lucide/svelte';
+  import { CalendarDays, Clock, Hash, Flag, BellRing, Inbox, ListChecks, CornerDownLeft, Sun, X, Sparkles } from '@lucide/svelte';
   import Modal from '../../lib/ui/Modal.svelte';
   import Button from '../../lib/ui/Button.svelte';
   import Segmented from '../../lib/ui/Segmented.svelte';
@@ -16,6 +16,11 @@
   import { notifyPermission, requestNotifyPermission } from '../../lib/notify';
   import { requestNotificationPermission } from '../../lib/reminders.svelte';
   import { addDays, formatDateKey } from '../../lib/util/dates';
+  import { dumpLines } from '../../lib/domain/braindump';
+  import { getRange } from '../../lib/db/idb';
+  import { app } from '../../lib/app.svelte';
+  import { styleOf } from '../../lib/theme';
+  import { numberWord } from '../year/glassYear';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -103,6 +108,89 @@
     } finally { saving = false; }
   }
 
+  // ---------------------------------------------------------------- Glass: the lined paper, the trays, tonight
+  const glass = $derived(styleOf(app.settings?.theme ?? 'soft') === 'glass');
+  type SegKind = '' | 'when' | 'tag' | 'prio' | 'lead';
+  /** a line split into plain words and the parts the parser understood (when, #tag, !priority, "remind me to") */
+  function segments(raw: string, it: DumpItem | undefined): { t: string; k: SegKind }[] {
+    if (!it) return [{ t: raw, k: '' }];
+    const words = new Map<string, number>();
+    const norm = (w: string) => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    for (const w of it.capture.title.split(/\s+/)) { const n = norm(w); if (n) words.set(n, (words.get(n) ?? 0) + 1); }
+    const out: { t: string; k: SegKind }[] = [];
+    const lead = /^(\s*(?:[-*•·–—>]+|\d{1,3}[.)]|\[[ xX]?\])?\s*(?:remind me to|reminder:?)?\s*)/i.exec(raw)?.[1] ?? '';
+    if (lead.trim()) out.push({ t: lead, k: 'lead' });
+    for (const tok of raw.slice(lead.length).split(/(\s+)/)) {
+      if (!tok) continue;
+      let k: SegKind = '';
+      if (/^\s+$/.test(tok)) k = (out[out.length - 1]?.k ?? '');
+      else if (/^#[\p{L}\p{N}_-]+/u.test(tok)) k = 'tag';
+      else if (/^!/.test(tok)) k = 'prio';
+      else { const n = norm(tok); const c = words.get(n) ?? 0; if (n && c > 0) words.set(n, c - 1); else if (n) k = 'when'; }
+      const last = out[out.length - 1];
+      if (last && last.k === k) last.t += tok; else out.push({ t: tok, k });
+    }
+    // a space at the edge of a highlight belongs to the plain text around it
+    return out;
+  }
+  /** each typed line with the item it became (in order; untitled or overflowing lines have none) */
+  const rows = $derived.by(() => {
+    const out: { raw: string; it: DumpItem | undefined }[] = [];
+    let p = 0;
+    for (const raw of text.split('\n')) {
+      const clean = dumpLines(raw)[0];
+      let it: DumpItem | undefined;
+      if (clean && items[p] && items[p]!.line === clean) { it = items[p]; p++; }
+      out.push({ raw, it });
+    }
+    return out;
+  });
+  const TONE = (it: DumpItem): string => it.capture.kind === 'reminder' ? 'var(--mod-tasks)' : it.capture.priority === 'high' ? 'var(--accent)' : it.capture.tags.length ? 'var(--mod-focus)' : it.capture.dueDate ? 'var(--mod-finance)' : 'var(--mod-reset)';
+  let scrollTop = $state(0);
+
+  // tonight (or the rest of today): what is already planned, and where today's new things would drop in
+  interface Blk { s: number; e: number; title: string; c: string; ghost?: boolean }
+  let planned = $state.raw<Blk[]>([]);
+  $effect(() => {
+    if (!open || !glass) return;
+    const day = clock.today;
+    const hm = (t: string | null | undefined) => { if (!t) return null; const [h = 0, m = 0] = t.split(':').map(Number); return h + m / 60; };
+    void Promise.all([getRange('events', 'by_date', day, day), getRange('tasks', 'by_due', day, day)]).then(([ev, ts]) => {
+      const out: Blk[] = [];
+      for (const e of ev) { const s0 = hm(e.startTime); if (s0 === null || e.allDay) continue; out.push({ s: s0, e: Math.max(s0 + 0.25, hm(e.endTime) ?? s0 + 1), title: e.title, c: 'var(--mod-calendar)' }); }
+      for (const t of ts) { const s0 = hm(t.dueTime); if (s0 === null || t.done) continue; out.push({ s: s0, e: s0 + 0.5, title: t.title, c: 'var(--mod-tasks)' }); }
+      planned = out.sort((a, b) => a.s - b.s);
+    }).catch(() => { planned = []; });
+  });
+  const win = $derived.by(() => {
+    void nowMin;
+    const n = new Date(), h = n.getHours() + n.getMinutes() / 60;
+    const start = Math.min(19, Math.floor(h)), end = Math.min(24, start + 5);
+    return { start, end, now: h, tonight: start >= 17 };
+  });
+  const ghosts = $derived.by(() => {
+    const out: Blk[] = [];
+    const busy = (s: number, e: number) => [...planned, ...out].some((b) => s < b.e && e > b.s);
+    const untimed: DumpItem[] = [];
+    for (const it of items) {
+      if (it.choice !== 'today') continue;
+      const o = planItem(it, clock.today, new Date());
+      const t = o?.kind === 'reminder' ? o.reminder.time : o?.kind === 'task' ? o.task.dueTime : null;
+      if (t) { const [h = 0, m = 0] = t.split(':').map(Number); out.push({ s: h + m / 60, e: h + m / 60 + 0.5, title: it.capture.title, c: TONE(it), ghost: true }); }
+      else untimed.push(it);
+    }
+    let at = Math.ceil(win.now * 4) / 4;
+    for (const it of untimed) {
+      let guard = 0;
+      while (busy(at, at + 0.5) && guard++ < 40) at += 0.25;
+      out.push({ s: at, e: at + 0.5, title: it.capture.title, c: TONE(it), ghost: true });
+      at += 0.5;
+    }
+    return out;
+  });
+  const xOf = (h: number) => Math.max(0, Math.min(100, ((h - win.start) / (win.end - win.start)) * 100));
+  const hhmm = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:00`;
+
   /** what was left in the box by the last sort (so Undo knows whether the box is still untouched) */
   let restText = '';
   const restLine = (overflow: number, untitled: number) => {
@@ -125,7 +213,82 @@
   }
 </script>
 
-<Modal bind:open title="Brain dump" description={restored ? 'Picked up where you left off.' : 'Get it all out of your head first. Sorting comes after.'} size="lg">
+<Modal bind:open title="Brain dump" description={restored ? 'Picked up where you left off.' : glass ? 'Empty your head. Life OS sorts it, and shows where each thing lands.' : 'Get it all out of your head first. Sorting comes after.'} size="lg">
+  {#if glass}
+  <div class="bd gbd">
+    <div class="write">
+      <label class="sr-only" for="bd-text">Empty your head — one thing per line</label>
+      <div class="paper" style="--st:{scrollTop}px">
+        <div class="mirror" aria-hidden="true">
+          {#each rows as r, i (i)}
+            <div class="ln" class:dropped={r.it?.choice === 'drop'}><span class="n">{i + 1}</span>{#if r.it}<span class="dest" style="--c:{r.it.choice === 'drop' ? '#8d96ad' : TONE(r.it)}">{#if r.it.choice === 'today'}<Sun size={14} />{:else if r.it.choice === 'later'}<Inbox size={14} />{:else}<X size={14} />{/if}</span>{/if}{#if r.raw}{#each segments(r.raw, r.it) as sg, j (j)}{#if sg.k}<mark class={sg.k}>{sg.t}</mark>{:else}{sg.t}{/if}{/each}{:else}&#8203;{/if}</div>
+          {/each}
+        </div>
+        <textarea id="bd-text" bind:this={ta} bind:value={text} {onkeydown} oninput={() => { restored = false; left = ''; }} onscroll={(e) => { scrollTop = e.currentTarget.scrollTop; }}
+          spellcheck="false" autocomplete="off" aria-describedby="bd-hint"
+          placeholder={'Call mum tonight 9:30\nBook dentist follow-up !high\nremind me to water plants 8:45pm\nIdeas for the trip #travel\n…'}></textarea>
+      </div>
+      <p class="hint" id="bd-hint">
+        Dates, times, <b>!high</b> and <b>#tags</b> are understood. Start a line with “remind me to” for a reminder.
+        <span class="kbd"><CornerDownLeft size={12} aria-hidden="true" />Ctrl + Enter sorts</span>
+      </p>
+      {#if over}<p class="warn" role="status">Only the first {MAX_DUMP_LINES} lines are sorted — {over} more stay in the box for the next round.</p>{/if}
+      {#if left}<p class="note" role="status">{left}</p>{/if}
+      {#if last}
+        <p class="note undone" role="status">
+          Sorted {last.n} thing{last.n === 1 ? '' : 's'}.
+          <button type="button" class="undo-btn" onclick={() => { if (last) void undo(last.saved, last.snap); }}>Undo</button>
+        </p>
+      {/if}
+    </div>
+
+    <section class="preview" aria-labelledby="bd-prev">
+      <div class="trays">
+        <h3 id="bd-prev">{items.length ? `${items.length} thing${items.length === 1 ? '' : 's'}` : 'Nothing yet'}</h3>
+        <span class="tally" role="status">
+          <span class="tr t-today"><i></i>{counts.today} today</span>
+          <span class="tr t-later"><i></i>{counts.later} later</span>
+          <span class="tr t-drop"><i></i>{counts.drop} drop</span>
+        </span>
+        {#if items.length > 1}<button type="button" class="alltoday" onclick={() => all('today')}>All today</button>{/if}
+      </div>
+      {#if items.length}
+        <ul class="list" aria-label="Sorted preview">
+          {#each items as it (it.key)}
+            {@const c = chipsOf(it)}
+            <li class="row {it.choice}" style="--c:{TONE(it)}">
+              <span class="bar" aria-hidden="true"></span>
+              <div class="rt">
+                <span class="title">{it.capture.title}</span>
+                {#if c}
+                  <span class="meta">
+                    {#if it.capture.kind === 'reminder'}<span><BellRing size={13} aria-hidden="true" />Reminder</span>{/if}
+                    <span class:soft={c.date === 'No date'}><CalendarDays size={13} aria-hidden="true" />{c.date}</span>
+                    {#if c.time}<span><Clock size={13} aria-hidden="true" />{c.time}</span>{/if}
+                    {#if c.repeat}<span>{c.repeat}</span>{/if}
+                    {#if c.prio}<span class="prio"><Flag size={13} aria-hidden="true" />{c.prio}</span>{/if}
+                    {#each c.tags as t (t)}<span><Hash size={13} aria-hidden="true" />{t}</span>{/each}
+                  </span>
+                {:else}
+                  <span class="meta"><span class="soft">Won’t be saved</span></span>
+                {/if}
+              </div>
+              <div class="choice">
+                <Segmented size="sm" label="Where does “{it.capture.title}” go?" value={it.choice} onchange={(v) => choose(it, v as DumpChoice)}
+                  options={[{ value: 'today', label: 'Today' }, { value: 'later', label: 'Later' }, { value: 'drop', label: 'Drop' }]} />
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <div class="empty">
+          <span class="trio" aria-hidden="true"><i class="m1"></i><i class="m2"></i><i class="m3"></i></span>
+          <p>Each line lands here as you type, ready for <b>Today</b>, <b>Later</b> or <b>Drop</b>.</p>
+        </div>
+      {/if}
+    </section>
+  </div>
+  {:else}
   <div class="bd">
     <div class="write">
       <label class="lbl" for="bd-text">Empty your head — one thing per line</label>
@@ -195,11 +358,33 @@
       {/if}
     </section>
   </div>
+  {/if}
   {#if error}<p class="err" role="alert">{error}</p>{/if}
 
   {#snippet footer()}
+    {#if glass}
+      <div class="gfoot">
+        <div class="tonight" aria-hidden="true">
+          <p class="pv-h"><b>{win.tonight ? 'Tonight' : 'Today'}, {counts.today ? `with your ${numberWord(counts.today)}` : 'as it stands'}</b><span>{hhmm(win.start)} → {hhmm(win.end)}</span></p>
+          <div class="rib">
+            {#each planned.filter((b) => b.e > win.start && b.s < win.end) as b, i (i)}
+              <i class="pb" style="left:{xOf(b.s)}%; width:{xOf(b.e) - xOf(b.s)}%; --c:{b.c}"><span>{b.title}</span></i>
+            {/each}
+            {#each ghosts.filter((b) => b.e > win.start && b.s < win.end) as b, i (i)}
+              <i class="pb ghost" style="left:{xOf(b.s)}%; width:{xOf(b.e) - xOf(b.s)}%; --c:{b.c}"><span>{b.title}</span></i>
+            {/each}
+            <i class="nowline" style="left:{xOf(win.now)}%"></i>
+          </div>
+        </div>
+        <div class="acts">
+          {#if items.length > 1}<button type="button" class="later" onclick={() => all('later')}>All later</button>{:else}<button type="button" class="later" onclick={() => (open = false)}>Close</button>{/if}
+          <Button variant="primary" loading={saving} disabled={!kept.length} onclick={() => void sort()}>{#snippet icon()}<Sparkles />{/snippet}{sortLabel}</Button>
+        </div>
+      </div>
+    {:else}
     <Button variant="ghost" onclick={() => (open = false)}>Close</Button>
     <Button variant="primary" loading={saving} disabled={!kept.length} onclick={() => void sort()}>{#snippet icon()}<ListChecks />{/snippet}{sortLabel}</Button>
+    {/if}
   {/snippet}
 </Modal>
 
@@ -291,4 +476,104 @@
   /* ---- Nebula ----------------------------------------------------------------- */
   :global(:root[data-style='nebula']) textarea { background: rgba(255, 255, 255, .04); border-color: rgba(214, 190, 255, .18); }
   :global(:root[data-style='nebula']) .item { background: rgba(255, 255, 255, .05); border-color: rgba(214, 190, 255, .16); }
+  /* ---- Glass: a 1120px sheet. Left, lined paper that understands each line as you type; right, the trays ------- */
+  @media (min-width: 1000px) { :global(:root[data-style='glass'] dialog.lg:has(.gbd)) { max-width: 1120px; } }
+  :global(:root[data-style='glass'] dialog.lg:has(.gbd) h2) { font-size: clamp(30px, 4vw, 40px); letter-spacing: -0.045em; line-height: 1; }
+  :global(:root[data-style='glass'] dialog.lg:has(.gbd) .desc) { font-size: 16px; margin-top: 8px; }
+  .gbd { gap: 28px; }
+  .gbd .paper {
+    --lh: 44px;
+    position: relative; overflow: hidden; border-radius: 24px; flex: 1; min-height: calc(var(--lh) * 6 + 28px);
+    background: rgba(255, 255, 255, .82); box-shadow: inset 0 0 0 .5px var(--border-strong), inset 0 1px 3px rgba(14, 21, 48, .05);
+  }
+  /* the ruled lines scroll with the text */
+  .gbd .paper::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, transparent 0 calc(var(--lh) - 1px), var(--border) calc(var(--lh) - 1px) var(--lh)); background-position: 0 calc(14px - var(--st)); }
+  .gbd .mirror, .gbd textarea { font: 450 17px / var(--lh) var(--font-body); letter-spacing: -0.006em; padding: 14px 46px 14px 48px; tab-size: 4; }
+  .gbd .mirror { position: absolute; inset: 0; pointer-events: none; transform: translateY(calc(-1 * var(--st))); color: var(--text); }
+  .gbd .ln { position: relative; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; min-height: var(--lh); }
+  .gbd .ln .n { position: absolute; left: -48px; top: 0; width: 44px; text-align: center; font: 500 12px / var(--lh) var(--font-mono); color: var(--text-3); }
+  .gbd .ln .dest { position: absolute; right: -38px; top: 9px; width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; color: #fff;
+    background: radial-gradient(80% 60% at 40% 10%, rgba(255, 255, 255, .35), transparent 60%), var(--c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 8px -4px var(--c);
+    animation: bd-pop 320ms var(--spring, cubic-bezier(.34, 1.4, .5, 1)); }
+  .gbd .ln .dest :global(svg) { stroke-width: 2.4; }
+  @keyframes bd-pop { from { transform: scale(.6); opacity: 0; } }
+  .gbd .ln.dropped { color: var(--text-3); }
+  /* highlights never change the width of a word: colour and a wash drawn with box-shadow, no padding, no weight */
+  .gbd mark { background: none; color: inherit; border-radius: 5px; }
+  .gbd mark.when { color: #1d4ed8; background: rgba(37, 99, 235, .1); box-shadow: 0 0 0 2px rgba(37, 99, 235, .1); }
+  .gbd mark.prio { color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 9%, transparent); }
+  .gbd mark.tag { color: #6d3fd0; background: rgba(123, 79, 224, .1); box-shadow: 0 0 0 2px rgba(123, 79, 224, .1); }
+  .gbd mark.lead { color: var(--text-3); }
+  .gbd textarea {
+    position: relative; display: block; width: 100%; height: 100%; min-height: 0; margin: 0; border: 0; border-radius: 0; background: transparent; resize: none; box-shadow: none;
+    color: transparent; caret-color: var(--accent); scrollbar-width: none; overflow-y: auto;
+  }
+  .gbd textarea::-webkit-scrollbar { display: none; }
+  .gbd textarea::placeholder { color: var(--text-3); }
+  .gbd textarea::selection { background: color-mix(in srgb, var(--accent) 20%, transparent); color: transparent; }
+  .gbd textarea:focus-visible { border: 0; background: transparent; box-shadow: none; }
+  .gbd .paper:focus-within { background: #fff; box-shadow: inset 0 0 0 .5px var(--border-strong), 0 0 0 2px #fff, 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .gbd .hint { font-size: 13px; color: var(--text-3); padding-left: 4px; }
+
+  .gbd .trays { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 0 2px 10px; }
+  .gbd h3 { font: 650 15px var(--font-body); color: var(--text); margin-right: auto; }
+  .gbd .tally { gap: 14px; font: 500 13px var(--font-body); color: var(--text-2); }
+  .gbd .tally .tr { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text-2); }
+  .gbd .tr i { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 45%), var(--m); box-shadow: inset 0 -1px 2px rgba(14, 21, 48, .25), 0 2px 4px -1px color-mix(in srgb, var(--m) 70%, transparent); }
+  .gbd .t-today i { --m: var(--accent-signal, var(--accent)); }
+  .gbd .t-later i { --m: var(--text-3); }
+  .gbd .t-drop i { --m: #c3c9d6; }
+  .gbd .alltoday { height: 30px; padding: 0 10px; border-radius: 999px; border: 0; background: none; color: var(--text-2); font: 600 13px var(--font-body); cursor: pointer; }
+  .gbd .alltoday:hover { background: rgba(14, 21, 48, .05); color: var(--text); }
+  .gbd .list { gap: 0; margin: 0; }
+  .gbd .row { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 8px 0; border-top: 1px solid var(--border); animation: bd-in 260ms var(--ease-out); }
+  .gbd .row .bar { flex: none; width: 6px; height: 34px; border-radius: 3px; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c)); }
+  .gbd .rt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .gbd .row .title { font: 600 16px var(--font-body); color: var(--text); display: block; }
+  .gbd .meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font: 500 12.5px var(--font-body); color: var(--text-3); }
+  .gbd .meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .gbd .meta .prio { color: var(--accent); }
+  .gbd .row.drop .title { color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--text-4, #8d96ad); }
+  .gbd .row.drop .bar { opacity: .3; }
+  .gbd .choice { flex: none; width: 222px; }
+  .gbd .empty { border: 0; border-radius: 20px; background: rgba(14, 21, 48, .025); }
+  .gbd .trio { display: flex; gap: 8px; }
+  .gbd .trio i { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 45%), var(--m); box-shadow: inset 0 -2px 3px rgba(14, 21, 48, .2); }
+  .gbd .trio .m1 { --m: var(--accent-signal, var(--accent)); } .gbd .trio .m2 { --m: var(--text-3); } .gbd .trio .m3 { --m: #c3c9d6; }
+
+  .gfoot { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .tonight { min-width: 0; display: grid; gap: 8px; }
+  .pv-h { margin: 0; display: flex; gap: 12px; align-items: baseline; font-size: 14px; color: var(--text); }
+  .pv-h span { font: 500 12px var(--font-mono); color: var(--text-3); }
+  .rib { position: relative; height: 40px; border-radius: 20px; background: rgba(14, 21, 48, .04); box-shadow: inset 0 0 0 .5px var(--border); overflow: hidden; }
+  .pb { position: absolute; top: 4px; height: 32px; border-radius: 16px; font: 650 12.5px/32px var(--font-body); font-style: normal; color: #fff; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 10px;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--c) 88%, #fff), color-mix(in oklab, var(--c) 80%, #000)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 6px 12px -6px color-mix(in srgb, var(--c) 80%, transparent); text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+  .pb span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .pb.ghost { color: color-mix(in oklab, var(--c) 70%, #000); text-shadow: none; background: color-mix(in srgb, var(--c) 10%, #fff); box-shadow: inset 0 0 0 1.5px var(--c); border: 0; outline: 1.5px dashed color-mix(in srgb, var(--c) 0%, transparent);
+    animation: bd-drop 520ms var(--spring, cubic-bezier(.34, 1.4, .5, 1)); }
+  @keyframes bd-drop { from { transform: translateY(-14px) scale(.9); opacity: 0; } }
+  .nowline { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent-signal, var(--accent)); }
+  .acts { display: flex; align-items: center; gap: 12px; }
+  .later { height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: 600 15px var(--font-body); cursor: pointer; }
+  .later:hover { color: var(--text); background: rgba(14, 21, 48, .05); }
+  .later:focus-visible, .gbd .alltoday:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (min-width: 760px) {
+    .gbd { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); }
+    .gbd .write, .gbd .preview { height: min(56dvh, 520px); }
+    .gbd .paper { min-height: 0; }
+  }
+  /* phone: one sheet that scrolls; the trays stay pinned while the rows go by */
+  @media (max-width: 759px) {
+    .gbd .paper { flex: none; height: min(42dvh, calc(var(--lh) * 6 + 28px)); }
+    .gbd .list { max-height: none; overflow: visible; }
+    .gbd .trays { position: sticky; top: calc(-1 * var(--space-5)); z-index: 2; margin: 0 -8px; padding: 10px 8px; border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .8)); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 .5px var(--border); }
+    .gfoot { grid-template-columns: minmax(0, 1fr); }
+    .tonight { display: none; }
+    .acts { justify-content: space-between; }
+    .gbd .row { flex-wrap: wrap; }
+    .gbd .choice { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .gbd .ln .dest, .pb.ghost, .gbd .row { animation: none; } }
+  @media (prefers-reduced-transparency: reduce) { .gbd .trays { -webkit-backdrop-filter: none; backdrop-filter: none; background: #fff; } }
 </style>

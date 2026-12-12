@@ -3,8 +3,11 @@
   // Bottom sheet on phones, centred card on larger screens.
   // Motion: the sheet springs up from the bottom edge on phones and settles in from .96 on larger screens;
   // closing plays a quick exit (see lib/ui/modalfx.ts) while the real dialog closes at once.
+  // Glass: Regular glass r32 that grows out of whatever opened it (modalfx.playDialogEnter), over a white veil;
+  // inset 8px on a phone; the open sheet refracts at its edge on the lens tiers (lib/ui/lens.ts).
   import type { Snippet } from 'svelte';
-  import { playDialogExit } from './modalfx';
+  import { playDialogExit, playDialogEnter } from './modalfx';
+  import { lens } from './lens';
 
   interface Props {
     open?: boolean;
@@ -22,7 +25,7 @@
 
   $effect(() => {
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) { dialog.showModal(); playDialogEnter(dialog); }
     else if (!open && dialog.open) { playDialogExit(dialog); dialog.close(); }
   });
 
@@ -41,11 +44,11 @@
 
 <dialog bind:this={dialog} class={size} aria-labelledby="{uid}-t" aria-describedby={description ? `${uid}-d` : undefined}
   {oncancel} onclick={onbackdrop}>
-  <div class="sheet">
+  <div class="sheet" use:lens={{ bezel: 22, disp: 16, radius: 32 }}>
     <header>
       <h2 id="{uid}-t">{title}</h2>
       {#if dismissible}
-        <button type="button" class="x" aria-label="Close" onclick={close}>
+        <button type="button" class="x press" aria-label="Close" onclick={close}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       {/if}
@@ -96,6 +99,63 @@
   :global(:root[data-style='almanac']) h2 { font-size: 27px; font-weight: 360; font-style: italic; letter-spacing: -0.02em; }
   :global(:root[data-style='almanac']) .x:hover { background: none; box-shadow: inset 0 0 0 1px var(--text); border-radius: 999px; }
   @media (min-width: 640px) { :global(:root[data-style='almanac']) .sheet { box-shadow: 7px 7px 0 color-mix(in srgb, var(--text) 88%, transparent); } }
+
+  /* ---- Glass: Regular glass r32 over a white veil --------------------------------------------------------------
+     The page behind gets a .35 white veil (the 8px backdrop blur only on the lens-xl tier, which can afford it; the
+     sheet itself blurs what is under it). The sheet's opening motion is WAAPI (modalfx.playDialogEnter), so its CSS
+     keyframes are off here. The rim lives on the <dialog> (::after): the sheet scrolls, the dialog does not. */
+  :global(:root[data-style='glass']) dialog::backdrop { background: rgba(245, 246, 249, .46); -webkit-backdrop-filter: none; backdrop-filter: none; animation: fade 260ms var(--ease-out); }
+  :global(:root[data-style='glass'].lens-xl) dialog::backdrop { background: rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(8px) saturate(1.15); backdrop-filter: blur(8px) saturate(1.15); }
+  :global(:root[data-style='glass']) dialog { --sheet-r: 32px; }
+  :global(:root[data-style='glass']) dialog > .sheet {
+    border: 0; border-radius: var(--sheet-r); animation: none;
+    background: linear-gradient(var(--light, 180deg), rgba(255, 255, 255, .8), rgba(255, 255, 255, .62)) rgba(255, 255, 255, .14);
+    box-shadow:
+      var(--g-inner, inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -14px 24px -18px #fff),
+      var(--hairline-out, 0 0 0 .5px rgba(14, 21, 48, .1)),
+      0 30px 80px -24px rgba(14, 21, 48, .3), 0 8px 20px -10px rgba(14, 21, 48, .12);
+    -webkit-backdrop-filter: blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9));
+    backdrop-filter: var(--lens, ) blur(var(--g-reg-blur, 14px)) saturate(var(--g-sat, 1.9));
+  }
+  :global(:root[data-style='glass']) dialog::after {
+    content: ''; position: absolute; inset: 0; border-radius: var(--sheet-r); padding: 1.2px; pointer-events: none;
+    background: var(--rim, linear-gradient(135deg, #fff, rgba(255, 255, 255, .25) 22%, rgba(255, 255, 255, .08) 50%, rgba(255, 255, 255, .3) 78%, rgba(255, 255, 255, .95)));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
+  }
+  :global(:root[data-style='glass']) h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+  :global(:root[data-style='glass']) .desc { color: var(--text-2); }
+  :global(:root[data-style='glass']) .x {
+    position: relative; width: 44px; height: 44px; margin-right: -6px; border-radius: 50%; color: var(--text);
+    background: radial-gradient(80% 60% at 40% 0%, #fff, rgba(255, 255, 255, .72));
+    box-shadow: inset 0 1px 0 #fff, inset 0 -6px 12px -8px rgba(14, 21, 48, .14), 0 0 0 .5px rgba(14, 21, 48, .12), 0 6px 14px -8px rgba(14, 21, 48, .24);
+  }
+  :global(:root[data-style='glass']) .x:hover { background: #fff; color: var(--text); }
+  :global(:root[data-style='glass']) .x svg { width: 18px; height: 18px; stroke-width: 2.2; }
+  /* phone: the sheet floats 8px in from the screen edges; its bottom corners follow the device's */
+  @media (max-width: 639.98px) {
+    :global(:root[data-style='glass']) dialog { --sheet-r: 32px 32px 40px 40px; width: calc(100% - 16px); margin: auto 8px max(8px, env(safe-area-inset-bottom)); max-height: calc(100dvh - 16px); }
+    :global(:root[data-style='glass']) dialog > .sheet { padding: var(--space-5) var(--space-5) var(--space-6); max-height: calc(100dvh - 24px - env(safe-area-inset-top)); }
+  }
+  @media (min-width: 640px) {
+    :global(:root[data-style='glass']) dialog > .sheet { padding: var(--space-6) var(--space-6) var(--space-6); }
+  }
+  /* reduced motion: no growth, no blur — a 150ms crossfade (modalfx) */
+  /* reduced transparency / Frosted: the same shapes, near-opaque, nothing blurred */
+  @media (prefers-reduced-transparency: reduce) {
+    :global(:root[data-style='glass']) dialog > .sheet { background: rgba(250, 251, 253, .97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    :global(:root[data-style='glass']) dialog::backdrop { background: rgba(14, 21, 48, .18); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) dialog > .sheet { background: rgba(250, 251, 253, .97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :global(:root[data-style='glass'][data-reduce-transparency='true']) dialog::backdrop { background: rgba(14, 21, 48, .18); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :global(:root[data-style='glass']) dialog > .sheet { background: rgba(250, 251, 253, .97); }
+  }
+  /* more contrast: a solid outline instead of the light rim */
+  @media (prefers-contrast: more) {
+    :global(:root[data-style='glass']) dialog > .sheet { box-shadow: 0 0 0 1px var(--border-strong), 0 30px 80px -24px rgba(14, 21, 48, .3); }
+    :global(:root[data-style='glass']) dialog::after { display: none; }
+  }
 
   /* ---- Nebula (liquid glass) ---------------------------------------------------- */
   :global(:root[data-style='nebula']) .sheet { background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 30%), rgba(26, 17, 54, .86); border-color: rgba(214, 190, 255, .22); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); box-shadow: var(--shadow-3), 0 0 60px rgba(183, 140, 255, .18); }

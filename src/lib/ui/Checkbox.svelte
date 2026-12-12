@@ -76,14 +76,24 @@
   }
   @keyframes nb-burst { 0% { opacity: 1; transform: scale(.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
 
-  /* ---- Glass (clear liquid glass) ------------------------------------------------
-     an empty check is a clear bead with a rim of light; done fills with the colour plus a gloss, and a soft
-     bloom of that colour spreads out behind it */
-  :global(:root[data-style='glass']) svg { background: rgba(255, 255, 255, .5); border-color: rgba(20, 34, 84, .26); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9); }
-  :global(:root[data-style='glass']) .on svg {
-    background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 55%), var(--c); border-color: transparent;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 3px 10px color-mix(in srgb, var(--c) 40%, transparent);
+  /* ---- Glass (light table) --------------------------------------------------------
+     a glass marble: empty = a clear marble (rim, window highlight); done = the marble fills with the colour, a white
+     tick on top, and a soft bloom of that colour spreads out behind it */
+  :global(:root[data-style='glass']) svg {
+    border: 0;
+    background:
+      radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .95) 0 14%, rgba(255, 255, 255, 0) 30%),
+      radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .7), rgba(228, 233, 242, .7) 70%, rgba(204, 212, 226, .85));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .85), inset -2px -3px 6px rgba(14, 21, 48, .08), 0 0 0 .5px rgba(14, 21, 48, .26), 0 2px 4px -1px rgba(14, 21, 48, .14);
   }
+  :global(:root[data-style='glass']) .on svg {
+    background:
+      radial-gradient(circle at 34% 24%, rgba(255, 255, 255, .7) 0 10%, rgba(255, 255, 255, 0) 30%),
+      radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--c) 62%, #fff), var(--c) 62%, color-mix(in srgb, var(--c) 62%, #000));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), inset -3px -4px 8px rgba(0, 0, 0, .18), 0 0 0 .5px color-mix(in srgb, var(--c) 60%, #000), 0 4px 10px -3px color-mix(in srgb, var(--c) 60%, transparent);
+  }
+  :global(:root[data-style='glass']) .cb:not(.on):hover svg { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .85), inset -2px -3px 6px rgba(14, 21, 48, .08), 0 0 0 1.5px var(--c), 0 2px 4px -1px rgba(14, 21, 48, .14); }
+  :global(:root[data-style='glass']) .on path { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
   :global(:root[data-style='glass']) .cb:hover svg { border-color: var(--c); }
   :global(:root[data-style='glass']) .on path { stroke: #fff; }
   :global(:root[data-style='glass']) .stamp::before {

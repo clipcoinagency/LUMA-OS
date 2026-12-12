@@ -6,7 +6,7 @@
 // The year is never hard-coded: it is derived from "today". In December the page looks ahead to next year.
 import { getAll, getRange, put, get } from '../db/idb';
 import { bump } from '../db/changes.svelte';
-import { addDays, diffDays, weekday, type DateKey } from '../util/dates';
+import { addDays, diffDays, startOfWeek, weekday, type DateKey } from '../util/dates';
 import { bucketInk, type InkDay } from './almanac';
 import { nextOccurrence } from './bills';
 import { habitStats, loadGentleStreaks } from './habits';
@@ -294,8 +294,15 @@ export const hasReview = (s: ReviewStats): boolean =>
   s.tasksDone + s.focusHours + s.habitCheckins + s.booksFinished + s.journalEntries + s.routineRuns + s.moodDays > 0 || !!s.longestStreak;
 
 // ---------------------------------------------------------------- loading
+/** One year's pixels: moods, activity and each day's own words (the first journal line), for the stained glass. */
+export interface PixelYear { year: number; moods: Map<DateKey, MoodValue>; ink: Map<DateKey, InkDay>; lines: Map<DateKey, string> }
+
 export interface YearData {
   year: number;
+  /** each day's first journal line in the selected year (the Glass loupe reads it back) */
+  lines: Map<DateKey, string>;
+  /** a year that has not begun has no pixels yet: the year so far (today's year), for the Glass stained glass */
+  prior: PixelYear | null;
   goals: Goal[];
   marks: Map<DateKey, DayMark[]>;
   countdowns: Countdown[];
@@ -316,14 +323,30 @@ export async function loadYear(year: number, today: DateKey): Promise<YearData> 
     getRange('events', 'by_date', from, to), getRange('events', 'by_date', today, ahead),
     getRange('wellness', 'by_date', lo, to), getRange('notes', 'by_date', lo, to),
     getRange('tasks', 'by_completed', lo, to), getRange('habit_logs', 'by_date', lo, to),
-    getRange('focus_sessions', 'by_date', lo, to), getRange('reading_logs', 'by_date', from, to),
+    getRange('focus_sessions', 'by_date', lo, to), getRange('reading_logs', 'by_date', lo, to),
   ]);
   const journal = notes.filter((n) => n.kind === 'journal');
   const inSel = (d: DateKey) => d >= from && d <= to;
   const ink = new Map(bucketInk(from, to, {
     tasksDone: tasksDone.filter((t) => t.completedOn && inSel(t.completedOn)), habitLogs: habitLogs.filter((h) => inSel(h.date)),
-    focus: focus.filter((f) => inSel(f.date)), reading, notes: notes.filter((n) => inSel(n.date)),
+    focus: focus.filter((f) => inSel(f.date)), reading: reading.filter((r) => inSel(r.date)), notes: notes.filter((n) => inSel(n.date)),
   }).map((d) => [d.date, d]));
+  // the year so far, when the selected year is still ahead (December looks forward; the glass looks back)
+  const ty = yearOf(today);
+  let prior: PixelYear | null = null;
+  if (year > ty && lo <= dateOf(ty, 1, 1)) {
+    const pf = dateOf(ty, 1, 1), pt = dateOf(ty, 12, 31);
+    const inP = (d: DateKey) => d >= pf && d <= pt;
+    prior = {
+      year: ty,
+      moods: moodByDay(wellness.filter((w) => inP(w.date)), journal.filter((n) => inP(n.date))),
+      ink: new Map(bucketInk(pf, pt, {
+        tasksDone: tasksDone.filter((t) => t.completedOn && inP(t.completedOn)), habitLogs: habitLogs.filter((h) => inP(h.date)),
+        focus: focus.filter((f) => inP(f.date)), reading: reading.filter((r) => inP(r.date)), notes: notes.filter((n) => inP(n.date)),
+      }).map((d) => [d.date, d])),
+      lines: dayLines(journal.filter((n) => inP(n.date))),
+    };
+  }
   let review: ReviewStats | null = null;
   if (rv) {
     const [habits, books, routines, gentle] = await Promise.all([getAll('habits'), getAll('books'), getAll('routines'), loadGentleStreaks()]);
@@ -331,10 +354,99 @@ export async function loadYear(year: number, today: DateKey): Promise<YearData> 
     review = hasReview(stats) ? stats : null;
   }
   return {
-    year, goals,
+    year, goals, prior, lines: dayLines(journal.filter((n) => inSel(n.date))),
     marks: yearMarks(year, { events, goals, bills }),
     countdowns: countdowns(today, upcoming, goals),
     moods: moodByDay(wellness.filter((w) => inSel(w.date)), journal.filter((n) => inSel(n.date))),
     ink, review, reviewPartial: rv?.partial ?? false,
+  };
+}
+
+// ---------------------------------------------------------------- the stained glass and the crystals (Glass look)
+/** Each day's first journal line (title, else the first line of the text), trimmed to 90 characters. */
+export function dayLines(journal: { date: DateKey; title?: string; content?: string; createdAt?: string }[]): Map<DateKey, string> {
+  const out = new Map<DateKey, string>();
+  const sorted = [...journal].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+  for (const n of sorted) {
+    if (out.has(n.date)) continue;
+    const first = (n.content ?? '').split('\n').find((l) => l.trim() && !l.startsWith('— ')) ?? '';
+    const raw = (n.title?.trim() || first).replace(/\s+/g, ' ').trim();
+    if (raw) out.set(n.date, raw.length > 90 ? `${raw.slice(0, 89).trimEnd()}…` : raw);
+  }
+  return out;
+}
+
+/** How many days of each mood (index 1–5; index 0 is unused). */
+export function moodCounts(moods: Iterable<number>): number[] {
+  const c = [0, 0, 0, 0, 0, 0];
+  for (const v of moods) if (v >= 1 && v <= 5) c[v]!++;
+  return c;
+}
+
+/** The longest run of consecutive days that were all at least `min` (Okay or better by default). Ties keep the latest. */
+export function steadiestStretch(moods: Map<DateKey, MoodValue>, min = 3): { days: number; from: DateKey; to: DateKey } | null {
+  const good = [...moods].filter(([, v]) => v >= min).map(([d]) => d).sort();
+  let best: { days: number; from: DateKey; to: DateKey } | null = null;
+  let from: DateKey = '' as DateKey, prev: DateKey | null = null, run = 0;
+  for (const d of good) {
+    if (prev !== null && addDays(prev, 1) === d) run++; else { run = 1; from = d; }
+    if (!best || run >= best.days) best = { days: run, from, to: d };
+    prev = d;
+  }
+  return best && best.days >= 2 ? best : null;
+}
+
+/** Where a mood clusters: the month (1–12) and weekday (0 = Sunday) with the most days of it, or null with none. */
+export function moodPeaks(moods: Map<DateKey, MoodValue>, value: MoodValue): { month: number; weekday: number; days: number } | null {
+  const months = Array<number>(13).fill(0), days = Array<number>(7).fill(0);
+  let n = 0;
+  for (const [d, v] of moods) if (v === value) { months[Number(d.slice(5, 7))]!++; days[weekday(d)]!++; n++; }
+  if (!n) return null;
+  const argmax = (a: number[], start: number) => a.reduce((b, x, i) => (i >= start && x > a[b]! ? i : b), start);
+  return { month: argmax(months, 1), weekday: argmax(days, 0), days: n };
+}
+
+/** A month poured into a crystal by mood: each logged day is a layer (1 / days in month), in date order, and
+ *  neighbouring days of the same mood merge into one band. The unlogged rest of the crystal stays clear. */
+export function monthMoodLayers(moods: Map<DateKey, MoodValue>, year: number, month: number): { value: MoodValue; frac: number }[] {
+  const n = monthLength(year, month), out: { value: MoodValue; frac: number }[] = [];
+  for (let d = 1; d <= n; d++) {
+    const v = moods.get(dateOf(year, month, d));
+    if (!v) continue;
+    const last = out[out.length - 1];
+    if (last && last.value === v) last.frac += 1 / n; else out.push({ value: v, frac: 1 / n });
+  }
+  return out;
+}
+
+export type InkKind = 'tasks' | 'habits' | 'focus' | 'reading' | 'notes';
+/** bottom → top in a crystal */
+export const INK_KINDS: readonly InkKind[] = ['habits', 'tasks', 'focus', 'reading', 'notes'];
+const inkUnits = (d: InkDay, k: InkKind) => (k === 'focus' ? Math.floor(d.focusMin / 25) : d[k]);
+
+/** Days poured into a crystal by what was done: one band per kind (habits at the bottom), each unit 1 / `capacity`
+ *  of the crystal (a focus unit is 25 min). More than the crystal holds is scaled down so it is exactly full. */
+export function inkLayers(days: InkDay[], capacity: number): { kind: InkKind; frac: number }[] {
+  const totals = INK_KINDS.map((k) => ({ kind: k, units: days.reduce((a, d) => a + inkUnits(d, k), 0) })).filter((x) => x.units > 0);
+  const sum = totals.reduce((a, x) => a + x.units, 0);
+  const cap = Math.max(capacity, sum, 1);
+  return totals.map((x) => ({ kind: x.kind, frac: x.units / cap }));
+}
+
+export interface WeekCrystals { from: DateKey; days: InkDay[]; closed: Set<DateKey>; moods: Map<DateKey, MoodValue> }
+
+/** This week so far (first day of the week → `day`): what was done each day, which days were closed, and their moods. */
+export async function loadWeekCrystals(day: DateKey, weekStartsOn: 0 | 1): Promise<WeekCrystals> {
+  const from = startOfWeek(day, weekStartsOn);
+  const [tasksDone, habitLogs, focus, reading, notes, wellness] = await Promise.all([
+    getRange('tasks', 'by_completed', from, day), getRange('habit_logs', 'by_date', from, day),
+    getRange('focus_sessions', 'by_date', from, day), getRange('reading_logs', 'by_date', from, day),
+    getRange('notes', 'by_date', from, day), getRange('wellness', 'by_date', from, day),
+  ]);
+  return {
+    from,
+    days: bucketInk(from, day, { tasksDone, habitLogs, focus, reading, notes }),
+    closed: new Set(notes.filter((n) => n.tags.includes('closed-day')).map((n) => n.date)),
+    moods: moodByDay(wellness, notes),
   };
 }

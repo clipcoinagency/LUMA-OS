@@ -458,87 +458,110 @@
 }
 
 /* =====================================================================================================
-   GLASS — clear liquid glass (in the spirit of iOS 26 "Clear"). A light page with a slowly flowing field of
-   two analogous cool lights (sky and ice-cyan, a little periwinkle) and one restrained warm glow low in the
-   corner, behind panels you can see through. Dark ink type, one electric
-   cobalt accent for action, warm coral for meaning (overdue, streaks, the second series). Radii are larger
-   and concentric; buttons are pills. Panels are translucent white with a bright rim of light on the top-left
-   and a faint shade along the bottom. --surface stays near-opaque: it is the fallback when backdrop-filter is
-   missing, the ThemePicker tile and the colour the home-screen widgets read. Content panels inside the page
-   get their translucency from glass.css. "Tinted" (data-glass-tint) makes everything frostier. */
+   GLASS — "Light table". A white drafting sheet in daylight (#f5f6f9 paper, a moving sun bloom, paper grain and
+   a golden-hour window wash — GlassTable.svelte). Three materials, used on purpose (glass.css documents them):
+     PAPER   all content: ink on paper, no boxes, no blur; grouping by space and the odd hairline.
+     TINTED  your life: time blocks, quarters, habits, moods, the primary button — saturated glass slabs (--c)
+             that cast coloured light. White labels sit on a darkened text zone, so every --mod-* passes 4.5:1.
+     CLEAR   floating chrome only (sidebar, add bar, tab bar, sheets, the NOW lens) — visible because colour
+             passes under it. Rim light follows the clock (--light, set every minute by app.svelte.ts).
+   Accent: vermilion. --accent is the text-safe shade (4.96:1 on paper, white on it 5.36:1); --accent-signal is
+   the bright signal for marks that carry no text (needle, live dot, sparkle). --surface stays opaque white: the
+   fallback when backdrop-filter is missing, the ThemePicker tile and the colour the home-screen widgets read. */
 [data-theme='glass'] {
-  --font-display: 'Nebula Sans', 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --display-weight: 560;
-  --display-tracking: -0.04em;
+  --font-display: 'Inter Glass', 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter Glass', 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Almanac Mono', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  --display-weight: 700;
+  --display-tracking: -0.045em;
 
-  --bg: #e8eef9;
-  --bg-accent:
-    radial-gradient(62% 68% at 90% 4%, rgba(84, 156, 255, .5), transparent 70%),
-    radial-gradient(50% 56% at 8% 6%, rgba(134, 162, 255, .3), transparent 70%),
-    radial-gradient(54% 58% at 62% 80%, rgba(106, 204, 238, .34), transparent 70%),
-    radial-gradient(40% 40% at 2% 100%, rgba(255, 158, 126, .3), transparent 70%);
-  --surface: #f8faff;
-  --surface-2: rgba(16, 28, 72, .05);
-  --surface-3: rgba(16, 28, 72, .09);
-  --border: rgba(20, 34, 84, .11);
-  --border-strong: rgba(20, 34, 84, .22);
-  --text: #0f1630;
-  --text-2: #3b4566;   /* ≥ 6.5:1 on the clear glass over the brightest part of the field */
-  --text-3: #4f5876;   /* meta: still ≥ 4.5:1 on clear glass over the sky light */
+  /* paper */
+  --bg: #f5f6f9;
+  --paper-2: #eef0f5;
+  --bg-accent: radial-gradient(1200px 700px at var(--lx, 70%) -10%, #fff 0%, rgba(255, 255, 255, 0) 70%);
+  --surface: #ffffff;
+  --surface-2: rgba(14, 21, 48, .045);
+  --surface-3: rgba(14, 21, 48, .08);
+  --border: rgba(14, 21, 48, .08);
+  --border-strong: rgba(14, 21, 48, .14);
+  --text: #0e1530;     /* 16.6:1 on paper */
+  --text-2: #39425e;   /* 9.2:1 on paper */
+  --text-3: #525c79;   /* 6.1:1 on paper, 5.6:1 on the paper-2 well */
+  --text-4: #8d96ad;   /* decoration only (2.7:1) — never text */
 
-  --accent: #1652f0;       /* electric cobalt; white text on it = 6.0:1 */
-  --accent-hover: #0f44d6;
-  --accent-soft: rgba(22, 82, 240, .12);
-  --accent-ink: #1243c9;
+  /* light: --light is the sun's angle (90deg + (hour-12)·15deg) and --warm the golden-hour strength 0..1; both are
+     rewritten every minute by app.svelte.ts. --lean tilts the rim toward the pointer (±20deg, desktop only). */
+  --light: 180deg;
+  --warm: 0;
+  --lean: 0deg;
+  --lx: 70%;
+
+  /* vermilion */
+  --accent: #c8320c;          /* text-safe: 4.96:1 on paper; white on it 5.36:1 */
+  --accent-hover: #b02a08;
+  --accent-soft: rgba(255, 74, 28, .12);
+  --accent-ink: #b52d08;      /* 5.9:1 on paper */
+  --accent-signal: #ff4a1c;   /* marks without text only */
+  --accent-slab: #f04a1c;     /* the primary slab's colour (its text zone is clamped dark, see .slab) */
   --on-accent: #ffffff;
-  --accent-2: #ff6a4d;     /* warm coral — used for meaning, never as a second brand colour */
-  --accent-2-soft: rgba(255, 106, 77, .14);
-  --accent-grad: linear-gradient(135deg, #2563ff 0%, #1450f0 55%, #0f3cc8 100%);
+  --accent-2: #2463eb;        /* cool counterpoint ("when" tokens, second series) */
+  --accent-2-soft: rgba(36, 99, 235, .12);
+  --accent-grad: linear-gradient(180deg, #f2603a 0%, #c8320c 46%, #b02a08 100%);
+  --focus-ring: #c8320c;
 
-  --success: #066b47; --success-soft: rgba(12, 160, 108, .14);
-  --warning: #8a5000; --warning-soft: rgba(240, 160, 30, .16);
-  --danger: #b3261a;  --danger-soft: rgba(255, 90, 60, .14);
-  --info: #1748c4;    --info-soft: rgba(29, 95, 214, .12);
+  --success: #066b47; --success-soft: rgba(12, 160, 108, .12);
+  --warning: #8a5000; --warning-soft: rgba(240, 160, 30, .14);
+  --danger: #b3261a;  --danger-soft: rgba(255, 90, 60, .12);
+  --info: #1d4ed8;    --info-soft: rgba(37, 99, 235, .1);
 
-  --focus: 0 0 0 2px rgba(255, 255, 255, .95), 0 0 0 4.5px #1652f0;
-  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, .75), 0 1px 2px rgba(20, 34, 90, .05), 0 6px 18px rgba(30, 48, 120, .07);
-  --shadow-2: inset 0 1px 0 rgba(255, 255, 255, .8), 0 2px 6px rgba(20, 34, 90, .06), 0 16px 38px rgba(30, 48, 120, .12);
-  --shadow-3: 0 10px 24px rgba(20, 34, 90, .10), 0 36px 80px rgba(30, 48, 120, .20);
-  --glow: inset 0 1px 0 rgba(255, 255, 255, .55);
+  --focus: 0 0 0 2px #fff, 0 0 0 4px #c8320c;
+  --shadow-1: 0 1px 1px rgba(14, 21, 48, .04), 0 6px 16px -10px rgba(14, 21, 48, .14);
+  --shadow-2: 0 1px 1px rgba(14, 21, 48, .05), 0 18px 40px -18px rgba(14, 21, 48, .24);
+  --shadow-3: 0 10px 24px -12px rgba(14, 21, 48, .16), 0 30px 80px -24px rgba(14, 21, 48, .32);
+  --glow: inset 0 1px 0 rgba(255, 255, 255, .6);
 
-  --radius-xs: 10px; --radius-sm: 14px; --radius-md: 18px; --radius-lg: 24px; --radius-xl: 30px; --radius-2xl: 38px;
+  /* concentric radii: nested r = outer r − padding */
+  --radius-xs: 10px; --radius-sm: 14px; --radius-md: 18px; --radius-lg: 22px; --radius-xl: 28px; --radius-2xl: 32px;
   --radius-btn: 999px;
-  --card-border: 1px solid rgba(255, 255, 255, .72);
+  --r-capsule: 999px; --r-panel: 28px; --r-sheet: 32px; --r-tile: 14px;
+  --card-border: 1px solid rgba(14, 21, 48, .07);
 
-  /* module colours: clear, saturated inks that hold up on white glass (icons ≥ 3:1) */
+  /* module colours: the slab hues. White labels never sit on these directly — .slab clamps its text zone to
+     OKLab L ≤ .53 (≥ 4.6:1 for every one of them) */
   --mod-tasks: #1652f0; --mod-goals: #d9730d; --mod-habits: #0a9a6c; --mod-calendar: #e8483a;
   --mod-notes: #b8860b; --mod-wellness: #e03d7a; --mod-finance: #0b8fa6;
   --mod-work: #3d5bd9; --mod-study: #ec6a1e; --mod-focus: #7b4fe0; --mod-insights: #0a9d94; --mod-reset: #c47a0a;
 
-  /* the living field behind the glass (Aurora.svelte paints a fourth light for this look): two analogous cool
-     hues carry it, one restrained warm glow sits low in the corner — not a four-colour pastel */
-  --aurora-1: rgba(80, 152, 255, .64);   /* sky-cobalt, top right */
-  --aurora-2: rgba(255, 152, 122, .34);  /* the one warm accent, low in the bottom-left corner */
-  --aurora-3: rgba(104, 206, 238, .40);  /* ice cyan, centre-low */
-  --aurora-4: rgba(132, 160, 255, .36);  /* periwinkle, top left (neighbour of the sky) */
+  /* materials (glass.css) */
+  --g-reg-fill: linear-gradient(var(--light), rgba(255, 255, 255, .80), rgba(255, 255, 255, .58));
+  --g-reg-blur: 14px;
+  --g-sat: 1.9;
+  --g-clear-fill: rgba(255, 255, 255, .10);
+  --g-clear-blur: 4px;
+  --rim: linear-gradient(calc(var(--light) + var(--lean) - 45deg), #fff, rgba(255, 255, 255, .25) 22%, rgba(255, 255, 255, .08) 50%, rgba(255, 255, 255, .3) 78%, rgba(255, 255, 255, .95));
+  --hairline-out: 0 0 0 .5px rgba(14, 21, 48, .10);
+  --g-inner: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -14px 24px -18px #fff;
+  --shadow-over-text: 0 1px 1px rgba(14, 21, 48, .05), 0 18px 40px -18px rgba(14, 21, 48, .24);
+  --shadow-over-paper: 0 10px 24px -16px rgba(14, 21, 48, .10);
+  --spring: cubic-bezier(.34, 1.4, .5, 1);
+  --t-fast: 160ms; --t-mid: 320ms; --t-slow: 520ms;
 
-  --glass-bg: rgba(255, 255, 255, .26);
-  --glass-bg-strong: rgba(255, 255, 255, .4);
-  --glass-border: rgba(255, 255, 255, .78);
-  --glass-edge: rgba(24, 44, 120, .10);
-  --glass-highlight: inset 1px 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(20, 40, 110, .07), inset 0 0 14px rgba(255, 255, 255, .28);
-  --glass-shadow: 0 1px 2px rgba(20, 34, 90, .06), 0 10px 28px rgba(30, 48, 120, .11), 0 34px 70px -26px rgba(30, 48, 120, .22);
-  --glass-blur: 24px;
+  /* legacy glass tokens, still read by shared components (shell, cards, widgets) */
+  --glass-bg: rgba(255, 255, 255, .72);
+  --glass-bg-strong: rgba(255, 255, 255, .86);
+  --glass-border: rgba(255, 255, 255, .9);
+  --glass-edge: rgba(14, 21, 48, .08);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .55);
+  --glass-shadow: 0 0 0 .5px rgba(14, 21, 48, .10), 0 1px 1px rgba(14, 21, 48, .05), 0 18px 40px -18px rgba(14, 21, 48, .24);
+  --glass-blur: 14px;
   --glass-sat: 1.9;
-  /* a second, brighter edge for the biggest floating panes (sidebar, sheets): a hairline all round, a hot top
-     edge and a soft shade pooled along the bottom */
-  --glass-specular: inset 0 0 0 1px rgba(255, 255, 255, .5), inset 0 1px 0 #fff, inset 0 -8px 16px -8px rgba(20, 34, 84, .12);
-  --ring-track: rgba(16, 30, 80, .09);
+  --glass-specular: inset 0 1px 0 #fff, inset 0 -14px 24px -18px #fff, 0 0 0 .5px rgba(14, 21, 48, .10);
+  --ring-track: rgba(14, 21, 48, .08);
   --solid-highlight: inset 0 1px 0 rgba(255, 255, 255, .9);
-  /* content glass: lower blur than the nav (cheap on Android, and the field behind is already soft) */
-  --glass-fill: rgba(255, 255, 255, .38);
-  --card-bg: rgba(255, 255, 255, .34); --card-edge: rgba(255, 255, 255, .8); --card-blur: 20px; --card-lift: 0 20px 44px rgba(30, 48, 120, .17);
+  --glass-fill: rgba(255, 255, 255, .62);
+  --card-bg: rgba(255, 255, 255, .62); --card-edge: rgba(14, 21, 48, .07); --card-blur: 0px; --card-lift: 0 14px 30px -18px rgba(14, 21, 48, .22);
+  --aurora-1: transparent; --aurora-2: transparent; --aurora-3: transparent; --aurora-4: transparent;
 
-  --scrim: rgba(18, 26, 60, .26);
+  --scrim: rgba(238, 240, 245, .35);
   color-scheme: light;
 }

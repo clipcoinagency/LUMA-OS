@@ -49,7 +49,9 @@ export interface Settings {
   notify?: NotifyPrefs;           // reminders & system notifications (undefined = never set up; see lib/notifications)
   almanacAuto?: boolean;          // Paper/Night Ink: turn to Night Ink after dark, back to Paper in the morning
   calmVisuals?: boolean;          // "Calmer visuals": still background, no pointer light, lighter blurs (undefined = automatic: on for a low-power touch device)
-  glassTint?: boolean;            // Glass: "Tinted" — frostier, higher-contrast glass for readability (default clear)
+  glassTint?: boolean;            // Glass (old builds): "Tinted" — read as glassClarity 'frosted' when glassClarity is unset
+  glassClarity?: 'clear' | 'balanced' | 'frosted';   // Glass: how see-through the chrome is (undefined = balanced, or frosted if glassTint)
+  glassRibbon?: 'fisheye' | 'linear';                // Glass: the Home day ribbon's time scale (undefined = fisheye)
   gentleStreaks?: boolean;        // habits: one rest day a week doesn't break a streak (undefined = on)
   updatedAt: string;
 }

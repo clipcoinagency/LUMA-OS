@@ -17,6 +17,9 @@
   import ClosePage from './features/rituals/ClosePage.svelte';
   import SealsPage from './features/rituals/SealsPage.svelte';
   import Aurora from './lib/ui/Aurora.svelte';
+  import GlassTable from './lib/ui/GlassTable.svelte';
+  import { initLens } from './lib/ui/lens';
+  import { styleOf } from './lib/theme';
   import FocusMode from './features/focus/FocusMode.svelte';
   import FocusPill from './features/focus/FocusPill.svelte';
   import ResetFlow from './features/reset/ResetFlow.svelte';
@@ -53,6 +56,12 @@
   });
 
   onMount(() => { void app.start(); });
+  // Glass: the light-table field replaces the drifting Aurora, and the refraction tier is decided once
+  // (html.has-lens / .no-lens / .lens-xl, see lib/ui/lens.ts). Until settings load, the html attribute is
+  // the best guess, so the right field paints from the first frame.
+  onMount(() => { initLens(); });
+  const glassOn = $derived(app.settings ? styleOf(app.settings.theme) === 'glass'
+    : typeof document !== 'undefined' && document.documentElement.dataset.style === 'glass');
   // Things that start something from outside the app: the icon's shortcuts (#/do/add-task, #/do/plan, #/do/focus; the old
   // #/focus too), widget buttons, and "Share to Life OS" from another app (?title=&text=&url= → a task, ready to save).
   function handleLaunch() {
@@ -103,7 +112,7 @@
   });
 </script>
 
-{#if route.name !== 'widget'}<Aurora />{/if}
+{#if route.name !== 'widget'}{#if glassOn}<GlassTable />{:else}<Aurora />{/if}{/if}
 {#if app.status === 'loading'}
   <div class="boot" aria-busy="true" aria-label="Opening Life OS"><div class="logo"><Logo size={72} /></div></div>
 {:else if app.status === 'error'}
@@ -153,7 +162,7 @@
     </AppShell>
   </div>
 {/if}
-{#if app.status === 'ready' && app.workspace?.onboarded}<RoutineRunner /><FocusMode /><FocusPill /><ResetFlow />{/if}
+{#if app.status === 'ready' && app.workspace?.onboarded}<RoutineRunner /><FocusMode /><div class="fpill" class:glass={glassOn}><FocusPill /></div><ResetFlow />{/if}
 <Toaster />
 {#if route.name !== 'widget'}<ReminderAlert />{/if}
 
@@ -177,4 +186,7 @@
   .reminder .link.ghost { font-weight: 600; opacity: .8; }
   .reminder .link:disabled { opacity: .6; cursor: progress; text-decoration: none; }
   .page { min-width: 0; }
+  /* the minimised-focus pill: on a Glass phone the shell's Now pill shows the running session instead */
+  .fpill { display: contents; }
+  @media (max-width: 1023.98px) { .fpill.glass { display: none; } }
 </style>

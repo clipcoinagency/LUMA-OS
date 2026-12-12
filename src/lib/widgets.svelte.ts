@@ -123,7 +123,12 @@ export async function popOut(): Promise<'floating' | 'window' | 'blocked'> {
       const w = await pip.requestWindow({ width: 340, height: 500 });
       // the floating window starts empty: give it the app's styles and look, then draw the widget in it
       const root = document.documentElement;
-      for (const a of ['data-theme', 'data-style', 'data-glass-tint', 'data-reduce-motion', 'class', 'style', 'lang']) { const v = root.getAttribute(a); if (v !== null) w.document.documentElement.setAttribute(a, v); }
+      for (const a of ['data-theme', 'data-style', 'data-glass-tint', 'data-clarity', 'data-calm', 'data-reduce-transparency', 'data-reduce-motion', 'class', 'style', 'lang']) { const v = root.getAttribute(a); if (v !== null) w.document.documentElement.setAttribute(a, v); }
+      // Glass: the refraction filters live in this document's SVG defs, which the floating window cannot see — it gets
+      // the no-lens tier (blur + rim only) instead of url() references that would resolve to nothing
+      w.document.documentElement.classList.remove('has-lens', 'lens-xl');
+      w.document.documentElement.classList.add('no-lens');
+      w.document.documentElement.dataset.lensTier = '0';
       for (const n of document.head.querySelectorAll('style, link[rel="stylesheet"]')) w.document.head.appendChild(n.cloneNode(true));
       w.document.title = 'Life OS — Today';
       const [{ mount, unmount }, { default: WidgetView }] = await Promise.all([import('svelte'), import('../features/widget/WidgetView.svelte')]);

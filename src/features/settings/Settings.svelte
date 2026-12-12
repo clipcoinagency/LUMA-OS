@@ -22,7 +22,7 @@
   import RestoreFlow from './RestoreFlow.svelte';
   import { backUpNow, lastBackupAt, undoLastChange } from './backupActions';
   import { toast } from '../../lib/ui/toast.svelte';
-  import { app } from '../../lib/app.svelte';
+  import { app, clarityOf } from '../../lib/app.svelte';
   import { effectiveCalm, readCalmEnv } from '../../lib/calm';
   import { MODULES, WIDGETS } from '../../lib/modules';
   import CurrencyPicker from '../../lib/ui/CurrencyPicker.svelte';
@@ -35,6 +35,21 @@
   const w = $derived(app.workspace!);
   // shows what is really in force: the person's choice, or the automatic default of a low-power touch device
   const calmOn = $derived(effectiveCalm(s.calmVisuals, readCalmEnv()));
+  // Glass clarity: the OS "reduce transparency" setting always wins (= Frosted)
+  let reducedTransparency = $state(false);
+  $effect(() => {
+    const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-transparency: reduce)') : null;
+    if (!mq) return;
+    reducedTransparency = mq.matches;
+    const on = () => (reducedTransparency = mq.matches);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  });
+  const clarityHint = {
+    clear: 'Clear lets the most colour through. Best on a bright, steady screen.',
+    balanced: 'Balanced keeps the glass light and every word easy to read.',
+    frosted: 'Frosted turns the glass almost solid: the most contrast, and the lightest on battery.',
+  } as const;
 
   let name = $state(app.settings?.displayName ?? '');
   let nameTimer: ReturnType<typeof setTimeout>;
@@ -115,7 +130,18 @@
       <div class="gap"><Switch label="Turn the page at night" description="Paper from 7 am, Night Ink from 7 pm — switches by itself." checked={!!s.almanacAuto} onchange={(v) => app.updateSettings({ almanacAuto: v })} /></div>
     {/if}
     {#if s.theme === 'glass'}
-      <div class="gap"><Switch label="Tinted glass" description="Frostier panels with more contrast. Easier to read over the colour." checked={!!s.glassTint} onchange={(v) => app.updateSettings({ glassTint: v })} /></div>
+      <div class="gap">
+        <p class="glabel" aria-hidden="true">Glass clarity</p>
+        <Segmented label="Glass clarity" value={reducedTransparency ? 'frosted' : clarityOf(s)} onchange={(v) => app.updateSettings({ glassClarity: v as 'clear' | 'balanced' | 'frosted' })}
+          options={[{ value: 'clear', label: 'Clear' }, { value: 'balanced', label: 'Balanced' }, { value: 'frosted', label: 'Frosted' }]} />
+        <p class="meta">{reducedTransparency ? 'Your device asks for less transparency, so the glass stays frosted.' : clarityHint[clarityOf(s)]}</p>
+      </div>
+      <div class="gap">
+        <p class="glabel" aria-hidden="true">Day ribbon on Home</p>
+        <Segmented label="Day ribbon" value={s.glassRibbon ?? 'fisheye'} onchange={(v) => app.updateSettings({ glassRibbon: v === 'linear' ? 'linear' : 'fisheye' })}
+          options={[{ value: 'fisheye', label: 'Focus on now' }, { value: 'linear', label: 'Even hours' }]} />
+        <p class="meta">Focus on now gives the next few hours more room. Even hours keeps every hour the same width.</p>
+      </div>
     {/if}
     <div class="gap">
       <Segmented label="Density" value={prefs.density} onchange={(v) => prefs.setDensity(v === 'compact' ? 'compact' : 'comfortable')} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} />
@@ -226,6 +252,7 @@
   .head { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
   .sub { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0; color: var(--text-2); margin: var(--space-6) 0 var(--space-3); }
   .gap { margin-top: var(--space-4); }
+  .glabel { font-weight: 600; margin-bottom: var(--space-2); }
   .form { display: grid; gap: var(--space-5); }
   .field { display: grid; gap: 6px; }
   .flabel { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }

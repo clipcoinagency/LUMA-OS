@@ -40,6 +40,7 @@
   import WorkProjects from './widgets/WorkProjects.svelte';
   import StudySubjects from './widgets/StudySubjects.svelte';
   import ReadingNow from './widgets/ReadingNow.svelte';
+  import GlassHome from '../glass/GlassHome.svelte';
 
   const COMPONENTS: Partial<Record<WidgetId, Component>> = {
     'today-tasks': TodayTasks, 'habit-progress': HabitCheckin, 'goal-progress': GoalProgress, 'upcoming-events': Upcoming,
@@ -55,6 +56,9 @@
   let customizing = $state(false);
   const ws = $derived(app.workspace!);
   const almanac = $derived(styleOf(app.settings?.theme ?? 'soft') === 'almanac'); // Paper / Night Ink: print
+  // Glass ("Light table") has its own Home: greeting + Day crystal + the ribbon + Up next / Habits / Gently.
+  // The person's widgets stay one tap away underneath, folded.
+  const glass = $derived(styleOf(app.settings?.theme ?? 'soft') === 'glass');
   const all = $derived(visibleWidgets(ws));
   const showQuick = $derived(all.includes('quick-actions'));
   const hasActivity = $derived(ws.enabledModules.some((m) => m === 'tasks' || m === 'habits' || m === 'wellness'));
@@ -77,6 +81,31 @@
 
 </script>
 
+{#snippet widgetCols()}
+  <div class="cols" style="--cols:{cols}">
+    {#each columns as col, ci (ci)}
+      <div class="dcol">
+        {#each col as w, i (w)}
+          {@const C = COMPONENTS[w]}
+          {#if C}<div class="cell" style="--i:{ci + i * cols}"><C /></div>{/if}
+        {/each}
+      </div>
+    {/each}
+  </div>
+{/snippet}
+
+{#if glass}
+<div class="dash glassdash" bind:clientWidth={width}>
+  <GlassHome />
+  {#if cards.length}
+    <details class="more gmore">
+      <summary><span>Your widgets</span><ChevronDown size={16} aria-hidden="true" /></summary>
+      {@render widgetCols()}
+      <div class="gcust"><Button size="sm" variant="ghost" onclick={() => (customizing = true)}>{#snippet icon()}<SlidersHorizontal />{/snippet}Customize</Button></div>
+    </details>
+  {/if}
+</div>
+{:else}
 <div class="dash {ws.dashboardLayout}" bind:clientWidth={width}>
   <CommandCenter />
   <NowCard />
@@ -102,16 +131,7 @@
       <Button variant="primary" onclick={() => router.go({ name: 'settings' })}>{#snippet icon()}<Settings2 />{/snippet}Choose widgets</Button>
     </div>
   {:else}
-    <div class="cols" style="--cols:{cols}">
-      {#each columns as col, ci (ci)}
-        <div class="dcol">
-          {#each col as w, i (w)}
-            {@const C = COMPONENTS[w]}
-            {#if C}<div class="cell" style="--i:{ci + i * cols}"><C /></div>{/if}
-          {/each}
-        </div>
-      {/each}
-    </div>
+    {@render widgetCols()}
   {/if}
 
   <ActivityFeed />
@@ -122,6 +142,7 @@
   </details>
   <DailyLine />
 </div>
+{/if}
 
 <CustomizeHome bind:open={customizing} />
 
@@ -143,6 +164,9 @@
   .more > summary:hover { color: var(--text); border-style: solid; }
   .more[open] > summary :global(svg) { transform: rotate(180deg); }
   .more[open] > summary { margin-bottom: var(--space-4); }
+  .glassdash { max-width: 1240px; }
+  .gmore { margin-top: var(--space-8); }
+  .gcust { display: flex; justify-content: flex-end; margin-top: var(--space-3); }
   .none { display: grid; gap: var(--space-4); justify-items: start; padding: var(--space-6); border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); }
 
   /* ---- Almanac: "Today at a glance" is a section head; columns get newspaper gutters ---- */

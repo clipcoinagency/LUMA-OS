@@ -60,3 +60,8 @@ Steps:
 - Commits on upgrade-10 up to d7e4b01 (local only). Unit 561 pass, svelte-check 0 errors, build ok (2.18 MB). e2e: all suites pass when run alone (v2/pickers/widgets/dashboard flaked only under load).
 - Screenshot harness: scripts/agency/_show-glass.mjs <outdir> [looks] with SHOW_DAY=1 SHOW_TIME=... (dev helper, not shipped).
 - Known open items: lens magnified label shows a doubled edge at the lens boundary; vermilion reads redder than the prototypes (contrast); real-phone performance of Glass unmeasured; Android widgets not restyled for Glass.
+
+## 12 Dec ~23:35 — USER APPROVED PUSH, with a condition
+"push it but as a new theme, keep the other themes and their structure as it is; new features may go to other themes too but don't change the UI of the other themes".
+- RUNNING isolation workflow wf_edadb923-1fc (diff audit + pixel compare vs main → scope every leak to data-style='glass' → independent verify). Main baseline worktree in scratchpad/iso/main-wt.
+- AFTER it passes: commit, merge upgrade-10 into main (fast-forward), push, watch CI (app-e2e, Android APK, Tauri), confirm Vercel deploy + android-latest release rebuilt. Etsy files NOT updated until the user asks.

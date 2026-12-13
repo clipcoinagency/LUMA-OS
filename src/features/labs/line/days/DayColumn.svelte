@@ -1,0 +1,353 @@
+<script lang="ts">
+  // One day column of the Line (DESIGN §5.9–5.12, §8.6): sleep pattern, free gaps, blocks in lanes, pins for anything
+  // shorter than 22px, the plan's course brackets (only where the day departed from it), skipped brackets / slips,
+  // the now needle, and — while something is dragged over it — the 15-minute guides, the landing shadow and the
+  // lifted card clipped to this column. A drop target with id `day:<date>`.
+  import type { DayBlock, DayModel } from '../../logic/day';
+  import type { Gap } from '../../logic/gaps';
+  import type { Move } from '../../logic/reflow';
+  import type { Lens, MItem, PlanSnapshotItem } from '../../types';
+  import { dropTarget, labsDnd, type DropTargetSpec } from '../../dnd.svelte';
+  import { layoutColumn, stackPins } from '../../logic/layout';
+  import { energySteps, type Curve } from '../../logic/energy';
+  import { AREA_LABEL } from '../../logic/areas';
+  import { fmtDrift, fmtDur, fmtMoney, fmtRange, hm } from '../../logic/time';
+  import { keepsFull, type ColumnLanding } from './geometry';
+  import Block from './Block.svelte';
+
+  let {
+    date, model, blocks, from, to, pxPerMin, mode, lens, selection, nowMin, sleep, plan = [], showGaps = true, showBrackets = true,
+    moneyPins = [], focusSpans = [], landing = null, heldId = null, reflowMoves = [], reflowArrivals = [], spillNote = null, freshId = null,
+    curve = null, dropSpec, resizeTip = null, canDrag, onselect, onresize, ongap, onpins,
+  }: {
+    date: string;
+    model: DayModel;
+    /** the blocks to draw (Show filter and live resize already applied) */
+    blocks: DayBlock[];
+    from: number;
+    to: number;
+    pxPerMin: number;
+    mode: 'days' | 'day' | 'phone';
+    lens: Lens;
+    selection: string | null;
+    nowMin: number;
+    sleep: { wakeEnd: number; bedStart: number };
+    /** Show: Plan — the snapshot as dotted course outlines */
+    plan?: PlanSnapshotItem[];
+    showGaps?: boolean;
+    showBrackets?: boolean;
+    moneyPins?: MItem[];
+    focusSpans?: { start: number; end: number }[];
+    landing?: ColumnLanding | null;
+    heldId?: string | null;
+    reflowMoves?: Move[];
+    reflowArrivals?: Move[];
+    spillNote?: string | null;
+    freshId?: string | null;
+    /** Day zoom: the 24px relief band at the column's left edge */
+    curve?: Curve | null;
+    dropSpec: DropTargetSpec;
+    resizeTip?: { min: number; text: string } | null;
+    canDrag: (b: DayBlock) => boolean;
+    onselect: (id: string) => void;
+    onresize: (b: DayBlock, edge: 'start' | 'end', e: PointerEvent) => void;
+    ongap: (g: Gap, el: HTMLElement) => void;
+    onpins: (ids: string[], el: HTMLElement) => void;
+  } = $props();
+
+  let el: HTMLDivElement | undefined = $state();
+  let width = $state(150);
+  const y = (m: number) => (m - from) * pxPerMin;
+  const H = $derived((to - from) * pxPerMin);
+
+  // horizontal geometry: rail lane on the left (brackets), blocks in lanes, the Day zoom slip lane on the right
+  const band = $derived(mode === 'day' && curve ? 24 : 0);
+  const rail = $derived(band + (mode === 'phone' ? 12 : 12));
+  const rightIn = $derived(mode === 'phone' ? 16 : 4);
+  const slipped = $derived(blocks.filter((b) => b.state === 'skipped'));
+  const slipLane = $derived(mode !== 'days' && slipped.length > 0);
+  const areaW = $derived(slipLane ? `68% - ${rail}px` : `100% - ${rail + rightIn}px`);
+  const boxes = $derived(blocks.filter((b) => !(b.state === 'skipped' && (mode !== 'days' || !plan.length))));
+  const lay = $derived(layoutColumn(boxes.map((b) => ({ id: b.item.id, start: b.start, end: b.end })), { origin: from, pxPerMin, minBoxPx: 22 }));
+  const byId = $derived(new Map(boxes.map((b) => [b.item.id, b])));
+  const pins = $derived(lay.filter((l) => l.pin));
+  const pinLabels = $derived(stackPins(pins.map((p) => ({ id: p.id, y: p.top })), { gapPx: 16, windowPx: 48, maxGroup: 3 }));
+  const labelled = $derived(width >= 90);
+  const boxStyle = (lane: number, lanes: number, top: number, h: number) =>
+    `top:${top}px;height:${h}px;left:calc(${rail}px + (${areaW}) * ${lane} / ${lanes});width:calc((${areaW}) / ${lanes} - ${lanes > 1 ? 2 : 0}px)`;
+  const moving = $derived(new Set(reflowMoves.map((m) => m.id)));
+  const brackets = $derived(showBrackets ? blocks.filter((b) => b.bracket && b.state !== 'skipped') : []);
+  const added = $derived(showBrackets ? blocks.filter((b) => b.added && !b.bracket) : []);
+  const over = $derived(labsDnd.overId === `day:${date}`);
+  const relief = $derived(curve ? energySteps(curve, from, to) : []);
+
+  // lifted card position (clipped to this column; the pointer offset is preserved)
+  let rectTop = $state(0);
+  $effect(() => { if (over && el) rectTop = el.getBoundingClientRect().top; });
+  const cardTop = $derived(landing ? labsDnd.pointer.y - rectTop - landing.grabPx : 0);
+
+  $effect(() => {
+    if (!el) return;
+    const ro = new ResizeObserver(() => { width = el!.clientWidth; });
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+  const pinItem = (id: string) => byId.get(id);
+</script>
+
+<div
+  class="lb-col"
+  class:lb-today={model.isToday}
+  class:lb-over-drop={over}
+  bind:this={el}
+  style="height:{H}px"
+  role="list"
+  aria-label="{date} blocks"
+  use:dropTarget={dropSpec}
+>
+  <!-- sleep pattern: bedtime to wake -->
+  {#if sleep.wakeEnd > from}<i class="lb-sleep" style="top:0;height:{y(Math.min(sleep.wakeEnd, to))}px" aria-hidden="true"></i>{/if}
+  {#if sleep.bedStart < to}<i class="lb-sleep" style="top:{y(Math.max(sleep.bedStart, from))}px;bottom:0" aria-hidden="true"></i>{/if}
+
+  {#if band}
+    <svg class="lb-band" width="24" height={H} aria-hidden="true">
+      {#each relief as s (s.start)}<rect x="0" y={y(s.start)} width="24" height={(s.end - s.start) * pxPerMin} style="fill:var(--lb-relief-{s.level})" />{/each}
+      <line x1="23.5" x2="23.5" y1="0" y2={H} style="stroke:var(--lb-relief-edge)" />
+    </svg>
+  {/if}
+
+  {#if lens === 'body'}
+    {#each blocks.filter((b) => b.item.sourceKind === 'routine' || b.item.sourceKind === 'habit') as b (b.item.id)}
+      <i class="lb-habit" style="left:{band}px;top:{y(b.start)}px;height:{(b.end - b.start) * pxPerMin}px" aria-hidden="true"></i>
+    {/each}
+  {/if}
+
+  {#if over}<i class="lb-guides" style="background-image:repeating-linear-gradient(180deg, var(--lb-rule-2) 0 1px, transparent 1px {15 * pxPerMin}px)" aria-hidden="true"></i>{/if}
+
+  <!-- free gaps (today and later, ≥ 30m inside the waking window) -->
+  {#if showGaps}
+    {#each model.gaps as g (g.start)}
+      {@const h = (g.end - g.start) * pxPerMin}
+      {#if h >= 14}
+        <button type="button" class="lb-gap" style="top:{y(g.start) + 4}px;height:{h - 8}px;left:calc({rail}px + 4px);width:calc({areaW} - 8px)"
+          aria-label="{fmtDur(g.min)} free, {fmtRange(g.start, g.end, true)}. Show Shelf items that fit" onclick={(e) => ongap(g, e.currentTarget)}>
+          {#if h >= 26}<span>{fmtDur(g.min).replace(/m$/, ' min')} free</span>{/if}
+        </button>
+      {/if}
+    {/each}
+  {/if}
+
+  <!-- Show: Plan — every snapshot item as a dotted course outline -->
+  {#each plan as p (p.itemId)}
+    <div class="lb-ghost-plan" style="top:{y(p.start)}px;height:{Math.max(18, (p.end - p.start) * pxPerMin)}px;left:calc({rail}px);width:calc({areaW})" aria-hidden="true">
+      <span>{p.title}</span>
+    </div>
+  {/each}
+
+  <!-- course brackets: the plan, drawn once and only where the lived day departed from it (§5.9) -->
+  {#each brackets as b (b.item.id)}
+    <i class="lb-bracket" style="left:{band + 3}px;top:{y(b.bracket!.start)}px;height:{(b.bracket!.end - b.bracket!.start) * pxPerMin}px" aria-hidden="true"></i>
+  {/each}
+  {#each added as b (b.item.id)}<i class="lb-new" style="left:{band + 3}px;top:{y(b.start)}px" aria-hidden="true"></i>{/each}
+
+  <!-- skipped: a dotted ink-4 bracket in the margin (Days) or a slip in the right lane (Day) -->
+  {#each slipped as b (b.item.id)}
+    {#if mode === 'days'}
+      <i class="lb-skipbr" style="left:{band + 3}px;top:{y(b.start)}px;height:{(b.end - b.start) * pxPerMin}px" aria-hidden="true"></i>
+    {:else}
+      <button type="button" class="lb-slip" class:lb-sel={selection === b.item.id} style="top:{y(b.start)}px;min-height:22px;height:{(b.end - b.start) * pxPerMin}px"
+        aria-label="{b.item.title}, {fmtRange(b.start, b.end, true)}, skipped" onclick={() => onselect(b.item.id)}>
+        <span>{b.item.title}</span><span class="lb-slip-m">Skipped · {fmtRange(b.start, b.end)}</span>
+      </button>
+      {#if showBrackets}<i class="lb-bracket" style="left:{band + 3}px;top:{y(b.start)}px;height:{(b.end - b.start) * pxPerMin}px" aria-hidden="true"></i>{/if}
+    {/if}
+  {/each}
+
+  <!-- boxes -->
+  {#each lay.filter((l) => !l.pin) as l (l.id)}
+    {@const b = byId.get(l.id)!}
+    <Block {b} style={boxStyle(l.lane, l.lanes, l.top, l.height)} height={l.height} selected={selection === l.id}
+      recede={!keepsFull(lens, b.item, b.end - b.start)} {nowMin} past={b.end <= nowMin || model.isPast} {mode}
+      held={heldId === l.id} fresh={freshId === l.id} reflowFrom={moving.has(l.id)} canDrag={canDrag(b)} canResize={canDrag(b)}
+      {pxPerMin} {onselect} {onresize} />
+  {/each}
+
+  <!-- pins: anything shorter than a readable box (§5.12) -->
+  {#each pinLabels as pl (pl.ids.join())}
+    {#if pl.collapsed}
+      <button type="button" class="lb-pin lb-pin-many" style="top:{pl.y}px;left:{rail}px;width:calc({areaW})" aria-label="{hm(pinItem(pl.ids[0]!)?.start ?? 0)}, {pl.ids.length} short items"
+        onclick={(e) => onpins(pl.ids, e.currentTarget)}>
+        <i class="lb-pin-line"></i><i class="lb-pin-sq"></i>
+        {#if labelled}<span class="lb-pin-label" style="top:{pl.labelY - pl.y - 7}px">{hm(pinItem(pl.ids[0]!)?.start ?? 0)} +{pl.ids.length} short items</span>{/if}
+      </button>
+    {:else}
+      {@const b = pinItem(pl.ids[0]!)}
+      {#if b}
+        <button type="button" class="lb-pin lb-a-{b.item.area}" class:lb-pin-lived={b.state === 'lived' || b.state === 'running'} class:lb-pin-skip={b.state === 'skipped' || b.state === 'missed'}
+          class:lb-sel={selection === b.item.id} class:lb-recede={!keepsFull(lens, b.item, b.end - b.start)}
+          style="top:{pl.y}px;left:{rail}px;width:calc({areaW})" data-id={b.item.id}
+          aria-label="{b.item.title}, {fmtRange(b.start, b.end, true)}, {b.state.replace('ahead-', '')}" onclick={() => onselect(b.item.id)}>
+          <i class="lb-pin-line"></i><i class="lb-pin-sq"></i>
+          {#if labelled}
+            {#if pl.labelY !== pl.y}<i class="lb-pin-lead" style="height:{pl.labelY - pl.y}px"></i>{/if}
+            <span class="lb-pin-label" style="top:{pl.labelY - pl.y - 7}px">{hm(b.start)} {b.item.title} · {fmtDur(b.end - b.start)}</span>
+          {/if}
+        </button>
+      {/if}
+    {/if}
+  {/each}
+
+  <!-- Money lens: bills and paydays as pins (they have no time; drawn at the start of the waking window) -->
+  {#each moneyPins as m, i (m.id)}
+    <div class="lb-pin lb-a-money lb-pin-money" style="top:{y(Math.max(from, 540)) + i * 18}px;left:{rail}px;width:calc({areaW})" role="listitem"
+      aria-label="{m.direction === 'in' ? 'Payday' : 'Bill'} {m.title} {fmtMoney(m.amountMinor ?? 0, m.currency, m.direction === 'in' ? 'in' : 'out')}">
+      <i class="lb-pin-line"></i>
+      {#if labelled}<span class="lb-pin-label" style="top:-7px">{m.direction === 'in' ? '▲' : '▼'} {m.title} {fmtMoney(m.amountMinor ?? 0, m.currency, m.direction === 'in' ? 'in' : 'out')}</span>{/if}
+    </div>
+  {/each}
+
+  <!-- Focus lens: focus sessions as 2px ink ticks every 25m -->
+  {#each focusSpans as f, i (i)}
+    {#each Array.from({ length: Math.max(1, Math.floor((f.end - f.start) / 25)) }, (_, k) => f.start + k * 25) as t (t)}
+      <i class="lb-ftick" style="top:{y(t)}px;right:{rightIn + 2}px" aria-hidden="true"></i>
+    {/each}
+  {/each}
+
+  <!-- Reflow preview: proposed positions with a course leader from the original (§5.20) -->
+  {#each reflowArrivals as m (m.id)}
+    {@const same = m.from.date === m.to.date}
+    {#if same}
+      <i class="lb-leader" style="left:calc({rail}px + 10px);top:{y(Math.min(m.from.end, m.to.start))}px;height:{Math.abs(y(m.to.start) - y(m.from.end))}px" aria-hidden="true"></i>
+    {/if}
+    <div class="lb-preview" style="top:{y(m.to.start)}px;height:{Math.max(22, (m.to.end - m.to.start) * pxPerMin)}px;left:calc({rail}px);width:calc({areaW})" role="listitem"
+      aria-label="{m.title}: proposed {fmtRange(m.to.start, m.to.end, true)}">
+      <span class="lb-pv-t">{m.title}</span>
+      {#if same}<span class="lb-pv-chip">{fmtDrift(m.to.start - m.from.start)}m</span>{:else}<span class="lb-pv-chip">from {m.from.date.slice(8)}</span>{/if}
+    </div>
+  {/each}
+
+  <!-- now needle: 1.5px course on today, 1px dotted on the other visible days -->
+  {#if nowMin >= from && nowMin <= to}
+    <i class="lb-now" class:lb-now-today={model.isToday} style="top:{y(nowMin)}px" aria-hidden="true"></i>
+  {/if}
+
+  <!-- dragging: landing shadow + lifted card -->
+  {#if over && landing}
+    <div class="lb-landing" class:lb-landing-over={!!landing.overlap}
+      style="top:{y(landing.shownStart)}px;height:{Math.max(14, landing.dur * pxPerMin)}px;left:calc({rail}px);width:calc({areaW})" aria-hidden="true">
+      <span class="lb-land-t">{landing.overlap ? `Overlaps ${landing.overlap.title} · lands ${hm(landing.start)}` : fmtRange(landing.start, landing.end)}</span>
+    </div>
+    {#if landing.low}
+      <span class="lb-lowe" style="top:{y(landing.shownStart) + Math.max(14, landing.dur * pxPerMin) + 3}px;left:calc({rail}px + 4px)"><i></i>Low energy slot</span>
+    {/if}
+    <div class="lb-lifted lb-a-{landing.area}" style="top:{cardTop}px;left:{rail - 2}px;width:calc({areaW} + 2px)" aria-hidden="true">
+      <span class="lb-lf-t">{landing.title}</span>
+      <span class="lb-lf-s">{fmtDur(landing.dur)} · {AREA_LABEL[landing.area]} · {landing.from === 'shelf' ? 'from Shelf' : 'moving'}</span>
+    </div>
+  {/if}
+
+  {#if resizeTip}<span class="lb-rtip" style="top:{y(resizeTip.min) - 9}px">{resizeTip.text}</span>{/if}
+
+  {#if spillNote}<span class="lb-spill">{spillNote}</span>{/if}
+</div>
+
+<style>
+  .lb-col { position: relative; overflow: hidden; border-left: 1px solid var(--lb-rule); background: var(--lb-page); }
+  .lb-today { background: var(--lb-sheet); }
+  .lb-sleep { position: absolute; left: 0; right: 0; z-index: 1; background: repeating-linear-gradient(90deg, var(--lb-sleep) 0 1px, transparent 1px 3px); pointer-events: none; }
+  .lb-band { position: absolute; left: 0; top: 0; z-index: 1; display: block; }
+  .lb-habit { position: absolute; width: 4px; z-index: 1; background: var(--lb-a-body-t); }
+  .lb-guides {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  }
+  .lb-gap {
+    position: absolute; z-index: 1; display: grid; place-items: center; margin: 0; padding: 0; box-sizing: border-box;
+    border: 1px dashed var(--lb-ink-4); border-radius: 0; background: transparent; box-shadow: none; cursor: pointer;
+    font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2);
+  }
+  .lb-gap:hover { background: var(--lb-page-2); border-color: var(--lb-ink-3); color: var(--lb-ink); }
+  .lb-gap span { padding: 0 4px; background: var(--lb-sheet); white-space: nowrap; }
+  .lb-col:not(.lb-today) .lb-gap span { background: var(--lb-page); }
+
+  /* course = the plan (§2.3) */
+  .lb-bracket { position: absolute; z-index: 3; width: 2px; background: var(--lb-course); pointer-events: none; }
+  .lb-bracket::before, .lb-bracket::after { content: ''; position: absolute; left: 0; width: 6px; height: 1.5px; background: var(--lb-course); }
+  .lb-bracket::before { top: 0; }
+  .lb-bracket::after { bottom: 0; }
+  .lb-new { position: absolute; z-index: 3; width: 6px; height: 2px; background: var(--lb-course); pointer-events: none; }
+  .lb-skipbr { position: absolute; z-index: 3; width: 0; border-left: 2px dotted var(--lb-ink-4); pointer-events: none; }
+  .lb-skipbr::before, .lb-skipbr::after { content: ''; position: absolute; left: -2px; width: 6px; border-top: 1.5px dotted var(--lb-ink-4); }
+  .lb-skipbr::before { top: 0; }
+  .lb-skipbr::after { bottom: 0; }
+  .lb-ghost-plan {
+    position: absolute; z-index: 2; box-sizing: border-box; padding: 2px 6px 2px 8px; border: 1px dotted var(--lb-course); pointer-events: none;
+    font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .lb-slip {
+    position: absolute; z-index: 2; right: 4px; width: calc(32% - 8px); box-sizing: border-box; display: flex; flex-direction: column; gap: 1px;
+    margin: 0; padding: 3px 6px; border: 1px dotted var(--lb-ink-4); border-radius: 0; background: var(--lb-sheet); box-shadow: none; cursor: pointer;
+    text-align: left; color: var(--lb-ink-3); font: 400 var(--lb-t-row) var(--lb-f-ui); overflow: hidden;
+  }
+  .lb-slip span:first-child { text-decoration: line-through; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-slip-m { font: 400 var(--lb-t-meta) var(--lb-f-ui); }
+  .lb-slip.lb-sel { outline: 2px solid var(--lb-ink); outline-offset: 1px; }
+
+  /* pins */
+  .lb-pin { position: absolute; z-index: 3; height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer; text-align: left; overflow: visible; }
+  .lb-pin::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 12px; }
+  .lb-pin-line { position: absolute; left: 0; right: 0; top: -0.75px; height: 1.5px; background: var(--a, var(--lb-ink-3)); }
+  .lb-pin-sq { position: absolute; left: 0; top: -3px; width: 6px; height: 6px; box-sizing: border-box; background: var(--lb-sheet); border: 1px solid var(--a, var(--lb-ink-3)); }
+  .lb-pin-lived .lb-pin-sq { background: var(--a); }
+  .lb-pin-skip .lb-pin-line { background: var(--lb-ink-4); }
+  .lb-pin-skip .lb-pin-label { text-decoration: line-through; color: var(--lb-ink-3); }
+  .lb-recede { --a: var(--lb-ink-4); }
+  .lb-pin-lead { position: absolute; left: 10px; top: 0; width: 1px; background: var(--lb-ink-4); }
+  .lb-pin-label {
+    position: absolute; left: 10px; max-width: calc(100% - 12px); padding: 0 3px; background: var(--lb-sheet); color: var(--lb-ink);
+    font: 400 var(--lb-t-meta) var(--lb-f-ui); line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lb-pin.lb-sel .lb-pin-label { outline: 2px solid var(--lb-ink); outline-offset: 1px; }
+  .lb-pin-money { cursor: default; }
+  .lb-pin-money .lb-pin-label { color: var(--lb-a-money); font-weight: 600; }
+  .lb-ftick { position: absolute; z-index: 4; width: 8px; height: 2px; background: var(--lb-ink); pointer-events: none; }
+
+  /* Reflow preview */
+  .lb-preview {
+    position: absolute; z-index: 4; box-sizing: border-box; padding: 3px 6px 3px 8px; border: 1px dashed var(--lb-ink); color: var(--lb-ink-2);
+    background: repeating-linear-gradient(135deg, var(--lb-course-t) 0 3px, transparent 3px 6px), var(--lb-sheet); overflow: hidden;
+  }
+  .lb-pv-t { display: block; font: 600 var(--lb-t-row) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 40px; }
+  .lb-pv-chip { position: absolute; top: 3px; right: 4px; padding: 0 3px; background: var(--lb-sheet); color: var(--lb-course); font: 600 var(--lb-t-meta) var(--lb-f-ui); }
+  .lb-leader { position: absolute; z-index: 4; width: 1px; background: var(--lb-course); pointer-events: none; }
+
+  /* now (course = now) */
+  .lb-now {
+    position: absolute; left: 0; right: 0; z-index: 6; height: 0; border-top: 1px dotted var(--lb-course); pointer-events: none;
+    transition: top var(--lb-d-needle) var(--lb-ease-detent);
+  }
+  .lb-now-today { border-top: 1.5px solid var(--lb-course); }
+
+  /* landing shadow (§3.6 landing pattern; course = where it lands, an attention mark) */
+  .lb-landing {
+    position: absolute; z-index: 5; box-sizing: border-box; border: 1.5px solid var(--lb-course); pointer-events: none;
+    background: repeating-linear-gradient(135deg, var(--lb-course-t) 0 3px, transparent 3px 6px);
+    transition: top var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-landing-over { border: 1px dotted var(--lb-ink-3); background: transparent; }
+  .lb-land-t { position: absolute; top: 2px; right: 4px; max-width: calc(100% - 8px); padding: 0 3px; background: var(--lb-sheet); color: var(--lb-course); font: 600 var(--lb-t-meta) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-landing-over .lb-land-t { color: var(--lb-ink-2); }
+  .lb-lowe { position: absolute; z-index: 5; display: inline-flex; align-items: center; gap: 4px; padding: 0 3px; background: var(--lb-sheet); color: var(--lb-ink-2); font: 400 var(--lb-t-meta) var(--lb-f-ui); pointer-events: none; }
+  .lb-lowe i { width: 10px; height: 3px; background: var(--lb-relief-5); }
+  .lb-lifted {
+    position: absolute; z-index: 20; box-sizing: border-box; display: grid; gap: 2px; padding: 4px 8px 5px 10px; pointer-events: none;
+    background: var(--lb-sheet); border: 1px solid var(--lb-ink); box-shadow: var(--lb-shadow-lift), inset 3px 0 0 var(--a); color: var(--lb-ink);
+    transform: rotate(-1.2deg);
+  }
+  .lb-lf-t { font: 600 var(--lb-t-row) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-lf-s { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (prefers-reduced-motion: reduce) { .lb-lifted { transform: none; } }
+  :global(:root[data-labs][data-reduce-motion='true']) .lb-lifted { transform: none; }
+
+  .lb-rtip { position: absolute; right: 6px; z-index: 9; padding: 0 3px; background: var(--lb-ink); color: var(--lb-on-ink); font: 600 var(--lb-t-meta) var(--lb-f-ui); pointer-events: none; }
+  .lb-spill { position: absolute; left: 8px; right: 6px; bottom: 6px; z-index: 4; padding: 0 3px; background: var(--lb-sheet); color: var(--lb-course); font: 400 var(--lb-t-meta) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>

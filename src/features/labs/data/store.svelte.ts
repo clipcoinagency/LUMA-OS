@@ -407,12 +407,21 @@ export class MeridianStore {
 
   // ---------------------------------------------------------------- timer (lived time)
 
-  async startTimer(t: { itemId: string | null; title: string; area: Area }): Promise<void> {
+  async startTimer(t: { itemId: string | null; title: string; area: Area; sample?: boolean }): Promise<void> {
     const at = nowIso();
     const ops: Parameters<typeof lbatch>[0] = [];
     if (this.runningTimer) ops.push({ store: 'timers', put: [{ ...this.runningTimer, endedAt: at }] });
-    ops.push({ store: 'timers', put: [{ id: newLabsId('tm'), itemId: t.itemId, title: t.title, area: t.area, date: this.today, startedAt: at, endedAt: null }] });
+    ops.push({ store: 'timers', put: [{ id: newLabsId('tm'), itemId: t.itemId, title: t.title, area: t.area, date: this.today, startedAt: at, endedAt: null, ...(t.sample ? { sample: true } : {}) }] });
     await this.commit(lbatch(ops));
+  }
+  /** Timer pill "+5 min": count `min` more minutes on the running timer (moves its start earlier, never before its day). */
+  async nudgeTimer(min: number): Promise<void> {
+    const r = this.runningTimer;
+    if (!r) return;
+    const [y, m, d] = r.date.split('-').map(Number);
+    const midnight = new Date(y!, m! - 1, d!).getTime();
+    const startedAt = new Date(Math.max(midnight, Date.parse(r.startedAt) - min * 60_000)).toISOString();
+    await this.commit(lput('timers', { ...r, startedAt }));
   }
   async stopTimer(): Promise<void> {
     const r = this.runningTimer;
@@ -425,9 +434,10 @@ export class MeridianStore {
     const r = this.rhythmOn(date) ?? { date, energy: [], mood: null, sleepStart: null, sleepEnd: null, status: null, dayTypeId: null, note: '', closedAt: null, keptPct: null, updatedAt: '' };
     await this.commit(lput('rhythm', { ...r, ...patch, updatedAt: nowIso() }));
   }
-  tapEnergy(level: 1 | 2 | 3 | 4 | 5, at: number = this.nowMin): Promise<void> {
-    const r = this.rhythmOn(this.today);
-    return this.patchRhythm(this.today, { energy: [...(r?.energy ?? []), { at, level }] });
+  /** Log an energy tap (today by default; the Close screen of an earlier day passes that `date`). */
+  tapEnergy(level: 1 | 2 | 3 | 4 | 5, at: number = this.nowMin, date: DateKey = this.today): Promise<void> {
+    const r = this.rhythmOn(date);
+    return this.patchRhythm(date, { energy: [...(r?.energy ?? []), { at, level }] });
   }
   setStatus(status: LifeStatus, date: DateKey = this.today): Promise<void> { return this.patchRhythm(date, { status }); }
   setDayType(date: DateKey, dayTypeId: string | null): Promise<void> { return this.patchRhythm(date, { dayTypeId }); }
@@ -524,6 +534,17 @@ export class MeridianStore {
     for (const i of view.items) if (i.start !== null && i.end !== null && (i.date >= this.today || i.done)) spans.push({ date: i.date, start: i.start, end: i.end, area: i.area });
     for (const r of this.rhythm) if (r.date >= from && r.date <= to && r.sleepEnd !== null) spans.push({ date: r.date, start: 0, end: r.sleepEnd, area: 'sleep' });
     return spans;
+  }
+
+  /** The whole year read from Life OS (read-only, not kept in the store) for the Year Ribbon lenses (line/zoom/year.ts):
+   *  the year's LifeView plus expense totals per day (Spending lens) in the Life OS currency. */
+  async yearSource(year: number): Promise<{ view: LifeView; expenses: { date: DateKey; amountMinor: number }[]; currency: string }> {
+    const from = `${year}-01-01` as DateKey, to = `${year}-12-31` as DateKey;
+    const raw = await fetchLife(from, to, this.today);
+    const view = buildLife(raw, { placements: this.placements, shelf: this.shelfItems, timers: this.timers }, this.today);
+    const expenses = raw.txns.filter((t) => t.type === 'expense' && t.currency === raw.currency && t.date >= from && t.date <= to && t.amountMinor > 0)
+      .map((t) => ({ date: t.date, amountMinor: t.amountMinor }));
+    return { view, expenses, currency: raw.currency };
   }
 }
 

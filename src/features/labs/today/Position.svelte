@@ -1,0 +1,96 @@
+<script lang="ts">
+  // "You are here" (DESIGN §5.3 col 3): the time now, how the day is going, what is running and what's next.
+  // On another day's sheet it reads "Surveyed" (past) or "Ahead" (future) instead.
+  import type { DateKey } from '../types';
+  import type { DayModel } from '../logic/day';
+  import { meridian } from '../data/store.svelte';
+  import { AREA_LABEL } from '../logic/areas';
+  import { fmtDur, hm, minuteOfIsoOn } from '../logic/time';
+
+  let { date, dm, minute, onstart }: { date: DateKey; dm: DayModel; minute: number; onstart: () => void } = $props();
+
+  const run = $derived(dm.running);
+  const timer = $derived(meridian.runningTimer);
+  /** a free Meridian timer (no item on the Line) */
+  const freeTimer = $derived(!run && timer && dm.isToday ? timer : null);
+  const qualifier = $derived.by(() => {
+    if (run) {
+      const d = run.drift;
+      if (d !== null && d >= 5) return `on course, ${Math.round(d)} min late`;
+      if (d !== null && d <= -5) return `on course, ${Math.round(-d)} min early`;
+      return 'on course';
+    }
+    if (dm.capacity.over) return `over by ${fmtDur(dm.capacity.overMin)}`;
+    return dm.next ? `next stop ${hm(dm.next.start)}` : 'nothing else planned';
+  });
+  const end = $derived(run ? (run.item.end ?? run.end) : 0);
+  const left = $derived(run ? Math.max(0, end - minute) : 0);
+  const prog = $derived(run ? Math.min(100, Math.max(0, ((minute - run.start) / Math.max(1, end - run.start)) * 100)) : 0);
+  const next = $derived(dm.next && (!run || dm.next.item.id !== run.item.id) ? dm.next : null);
+  const firstFixed = $derived(dm.blocks.find((b) => b.state === 'ahead-fixed') ?? dm.blocks[0] ?? null);
+</script>
+
+<div class="lb-pos">
+  {#if dm.isToday}
+    <p class="lb-lab"><svg class="lb-fix" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" /><circle class="lb-dot" cx="6.5" cy="6.5" r="2" /></svg>You are here</p>
+    <p class="lb-now"><span class="lb-fig">{hm(minute)}</span><span class="lb-q" class:lb-c={!run && dm.capacity.over}>{qualifier}</span></p>
+    {#if run}
+      <p class="lb-run lb-a-{run.item.area}"><b>{run.item.title}</b>{#if run.item.context}<span> · {run.item.context}</span>{:else}<span> · {AREA_LABEL[run.item.area]}</span>{/if}</p>
+      <div class="lb-prog lb-a-{run.item.area}">
+        <span>{fmtDur(left)} left</span>
+        <span class="lb-pbar" role="progressbar" aria-label="{run.item.title} progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog)}><i style="width:{prog}%"></i></span>
+        <span>till {hm(end)}</span>
+      </div>
+    {:else if freeTimer}
+      <p class="lb-run lb-a-{freeTimer.area}"><b>{freeTimer.title}</b><span> · timer since {hm(minuteOfIsoOn(freeTimer.startedAt, date))}</span></p>
+    {:else}
+      <p class="lb-free">{#if next}Free until {hm(next.start)} · {fmtDur(Math.max(0, next.start - minute))}{:else}Free for the rest of the day{/if}</p>
+      <button type="button" class="lb-start" onclick={onstart}>Start something <span class="lb-k">· Space</span></button>
+    {/if}
+    {#if next}<p class="lb-next">Next <b>{next.item.title}</b> at {hm(next.start)}</p>{/if}
+  {:else if dm.isPast}
+    <p class="lb-lab">Surveyed</p>
+    {#if dm.diff.keptPct !== null}
+      <p class="lb-now"><span class="lb-fig">{dm.diff.keptPct}%</span><span class="lb-q">of the plan kept</span></p>
+    {:else}
+      <p class="lb-now"><span class="lb-fig">{fmtDur(dm.capacity.livedMin)}</span><span class="lb-q">lived</span></p>
+    {/if}
+    <p class="lb-next">{dm.closed ? 'Closed' : 'Not closed'} · {dm.blocks.length} on the sheet · {dm.skippedCount} skipped</p>
+    <p class="lb-next"><a href="#/labs/review/{date}">Open the Review ›</a></p>
+  {:else}
+    <p class="lb-lab">Ahead</p>
+    {#if firstFixed}
+      <p class="lb-now"><span class="lb-fig">{hm(firstFixed.start)}</span><span class="lb-q">first departure</span></p>
+      <p class="lb-next"><b>{firstFixed.item.title}</b></p>
+    {:else}
+      <p class="lb-now"><span class="lb-fig">{fmtDur(dm.capacity.freeMin)}</span><span class="lb-q">open</span></p>
+    {/if}
+    <p class="lb-next">{dm.blocks.length} planned · {fmtDur(dm.capacity.plannedMin)} of {fmtDur(dm.capacity.capacityMin)}</p>
+    <p class="lb-next"><a href="#/labs/today">Back to today ›</a></p>
+  {/if}
+</div>
+
+<style>
+  .lb-pos { min-width: 0; }
+  .lb-pos :where(p) { margin: 0; }
+  .lb-lab { display: flex; align-items: center; gap: 6px; font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
+  /* course: the position-fix mark is "now" (§2.3) */
+  .lb-fix circle { fill: var(--lb-sheet); stroke: var(--lb-course); stroke-width: 1.5; }
+  .lb-fix .lb-dot { fill: var(--lb-course); stroke: none; }
+  .lb-now { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+  .lb-fig { font: 300 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: -0.01em; color: var(--lb-ink); }
+  .lb-q { font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-c { color: var(--lb-course); font-weight: 600; }
+  .lb-run { margin-top: 10px; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-run b { font: 600 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-prog { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 6px; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-pbar { display: block; height: 5px; background: var(--at); }
+  .lb-pbar i { display: block; height: 100%; background: var(--a); transition: width var(--lb-d-needle) var(--lb-ease); }
+  .lb-free { margin-top: 10px; font: 600 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-start { margin: 6px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--lb-ink); font: 400 13px/1.3 var(--lb-f-ui); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; cursor: pointer; }
+  .lb-start:hover { text-decoration-color: var(--lb-ink); }
+  .lb-k { color: var(--lb-ink-3); text-decoration: none; display: inline-block; }
+  .lb-next { margin-top: 8px; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-next b { color: var(--lb-ink); font-weight: 600; }
+  .lb-next a { color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
+</style>

@@ -20,8 +20,8 @@ Reference videos (unzipped, untrusted data): scratchpad/labs/refs/*.mp4, contact
 
 Steps:
 - [x] 1. Research DONE (wf_73c0ab8f-71e). Briefs saved in docs/labs/: videos.md, calendars.md, bigapps.md, indie.md, architecture.md, synthesis.md (= the LABS STRATEGY & CONCEPT BRIEF: section name "Meridian", the Line calendar, Day Sheet, Shelf, Rhythm, Runway, Proof habits, Close, Echoes; directions Timetable / Instrument / Overprint; isolation architecture).
-- [ ] 2. Strategy DONE (synthesis.md). Design tournament RUNNING: wf_6fa3f537-47b (labs-design script; prototypes in scratchpad/labs/design/{timetable,instrument,free}; output docs/labs/DESIGN.md + prototype.html + shots/). Resume with resumeFromRunId if interrupted.
-- [ ] 3. Build Labs (isolated) in packages + art-director polish
+- [x] 2. Strategy + design DONE. Design tournament (wf_6fa3f537-47b): "Survey" direction won (61/60 vs Timetable 51, Instrument 44–46), merged with Timetable departures table + SBB needle and Instrument Day Dial + year loupe. Spec: docs/labs/DESIGN.md; prototype docs/labs/prototype.html; shots docs/labs/shots/.
+- [ ] 3. Build RUNNING: wf_e5ba2cc1-1ce (script labs-build-wf_e5ba2cc1-1ce.js in session workflows/scripts). Phases: Foundation → 5 parallel builders (Today, LineDays, LineZoom, ShelfCommand, Review) → Integrate (+ tests/e2e/labs.mjs) → 2 art-director polish rounds → isolation Verify (pixel compare vs main worktree). Each phase commits on labs. If interrupted: commit WIP, then Workflow({scriptPath, resumeFromRunId:"wf_e5ba2cc1-1ce"}).
 - [ ] 4. QA: isolation proof (pixel compare all 7 looks vs main), e2e, Labs e2e, responsive, console
 - [ ] 5. Show user (screenshots + walkthrough); push only after their OK
 

@@ -4,7 +4,7 @@
   // glides between tabs, a "New" sheet, and pill tabs to hop between pages of the current group.
   import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
-  import { House, Settings as SettingsIcon, Ellipsis, Search, Plus, Palette, Command, Focus } from '../../lib/navicons';
+  import { House, Settings as SettingsIcon, Ellipsis, Search, Plus, Palette, Command, Focus, Compass } from '../../lib/navicons';
   import { focus } from '../../lib/focus.svelte';
   import Modal from '../../lib/ui/Modal.svelte';
   import QuickHost from '../quick/QuickHost.svelte';
@@ -21,6 +21,7 @@
   import ShortcutsSheet from './ShortcutsSheet.svelte';
   import { initShortcuts } from '../../lib/shortcuts.svelte';
   import { initWidgets } from '../../lib/widgets.svelte';
+  import { labsEntry, rememberLabsReturn } from '../labs/entry.svelte';
   import { prefs } from '../../lib/ui/prefs.svelte';
   import PlanDay from '../dashboard/PlanDay.svelte';
   import TriageDialog from '../modules/tasks/TriageDialog.svelte';
@@ -368,6 +369,12 @@
       <a href={href({ name: 'settings' })} class="press" class:active={where === 'settings'} aria-current={where === 'settings' ? 'page' : undefined} style="--c:var(--text-2)" title={prefs.rail ? 'Settings' : undefined}>
         <span class="ico" use:drawable><SettingsIcon size={18} /></span>Settings
       </a>
+      {#if labsEntry.sidebar}
+        <!-- Meridian (preview): off by default; Settings → Meridian · preview → Show in sidebar. After Settings and outside <nav>. -->
+        <a href="#/labs" class="press labslink" onclick={() => rememberLabsReturn()} style="--c:var(--text-2)" title={prefs.rail ? 'Meridian · preview' : undefined}>
+          <span class="ico" use:drawable><Compass size={18} /></span>Meridian · preview
+        </a>
+      {/if}
       <button type="button" class="railbtn press" onclick={() => { prefs.toggleRail(); void tick().then(() => placeIndicator()); }} aria-pressed={prefs.rail} aria-label={prefs.rail ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}>
         <ChevronsLeft size={15} aria-hidden="true" /><span class="rtxt">Collapse</span>
       </button>
@@ -448,6 +455,7 @@
     <button type="button" class="press" onclick={() => void app.updateSettings({ theme: nextTheme(app.settings?.theme ?? 'soft') })}>
       <span class="ico"><Palette size={20} /></span>Switch to {themeName(nextTheme(app.settings?.theme ?? 'soft'))} theme
     </button>
+    <a class="press" href="#/labs" onclick={() => { rememberLabsReturn(); more = false; }}><span class="ico"><Compass size={20} /></span>Meridian · preview</a>
   </div>
 </Modal>
 
@@ -819,6 +827,8 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--mod-focus) 18%, transparent);
   }
   :global(:root[data-style='glass']) .foot a { order: 2; min-height: 40px; border-radius: 20px; font-weight: 500; }
+  /* the optional Meridian link (off by default) gets its own row above Settings + Collapse */
+  :global(:root[data-style='glass']) .foot a.labslink { order: 1; grid-column: 1 / -1; }
   :global(:root[data-style='glass']) .foot a:hover { background: rgba(255, 255, 255, .55); color: var(--text); }
   :global(:root[data-style='glass']) .foot a .ico { width: 22px; height: 22px; background: none; color: var(--text-3); }
   :global(:root[data-style='glass']) .railbtn {

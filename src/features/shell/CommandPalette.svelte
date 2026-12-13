@@ -25,7 +25,8 @@
   import { listReminders } from '../../lib/domain/reminders';
   import { listRoutines } from '../../lib/domain/routines';
   import { openRunner } from '../routines/runner.svelte';
-  import { ListOrdered, CalendarRange } from '@lucide/svelte';
+  import { ListOrdered, CalendarRange, Compass } from '@lucide/svelte';
+  import { openLabs } from '../labs/entry.svelte';
   import { openWordOfYear } from '../year/yearUi.svelte';
   import { playDialogEnter, playDialogExit } from '../../lib/ui/modalfx';
   import { isGlass } from '../../lib/motion';
@@ -57,6 +58,8 @@
     if (ws.enabledModules.includes('tasks')) out.push({ id: 'a-triage', label: 'Triage tasks', hint: 'Plan', icon: ListChecks, color: 'var(--mod-tasks)', run: openTriage });
     out.push({ id: 'a-word', label: 'Set your word of the year', hint: 'Your year', icon: CalendarRange, color: 'var(--mod-goals)', run: openWordOfYear });
     out.push({ id: 'a-keys', label: 'Keyboard shortcuts', hint: 'Help', icon: Keyboard, color: 'var(--text-2)', run: () => { shortcuts.open = true; } });
+    // after a-keys, so the 14 rows shown on an empty search are unchanged; found by typing "meridian" or "labs"
+    out.push({ id: 'p-labs', label: 'Meridian · preview (Labs)', hint: 'Preview', icon: Compass, color: 'var(--text-2)', run: openLabs });
     return out;
   });
 

@@ -18,6 +18,7 @@ export type Route =
   | { name: 'routines' }            // guided step-by-step routines
   | { name: 'year' }                // the Year planner (word of the year, quarters, year at a glance, pixels, review)
   | { name: 'widget' }              // the small always-on-top "Today" window (pop-out)
+  | { name: 'labs'; page?: string; arg?: string }   // Meridian (preview): its own shell, outside AppShell
   | { name: 'settings'; section?: string }
   | { name: 'dev'; page: 'design' | 'data' };
 
@@ -36,6 +37,7 @@ export function parse(hash: string): Route {
   if (a === 'routines') return { name: 'routines' };
   if (a === 'year') return { name: 'year' };
   if (a === 'widget') return { name: 'widget' };
+  if (a === 'labs') return { name: 'labs', page: b, arg: parts[2] };
   if (a === 'settings') return { name: 'settings', section: b };
   if (a === 'dev') return { name: 'dev', page: b === 'data' ? 'data' : 'design' };
   return { name: 'dashboard' };
@@ -53,6 +55,7 @@ export function href(r: Route): string {
     case 'routines': return '#/routines';
     case 'year': return '#/year';
     case 'widget': return '#/widget';
+    case 'labs': return `#/labs${r.page ? '/' + r.page : ''}${r.page && r.arg ? '/' + r.arg : ''}`;
     case 'settings': return r.section ? `#/settings/${r.section}` : '#/settings';
     case 'dev': return `#/dev/${r.page}`;
   }
@@ -73,7 +76,7 @@ function pageKey(r: Route): string {
 /** How "deep" a page is, so going back to a shallower page can move the other way. */
 function depth(r: Route): number {
   if (r.name === 'dashboard') return 0;
-  if (r.name === 'dev' || r.name === 'widget') return 2;
+  if (r.name === 'dev' || r.name === 'widget' || r.name === 'labs') return 2;
   return 1;
 }
 

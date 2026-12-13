@@ -25,6 +25,7 @@
   import ResetFlow from './features/reset/ResetFlow.svelte';
   import { focus } from './lib/focus.svelte';
   import WidgetView from './features/widget/WidgetView.svelte';
+  import LabsApp from './features/labs/LabsApp.svelte';
   import RemindersPage from './features/reminders/RemindersPage.svelte';
   import RoutinesPage from './features/routines/RoutinesPage.svelte';
   import RoutineRunner from './features/routines/RoutineRunner.svelte';
@@ -119,7 +120,7 @@
   });
 </script>
 
-{#if route.name !== 'widget'}{#if glassOn}<GlassTable />{:else}<Aurora />{/if}{/if}
+{#if route.name !== 'widget' && route.name !== 'labs'}{#if glassOn}<GlassTable />{:else}<Aurora />{/if}{/if}
 {#if app.status === 'loading'}
   <div class="boot" aria-busy="true" aria-label="Opening Life OS"><div class="logo"><Logo size={72} /></div></div>
 {:else if app.status === 'error'}
@@ -136,6 +137,8 @@
   <div in:fade={{ duration: dur(250) }}><Onboarding /></div>
 {:else if route.name === 'widget'}
   <WidgetView />
+{:else if route.name === 'labs'}
+  <LabsApp />
 {:else}
   {#if app.staleWindow}
     <div class="stale" role="alert">Life OS was updated in another window. <button onclick={() => location.reload()}>Reload</button></div>

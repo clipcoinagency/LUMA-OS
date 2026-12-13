@@ -18,7 +18,8 @@
   import WidgetSettings from './WidgetSettings.svelte';
   import ExportCsv from './ExportCsv.svelte';
   import { shortcuts } from '../../lib/shortcuts.svelte';
-  import { Keyboard } from '@lucide/svelte';
+  import { Keyboard, Compass } from '@lucide/svelte';
+  import { labsEntry, openLabs } from '../labs/entry.svelte';
   import RestoreFlow from './RestoreFlow.svelte';
   import { backUpNow, lastBackupAt, undoLastChange } from './backupActions';
   import { toast } from '../../lib/ui/toast.svelte';
@@ -223,6 +224,12 @@
         <Button variant="danger" onclick={() => (resetAllOpen = true)}>{#snippet icon()}<Trash2 />{/snippet}Delete everything…</Button>
       </div>
     </div>
+  </Card>
+
+  <Card title="Meridian · preview" subtitle="An early look at a new planner: your whole life on one line of time. It reads your Life OS data and keeps its own data separately on this device.">
+    <div class="actions"><Button variant="primary" onclick={openLabs}>{#snippet icon()}<Compass />{/snippet}Open Meridian</Button></div>
+    <div class="gap"><Switch label="Show in sidebar" description="Adds a Meridian link under Settings in the sidebar on large screens." checked={labsEntry.sidebar} onchange={(v) => labsEntry.setSidebar(v)} /></div>
+    <p class="meta gap">Meridian follows your system's light or dark setting. Its data is not part of Life OS backups.</p>
   </Card>
 
   <Card title="About">

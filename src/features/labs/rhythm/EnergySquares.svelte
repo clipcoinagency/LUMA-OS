@@ -35,7 +35,7 @@
     {/each}
   </span>
   {#if showLine}
-    <span class="lb-en-line">{#if last}Logged {last.level} · {WORD[last.level]} at {hm(last.at)}{#if taps.length > 1} · {taps.length} taps{/if}{:else}Tap how you feel: 1 low, 5 high{/if}</span>
+    <span class="lb-en-line">{#if last}Logged {last.level} · {WORD[last.level]} at {hm(last.at)}{#if taps.length > 1}{' '}· {taps.length} taps{/if}{:else}Tap how you feel: 1 low, 5 high{/if}</span>
   {/if}
   <span class="lb-en-sr" role="status" aria-live="polite">{said}</span>
 </span>

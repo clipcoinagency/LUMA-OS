@@ -41,7 +41,7 @@
     const d = meridian.day(date);
     const rh = meridian.rhythmOn(date);
     const closed = !!rh?.closedAt;
-    return { date, d, rh, closed, status: meridian.statusOn(date).status, keptPct: date > today ? null : closed ? (rh?.keptPct ?? null) : d.diff.keptPct };
+    return { date, d, rh, closed, status: meridian.statusOn(date).status, keptPct: date > today ? null : closed ? (rh?.keptPct ?? d.diff.keptPct) : d.diff.keptPct };
   }));
   const past = $derived(days.filter((x) => x.date <= today));
   const h0 = $derived(Math.floor(meridian.prefs.wakeMin / 60));
@@ -200,7 +200,7 @@
         <div class="lb-cw-hd"><h2>Rhythm</h2><a class="lb-cw-link" href={href('rhythm')}>Log energy, mood, sleep ›</a></div>
         <dl class="lb-cw-rh">
           <div><dt>Energy</dt><dd>{rhythm.energy !== null ? `${rhythm.energy} of 5` : '—'} <span>{rhythm.taps} {rhythm.taps === 1 ? 'tap' : 'taps'}</span></dd></div>
-          <div><dt>Mood</dt><dd>{rhythm.mood !== null ? MOOD_WORD[Math.round(rhythm.mood) as Mood] : '—'}{#if rhythm.mood !== null} <span>{rhythm.mood} of 5</span>{/if}</dd></div>
+          <div><dt>Mood</dt><dd>{rhythm.mood !== null ? MOOD_WORD[Math.round(rhythm.mood) as Mood] : '—'}{#if rhythm.mood !== null}{' '}<span>{rhythm.mood} of 5</span>{/if}</dd></div>
           <div><dt>Slept</dt><dd>{rhythm.slept !== null ? fmtDur(rhythm.slept) : '—'} <span>a night</span></dd></div>
         </dl>
       </section>
@@ -208,7 +208,7 @@
       <section class="lb-cw-sec lb-cw-carry" aria-label="Carry into next week">
         <div class="lb-cw-hd"><h2>Carry into next week</h2><span>{carryRows.length ? `${carryRows.length} unfinished · T S D` : ''}</span></div>
         {#if carryRows.length}
-          <p class="lb-cw-after" class:lb-cw-over={after.overMin > 0}>{fmtDayShort(target.date)} after carrying: <b>{fmtDur(after.plannedMin)} / {fmtDur(after.capacityMin)}</b>{#if after.overMin > 0} · over by {fmtDur(after.overMin)}{/if}</p>
+          <p class="lb-cw-after" class:lb-cw-over={after.overMin > 0}>{fmtDayShort(target.date)} after carrying: <b>{fmtDur(after.plannedMin)} / {fmtDur(after.capacityMin)}</b>{#if after.overMin > 0}{' '}· over by {fmtDur(after.overMin)}{/if}</p>
           <CarryList rows={carryRows} {choices} {defaults} target={target.label} touch={vw < 1200} onchoose={(id, c) => (picked = { ...picked, [id]: c })} />
           <p class="lb-cw-go"><LbButton variant="primary" size={vw < 768 ? 'touch' : 'lg'} disabled={busy} onclick={carry}>{busy ? 'Carrying…' : `Carry ${carryRows.length} ${carryRows.length === 1 ? 'decision' : 'decisions'}`}</LbButton></p>
         {:else}

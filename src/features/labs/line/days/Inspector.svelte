@@ -119,7 +119,7 @@
         {:else}
           <h2 class="lb-in-title">{it.title}</h2>
         {/if}
-        <p class="lb-in-sub">{AREA_LABEL[it.area]} · {SOURCE_LABEL[it.sourceKind]}{it.sample ? ' · sample' : ''} · {fmtDayShort(it.date)}</p>
+        <p class="lb-in-sub">{AREA_LABEL[it.area]} · {SOURCE_LABEL[it.sourceKind]}{it.sample && it.sourceKind !== 'sample' ? ' · sample' : ''} · {fmtDayShort(it.date)}</p>
       </div>
     </header>
 

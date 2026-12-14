@@ -60,8 +60,10 @@
 
 <style>
   .lb-fit { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: start; margin-top: 14px; }
-  .lb-num { margin: 0; display: flex; align-items: baseline; gap: 4px; font: 300 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: -0.01em; color: var(--lb-ink); }
-  .lb-pct { font: 400 14px/1 var(--lb-f-ui); letter-spacing: 0; color: var(--lb-ink-2); }
+  /* the flap digits are clipped boxes (no usable baseline), so "% fit" sits on the numeral's baseline by padding */
+  .lb-num { margin: 0; display: flex; align-items: flex-end; gap: 4px; font: 300 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: -0.01em; color: var(--lb-ink); }
+  .lb-pct { padding-bottom: 6px; font: 400 14px/1 var(--lb-f-ui); letter-spacing: 0; color: var(--lb-ink-2); }
+  .lb-phone .lb-pct { padding-bottom: 4px; }
   .lb-barwrap { padding-top: 12px; min-width: 0; margin-right: 0; }
   .lb-bar { position: relative; height: 12px; border: 1px solid var(--lb-ink); background: var(--lb-sheet); box-sizing: border-box; }
   .lb-bar i { position: absolute; top: 0; bottom: 0; display: block; }

@@ -69,7 +69,12 @@
 </ul>
 
 <style>
-  .lb-cy { list-style: none; margin: 0; padding: 0; }
+  .lb-cy { list-style: none; margin: 0; padding: 0; container-type: inline-size; }
+  /* a wide column (tablet, Week review on one column): the control sits on the item's line */
+  @container (min-width: 600px) {
+    .lb-cy-row { grid-template-columns: 9px minmax(0, 1fr) auto 320px; grid-template-areas: 'sq txt dur seg'; column-gap: 16px; }
+    .lb-cy-d { align-self: center; margin-top: 0; }
+  }
   .lb-cy-row {
     display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; grid-template-areas: 'sq txt dur' '. seg seg'; column-gap: 8px; row-gap: 6px;
     align-items: center; padding: 8px 0; border-bottom: 1px solid var(--lb-rule-2);

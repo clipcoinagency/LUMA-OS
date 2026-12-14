@@ -50,9 +50,14 @@ describe('labs shelf: one list from three sources', () => {
     const again = buildShelfRows({ mine: [mine(goalShelfId('g1', 'm2'), { group: 'goal' })], placements: [placement(goalShelfId('g1', 'm2'))], tasks: [], goals: [goal()], today });
     expect(again).toEqual([]);
   });
+  it('a Meridian item filed as carried counts its days', () => {
+    const r = buildShelfRows({ mine: [mine('sh_c', { group: 'carried' })], placements: [], tasks: [], goals: [], today });
+    expect(r[0]!.carriedDays).toBe(5);
+    expect(rowSub(r[0]!, today)).toBe('Carried 5 days · Home');
+  });
   it('marks sample rows', () => {
     const r = buildShelfRows({ mine: [mine('sh_s', { sample: true, group: 'carried' })], placements: [], tasks: [], goals: [], today });
-    expect(rowSub(r[0]!, today)).toBe('Sample · Carried · Home');
+    expect(rowSub(r[0]!, today)).toBe('Sample · Carried 5 days · Home');
   });
 });
 
@@ -147,6 +152,17 @@ describe('labs command bar', () => {
     const b = buildResults('sync google calendar', 'any', ctx);
     expect(b.rows[0]).toMatchObject({ kind: 'Not in preview', disabled: true, reason: 'needs servers or AI' });
     expect(firstEnabled(b.rows)).toBe(1);
+  });
+  it('plain words naming a command select it; anything with a time or amount selects the parse row', () => {
+    const z = buildResults('zoom days', 'any', ctx);
+    expect(z.rows[0]!.kind).toBe('Create');
+    expect(z.rows[z.pick]!.action).toEqual({ type: 'zoom', zoom: 2 });
+    const rf = buildResults('reflow', 'any', ctx);
+    expect(rf.rows[rf.pick]!.action).toEqual({ type: 'run', id: 'reflow' });
+    expect(buildResults('call Mum sat 6pm 20m', 'any', ctx).pick).toBe(0);
+    expect(buildResults('passport photos #home', 'any', ctx).pick).toBe(0);
+    expect(buildResults('sync google calendar', 'any', ctx).pick).toBe(1);
+    expect(buildResults('zoom days', 'add', ctx).pick).toBe(0);
   });
   it('empty input shows the pages and the main actions', () => {
     const r = buildResults('', 'any', ctx);

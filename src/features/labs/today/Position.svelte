@@ -6,6 +6,7 @@
   import { meridian } from '../data/store.svelte';
   import { AREA_LABEL } from '../logic/areas';
   import { fmtDur, hm, minuteOfIsoOn } from '../logic/time';
+  import { dueNow, serviceQualifier } from './sheet';
 
   let { date, dm, minute, onstart }: { date: DateKey; dm: DayModel; minute: number; onstart: () => void } = $props();
 
@@ -13,14 +14,12 @@
   const timer = $derived(meridian.runningTimer);
   /** a free Meridian timer (no item on the Line) */
   const freeTimer = $derived(!run && timer && dm.isToday ? timer : null);
+  /** a planned slot that covers now but hasn't started */
+  const due = $derived(!run && dm.isToday ? dueNow(dm.blocks, minute) : null);
   const qualifier = $derived.by(() => {
-    if (run) {
-      const d = run.drift;
-      if (d !== null && d >= 5) return `on course, ${Math.round(d)} min late`;
-      if (d !== null && d <= -5) return `on course, ${Math.round(-d)} min early`;
-      return 'on course';
-    }
+    if (run) return serviceQualifier(run.drift);
     if (dm.capacity.over) return `over by ${fmtDur(dm.capacity.overMin)}`;
+    if (due) return `not started, due since ${hm(due.start)}`;
     return dm.next ? `next stop ${hm(dm.next.start)}` : 'nothing else planned';
   });
   const end = $derived(run ? (run.item.end ?? run.end) : 0);
@@ -43,6 +42,9 @@
       </div>
     {:else if freeTimer}
       <p class="lb-run lb-a-{freeTimer.area}"><b>{freeTimer.title}</b><span> · timer since {hm(minuteOfIsoOn(freeTimer.startedAt, date))}</span></p>
+    {:else if due}
+      <p class="lb-run lb-a-{due.item.area}"><b>{due.item.title}</b><span> · planned {hm(due.start)}–{hm(due.end)}</span></p>
+      <button type="button" class="lb-start" onclick={onstart}>Start {due.item.title} <span class="lb-k">· Space</span></button>
     {:else}
       <p class="lb-free">{#if next}Free until {hm(next.start)} · {fmtDur(Math.max(0, next.start - minute))}{:else}Free for the rest of the day{/if}</p>
       <button type="button" class="lb-start" onclick={onstart}>Start something <span class="lb-k">· Space</span></button>

@@ -13,6 +13,7 @@
   import type { ShelfSort } from '../types';
   import LbSegmented from '../ui/LbSegmented.svelte';
   import LbKey from '../ui/LbKey.svelte';
+  import LbButton from '../ui/LbButton.svelte';
   import LbPopover from '../ui/LbPopover.svelte';
   import TokenField from '../command/TokenField.svelte';
   import { arrangeShelf, durOf, gapSlots, rowSub, rowSubShort, shelfSummary, type ShelfRow } from './shelf';
@@ -20,11 +21,13 @@
   import { liftable } from './press';
   import { shelfUi } from './ui.svelte';
 
-  let { variant = 'panel', head = true, onclose, onlift }: {
+  let { variant = 'panel', head = true, sorts = true, onclose, onlift }: {
     /** panel = docked desktop · drawer = tablet overlay · phone = bottom sheet */
     variant?: 'panel' | 'drawer' | 'phone';
     /** draw the head here (the phone sheet draws it in its own fixed head) */
     head?: boolean;
+    /** show the sort control (the phone sheet hides it while peeking, so the peek shows two rows) */
+    sorts?: boolean;
     onclose?: () => void;
     /** a row was lifted by touch (the phone sheet collapses to its peek) */
     onlift?: () => void;
@@ -131,12 +134,15 @@
         {#if onclose && variant === 'panel'}
           <button type="button" class="lb-sl-hide" onclick={onclose} title="Hide the Shelf (\)" aria-label="Hide the Shelf"><LbKey keys="\" /></button>
         {/if}
+        {#if onclose && variant === 'drawer'}
+          <span class="lb-sl-close"><LbButton size="touch" variant="quiet" onclick={onclose} title="Close the Shelf (\ or Esc)">Close</LbButton></span>
+        {/if}
       </div>
       {#if view.count > 0}
         <div class="lb-sl-sort"><LbSegmented options={SORTS} value={meridian.prefs.shelfSort} onchange={(v) => meridian.setPrefs({ shelfSort: v })} label="Sort the Shelf" size={variant === 'phone' ? 'touch' : 'md'} /></div>
       {/if}
     </div>
-  {:else if view.count > 0}
+  {:else if view.count > 0 && sorts}
     <div class="lb-sl-sort lb-sl-sort-pad"><LbSegmented options={SORTS} value={meridian.prefs.shelfSort} onchange={(v) => meridian.setPrefs({ shelfSort: v })} label="Sort the Shelf" size="touch" /></div>
   {/if}
 
@@ -227,9 +233,10 @@
   .lb-sl-sum { margin-left: auto; font: 400 12px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; }
   .lb-sl-hide { align-self: center; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; cursor: pointer; }
   .lb-sl-sort { margin-top: 10px; }
+  .lb-sl-close { align-self: center; margin: -8px -8px -8px 4px; }
   .lb-sl-sort-pad { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--lb-rule-2); }
   .lb-sl-sort :global(.lb-seg) { display: flex; width: 100%; }
-  .lb-sl-sort :global(.lb-seg button) { flex: 1; justify-content: center; }
+  .lb-sl-sort :global(.lb-seg button) { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding: 0 6px; }
 
   .lb-sl-placing {
     flex: none; display: grid; gap: 4px; padding: 8px 16px; border-bottom: 1px solid var(--lb-rule); background: var(--lb-sheet);

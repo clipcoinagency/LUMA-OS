@@ -25,10 +25,14 @@
     for (let h = Math.ceil(lo / 180) * 3; h * 60 <= hi; h += 3) out.push(h * 60);
     return out;
   });
+  // the strip's width in px: a gap shows its label only when the label fits inside its box (the button keeps the full
+  // text as its accessible name and title either way)
+  let w = $state(0);
+  const labelFits = (g: { start: number; end: number }, text: string) => ((Math.min(hi, g.end) - Math.max(lo, g.start)) / Math.max(1, hi - lo)) * w >= text.length * 6 + 8;
   const showNow = $derived(date === meridian.today && meridian.nowMin > lo && meridian.nowMin < hi);
 </script>
 
-<div class="lb-gs" role="group" aria-label={label}>
+<div class="lb-gs" role="group" aria-label={label} bind:clientWidth={w}>
   <div class="lb-gs-track" aria-hidden="true">
     {#each day.blocks as b (b.item.id)}
       <i class="lb-gs-b lb-a-{b.item.area}" class:lb-gs-lived={b.state === 'lived' || b.state === 'running'} class:lb-gs-flex={b.state === 'ahead-flexible'}
@@ -43,7 +47,7 @@
         aria-disabled={!fits || undefined} title="{hm(g.start)}–{hm(g.end)} · {fmtDur(g.min)} free{fits ? '' : ' · too short'}"
         aria-label="{hm(g.start)} to {hm(g.end)}, {fmtDur(g.min)} free{fits ? `. Place here` : ', too short'}"
         onclick={() => { if (fits) onpick(g.start); }}>
-        <span>{fmtDur(g.min)}</span>
+        {#if labelFits(g, fmtDur(g.min))}<span>{fmtDur(g.min)}</span>{/if}
       </button>
     {:else}
       <p class="lb-gs-none">No free gap {date === meridian.today ? 'left today' : 'that day'}.</p>
@@ -56,8 +60,8 @@
 
 <style>
   .lb-gs { position: relative; }
-  .lb-gs-track { position: relative; height: 16px; border-bottom: 1px solid var(--lb-rule); }
-  .lb-gs-b { position: absolute; top: 2px; bottom: 2px; display: block; box-sizing: border-box; background: var(--lb-sheet); border: 1px solid var(--a); }
+  .lb-gs-track { position: relative; height: 16px; border-bottom: 1px solid var(--lb-rule); background: var(--lb-sheet); }
+  .lb-gs-b { position: absolute; top: 1px; bottom: 1px; display: block; box-sizing: border-box; background: var(--lb-sheet); border: 1px solid var(--a); }
   .lb-gs-flex { border-style: dashed; }
   .lb-gs-lived { background: var(--a); }
   .lb-gs-buf { border: 1px solid var(--lb-a-buf); background: repeating-linear-gradient(135deg, var(--lb-a-buf) 0 1px, transparent 1px 5px); }

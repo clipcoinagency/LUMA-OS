@@ -26,8 +26,8 @@
 
 <header class="lb-rm">
   <div class="lb-rm-date">
-    <h1 class="lb-rm-h"><span class="lb-rm-k">{kicker} ·</span> <b>{strong}</b>{#if rest} {rest}{/if}</h1>
-    <p class="lb-rm-sub">{sub}{#if subDim} <span>{subDim}</span>{/if}</p>
+    <h1 class="lb-rm-h"><span class="lb-rm-k">{kicker} ·</span> <b>{strong}</b>{#if rest}{' '}{rest}{/if}</h1>
+    <p class="lb-rm-sub">{sub}{#if subDim}{' '}<span>{subDim}</span>{/if}</p>
     {#if chips}<div class="lb-rm-chips">{@render chips()}</div>{/if}
   </div>
   <div class="lb-rm-voice">
@@ -43,8 +43,9 @@
     padding: 0 0 14px; border-bottom: 1px solid var(--lb-ink);
   }
   .lb-rm-date { padding-right: 28px; }
-  .lb-rm-h { --lb-h-weight: 300; --lb-h-track: -0.02em; font: 300 40px/0.95 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
-  .lb-rm-h b { font-weight: 600; }
+  /* .lb-rm .lb-rm-h: the guarded heading reset compiles to :-webkit-any(h1…) too, which ties a single class */
+  .lb-rm .lb-rm-h { --lb-h-weight: 300; --lb-h-track: -0.02em; font: 300 40px/0.95 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
+  .lb-rm .lb-rm-h b { font-weight: 600; }
   .lb-rm-k { font-weight: 300; color: var(--lb-ink-2); }
   .lb-rm-sub { margin: 8px 0 0; font: 400 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-rm-sub span { color: var(--lb-ink-3); }
@@ -63,7 +64,7 @@
   @media (max-width: 767px) {
     .lb-rm { grid-template-columns: minmax(0, 1fr); }
     .lb-rm-tools { grid-row: 1; align-items: stretch; }
-    .lb-rm-h { font-size: 30px; white-space: normal; }
+    .lb-rm .lb-rm-h { font-size: 30px; white-space: normal; }
     .lb-rm-date { padding-right: 0; }
     .lb-rm-sub { font-size: 14px; }
     .lb-rm-voice { grid-row: 3; }

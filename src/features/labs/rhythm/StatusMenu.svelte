@@ -61,7 +61,7 @@
     {/each}
     <div class="lb-sep"></div>
     <p class="lb-st-foot">
-      Capacity {fmtDayShort(date)}: <b>{fmtDur(cap.capacityMin)}</b>{#if cap.reason} · {STATUS_LABEL[cap.reason]}{/if}
+      Capacity {fmtDayShort(date)}: <b>{fmtDur(cap.capacityMin)}</b>{#if cap.reason}{' '}· {STATUS_LABEL[cap.reason]}{/if}
       {#if st.since && st.status !== 'active'}<br />Since {fmtDayShort(st.since)}{st.status === 'rest' ? ' · ends by itself after 7 days' : ''}{/if}
     </p>
   </div>
@@ -74,7 +74,7 @@
     transition: background-color var(--lb-d-step) var(--lb-ease);
   }
   .lb-st-chip:hover { background: var(--lb-page-2); }
-  .lb-st-caret { font-size: 10px; color: var(--lb-ink-2); }
+  .lb-st-caret { font-size: 11px; color: var(--lb-ink-2); }
   .lb-st-head { margin: 0 12px 4px; font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-2); display: flex; justify-content: space-between; }
   .lb-st-head span { font-weight: 400; text-transform: none; letter-spacing: .01em; color: var(--lb-ink-3); }
   .lb-st-menu .lb-st-row { min-height: 40px; align-items: center; padding-top: 4px; padding-bottom: 4px; }
@@ -88,6 +88,7 @@
   .lb-st-foot b { color: var(--lb-ink); font-weight: 600; }
   @media (max-width: 767px) {
     .lb-st-chip { height: 32px; font-size: 13px; }
+    .lb-st-caret { font-size: 12px; }
     .lb-st-menu .lb-st-row { min-height: 48px; }
     .lb-st-e { font-size: 12px; }
   }

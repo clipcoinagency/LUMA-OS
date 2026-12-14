@@ -85,7 +85,7 @@
     <div><dt>Amount</dt><dd class="lb-tr-amount">{facts.amount}</dd></div>
     <div><dt>Repeats</dt><dd class="lb-tr-repeat">{facts.repeats}</dd></div>
     <div><dt>Next</dt><dd class="lb-tr-when">{facts.next}</dd></div>
-    <div><dt>Area</dt><dd class="lb-tr-area">{facts.area === '—' ? AREA_LABEL[row.area] : facts.area}{#if facts.areaGuess || facts.area === '—'}<span class="lb-tr-guess"> guessed</span>{/if}</dd></div>
+    <div><dt>Area</dt><dd class="lb-tr-area">{facts.area === '—' ? AREA_LABEL[row.area] : facts.area}{#if facts.areaGuess || facts.area === '—'}<span class="lb-tr-guess">guessed</span>{/if}</dd></div>
   </dl>
 
   {#if editable}
@@ -135,7 +135,7 @@
   .lb-tr-repeat { color: var(--lb-a-body); }
   .lb-tr-amount { color: var(--lb-a-money); }
   .lb-tr-area { color: var(--lb-a-home); }
-  .lb-tr-guess { font-weight: 400; font-size: 11px; color: var(--lb-ink-3); }
+  .lb-tr-guess { margin-left: 4px; font-weight: 400; font-size: 11px; color: var(--lb-ink-3); }
   .lb-tr-set { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; }
   .lb-tr-set :global(.lb-seg) { flex-wrap: wrap; }
   .lb-tr-lab { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); }

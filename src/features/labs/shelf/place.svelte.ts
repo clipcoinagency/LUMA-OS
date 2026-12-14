@@ -4,7 +4,7 @@
 //    item. The Line's day columns call placeShelfPayload() from their drop handler for `kind: 'shelf'` payloads.
 //  - rowsNow(): the live Shelf rows from the store.
 //  - addLine(), addDump(), dropRow(), makeTaskRow(), placeMany(), unplaceToShelf(): the Shelf panel/page actions.
-//    The only Life OS write here is makeTaskRow() (meridian.makeTask → createTask, an explicit user action).
+//    The only Life OS write here is makeTaskRow() (meridian.makeTask, the store's task writer; an explicit user action).
 //  - keyPlace: keyboard placement (DESIGN §8.7). Enter on a Shelf row starts it; ←/→ day, ↑/↓ 15 min, Shift+↑/↓ 1 h,
 //    Enter places, Esc cancels. While it runs it publishes the landing through labsDnd (active/hint/overId) so a day
 //    column draws the landing shadow exactly as for a pointer drag, and it speaks the target for screen readers.
@@ -196,7 +196,7 @@ export async function dropRow(r: ShelfRow): Promise<boolean> {
   return true;
 }
 
-/** "Make task": file a Meridian Shelf row into Life OS Tasks (explicit user action → createTask). */
+/** "Make task": file a Meridian Shelf row into Life OS Tasks (explicit user action, via meridian.makeTask). */
 export async function makeTaskRow(r: ShelfRow, due: DateKey | null = null): Promise<boolean> {
   if (r.kind === 'task') return false;
   if (r.sample || r.shelf?.sample) { lbToast.show('Sample rows stay in Meridian; nothing from the sample week goes to Life OS.'); return false; }

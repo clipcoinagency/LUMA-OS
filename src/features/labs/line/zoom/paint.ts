@@ -64,47 +64,58 @@ export interface Bitmap { width: number; height: number; data: Uint8ClampedArray
 
 /** Paint the ribbon for `lens` into an RGBA bitmap. Normal: width = days, height = STRIPE_PX (time runs down).
  *  Rotated (phone): width = STRIPE_PX (time runs across), height = days. */
+const ROW0 = Int32Array.from({ length: CELLS_PER_DAY }, (_, q) => cellRow(q));
+const ROW1 = Int32Array.from({ length: CELLS_PER_DAY }, (_, q) => cellRow(q) + cellRows(q));
+const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+/** An opaque colour packed for a Uint32 view over RGBA bytes. */
+const pack = (c: Rgb): number => (LITTLE ? ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0 : ((c[0] << 24) | (c[1] << 16) | (c[2] << 8) | 255) >>> 0);
+
 export function paintRibbon(y: YearModel, lens: YearLens, p: Palette, rotated = false): Bitmap {
   const days = y.dates.length;
   const width = rotated ? STRIPE_PX : days, height = rotated ? days : STRIPE_PX;
   const data = new Uint8ClampedArray(width * height * 4);
-  const put = (day: number, row: number, c: Rgb) => {
-    const x = rotated ? row : day, yy = rotated ? day : row;
-    const o = (yy * width + x) * 4;
-    data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = 255;
+  const px = new Uint32Array(data.buffer);
+  // a day's stripe is a run of STRIPE_PX pixels: contiguous when rotated, strided by `width` otherwise
+  const fill = (d: number, r0: number, r1: number, c: number) => {
+    if (rotated) { px.fill(c, d * width + r0, d * width + r1); return; }
+    for (let o = r0 * width + d, e = r1 * width + d; o < e; o += width) px[o] = c;
   };
-  const tint: Record<number, Rgb> = {};
-  for (const code of Object.keys(p.area)) tint[Number(code)] = mix(p.area[Number(code)]!, p.sheet, 0.3);
-  const shades = lens === 'lived' || lens === 'habits' ? [] : lensShades(p, lens);
-  const rows = y.habitRows.length;
+  const sheet = pack(p.sheet), sleep = pack(p.sleep), rule2 = pack(p.rule2), tick = pack(p.area[CELL.body]!);
+  const solid: number[] = [], tint: number[] = [];
+  for (const code of Object.keys(p.area)) { const k = Number(code); solid[k] = pack(p.area[k]!); tint[k] = pack(mix(p.area[k]!, p.sheet, 0.3)); }
+  const shadesRgb = lens === 'lived' || lens === 'habits' ? [] : lensShades(p, lens);
+  const shades = shadesRgb.map(pack), shadesPlan = shadesRgb.map((c) => pack(mix(c, p.sheet, 0.45)));
+  const rows = y.habitRows.length, band = rows ? STRIPE_PX / rows : 0;
 
+  const cells = y.cells, mask = y.planMask;
+  // colour lookup by cell code (0–7) + 8 when the cell is only planned; Busyness rewrites the area entries per day
+  const lut = new Uint32Array(16);
+  lut[0] = lut[8] = sheet; lut[7] = lut[15] = sleep;
+  for (let c = 1; c <= 6; c++) { lut[c] = solid[c] ?? sheet; lut[c + 8] = tint[c] ?? sheet; }
+  const busy = lens === 'busy', timeLens = busy || lens === 'lived';
   for (let d = 0; d < days; d++) {
-    const ahead = d > y.todayIx;
-    if (lens === 'lived' || lens === 'busy') {
-      const step = lens === 'busy' ? y.steps.busy[d]! : 0;
-      for (let q = 0; q < CELLS_PER_DAY; q++) {
-        const k = d * CELLS_PER_DAY + q, code = y.cells[k]!;
-        let c: Rgb;
-        if (code === CELL.empty) c = p.sheet;
-        else if (code === CELL.sleep) c = p.sleep;
-        else if (lens === 'busy') c = y.planMask[k] ? mix(shades[Math.max(0, step - 1)]!, p.sheet, 0.45) : shades[Math.max(0, step - 1)]!;
-        else c = y.planMask[k] ? tint[code]! : p.area[code]!;
-        for (let r = cellRow(q), e = r + cellRows(q); r < e; r++) put(d, r, c);
+    if (timeLens) {
+      if (busy) {
+        const s = Math.max(0, y.steps.busy[d]! - 1);
+        for (let c = 1; c <= 6; c++) { lut[c] = shades[s] ?? sheet; lut[c + 8] = shadesPlan[s] ?? sheet; }
+      }
+      const base = rotated ? d * width : d;
+      for (let q = 0, k = d * CELLS_PER_DAY; q < CELLS_PER_DAY; q++, k++) {
+        const c = lut[cells[k]! + (mask[k]! << 3)]!;
+        if (rotated) px.fill(c, base + ROW0[q]!, base + ROW1[q]!);
+        else for (let o = ROW0[q]! * width + base, e = ROW1[q]! * width + base; o < e; o += width) px[o] = c;
       }
     } else if (lens === 'habits') {
-      for (let r = 0; r < STRIPE_PX; r++) {
-        let c = p.sheet;
-        if (rows && !ahead) {
-          const band = STRIPE_PX / rows, h = Math.min(rows - 1, Math.floor(r / band)), inBand = r - h * band;
-          if (inBand < 1 && h > 0) c = p.rule2;
-          else if (y.habitRows[h]!.days[d] && inBand >= band * 0.2 && inBand <= band * 0.8) c = p.area[CELL.body]!;
-        }
-        put(d, r, c);
+      fill(d, 0, STRIPE_PX, sheet);
+      if (!rows || d > y.todayIx) continue;
+      for (let h = 0; h < rows; h++) {
+        const top = h * band;
+        if (h > 0) fill(d, Math.round(top), Math.round(top) + 1, rule2);
+        if (y.habitRows[h]!.days[d]) fill(d, Math.ceil(top + band * 0.2), Math.min(STRIPE_PX, Math.floor(top + band * 0.8) + 1), tick);
       }
     } else {
       const step = y.steps[lens][d]!;
-      const c = step > 0 ? shades[step - 1]! : p.sheet;
-      for (let r = 0; r < STRIPE_PX; r++) put(d, r, c);
+      fill(d, 0, STRIPE_PX, step > 0 ? shades[step - 1]! : sheet);
     }
   }
   return { width, height, data };

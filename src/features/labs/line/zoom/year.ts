@@ -190,10 +190,12 @@ export function buildYear(i: YearInput): YearModel {
       expenseDates: i.expenses.map((e) => e.date), financeActive: i.financeActive, journalDates: i.notes.filter((x) => x.kind === 'journal').map((x) => x.date),
     }, end, lastIx + 1);
     const spent = new Set(i.expenses.map((e) => e.date));
+    // a no-spend day only counts once Money has records (before the first expense there is nothing to prove)
+    const firstSpend = i.expenses.reduce<DateKey | null>((m, e) => (m === null || e.date < m ? e.date : m), null);
     for (const p of proof) habitRows.push({
       id: p.id, label: p.label,
       // proofHabits counts no-spend days strictly before its end date; in a finished year the last day counts too
-      days: dates.map((d, ix) => ix <= lastIx && (p.id === 'nospend' ? d < i.today && !spent.has(d) : !!p.days[ix])),
+      days: dates.map((d, ix) => ix <= lastIx && (p.id === 'nospend' ? firstSpend !== null && d >= firstSpend && d < i.today && !spent.has(d) : !!p.days[ix])),
     });
     const habitBy = groupBy(i.habits);
     if (i.habits.length) habitRows.push({
@@ -262,17 +264,22 @@ export function monthFigures(y: YearModel, m: number): { keptPct: number | null;
   };
 }
 
-/** Place labels on up to `tiers` rows without overlap (greedy, left to right). Returns the tier per label, −1 = no room. */
-export function placeLabels(labels: { x: number; w: number }[], tiers = 2, gap = 14): number[] {
-  const ends = new Array<number>(tiers).fill(-Infinity);
-  const order = labels.map((l, k) => k).sort((a, b) => labels[a]!.x - labels[b]!.x);
+/** Place labels on up to `tiers` rows without overlap (greedy, left to right). Each label's leader runs from its row down
+ *  to the ribbon at `at` (default: its left edge), so a label may not sit across the leader of a label on a higher row, nor
+ *  put its own leader through a label on a lower row. Returns the tier per label, −1 = no room. */
+export function placeLabels(labels: { x: number; w: number; at?: number }[], tiers = 2, gap = 14): number[] {
+  const order = labels.map((_, k) => k).sort((a, b) => labels[a]!.x - labels[b]!.x);
   const out = new Array<number>(labels.length).fill(-1);
+  const placed: { x: number; w: number; at: number; t: number }[] = [];
   for (const k of order) {
-    const l = labels[k]!;
-    const t = ends.findIndex((e) => l.x >= e + gap);
-    if (t < 0) continue;
+    const l = labels[k]!, at = l.at ?? l.x;
+    const t = Array.from({ length: tiers }, (_, i) => i).find((t) => placed.every((o) =>
+      (o.t !== t || l.x >= o.x + o.w + gap || l.x + l.w + gap <= o.x)          // same row: no overlap
+      && (o.t >= t || o.at < l.x - 4 || o.at > l.x + l.w + 4)                   // a higher row's leader doesn't cross me
+      && (o.t <= t || at < o.x - 4 || at > o.x + o.w + 4)));                    // my leader doesn't cross a lower row's label
+    if (t === undefined) continue;
     out[k] = t;
-    ends[t] = l.x + l.w;
+    placed.push({ x: l.x, w: l.w, at, t });
   }
   return out;
 }

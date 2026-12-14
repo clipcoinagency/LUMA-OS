@@ -8,6 +8,7 @@
   //   <DayDial date={d} size={120} />                   tablet Day Sheet: ticks, centre time 28
   //   <DayDial date={d} size={280} label="…" />          Close screen / widget face: ticks, hour labels, centre figure
   //   inverted                                          for an ink cell (today in the phone week row): on-ink strokes
+  //   centre="kept"                                     (optional, full dials) the Close screen: "82% kept" instead of the time
   // It is an image: role="img" with `label` as its name, or a computed one ("Tue: 7h 10m planned, 2h 40m lived").
   import type { DateKey } from '../types';
   import { addDays } from '../../../lib/util/dates';
@@ -16,7 +17,7 @@
   import { arcPath, dialAngle, dialSummary, hourTicks, plannedSpans, polar, sectorPath } from './geometry';
   import { dialData } from './data';
 
-  let { date, size = 28, inverted = false, label }: { date: DateKey; size?: number; inverted?: boolean; label?: string } = $props();
+  let { date, size = 28, inverted = false, label, centre: centreMode = 'auto' }: { date: DateKey; size?: number; inverted?: boolean; label?: string; centre?: 'auto' | 'kept' } = $props();
   const uid = $props.id();
 
   const d = $derived(meridian.day(date));
@@ -25,6 +26,7 @@
   const data = $derived(dialData(d, meridian.snapshotOn(date), { wake: rh?.sleepEnd ?? null, bed: meridian.rhythmOn(addDays(date, 1))?.sleepStart ?? null }, meridian.nowMin));
   const name = $derived(label ?? dialSummary({ weekday: weekdayShort(date), plannedMin: data.plannedMin, livedMin: data.livedMin, overMin: d.capacity.overMin, keptPct: d.isFuture ? null : keptPct, closed: d.closed }));
 
+  const ac = (a: string): string => (a === 'sleep' ? 'buffer' : a);
   const mini = $derived(size < 100);
   const c = $derived(size / 2);
   const R = $derived(mini ? size / 2 - 0.5 : size / 2 - 1);
@@ -33,6 +35,7 @@
 
   /** The centre figure and line (full dials only). */
   const centre = $derived.by((): { fig: string; unit: string; sub: string } => {
+    if (centreMode === 'kept' && !d.isFuture && keptPct != null) return { fig: String(keptPct), unit: '%', sub: d.closed ? 'kept · closed' : d.isToday ? 'kept so far' : 'kept' };
     if (d.isToday && !d.closed) {
       const r = d.running, n = d.next;
       const sub = r ? `${r.item.title} · ${fmtDur(Math.max(0, r.item.end! - now))} left` : n ? `${n.item.title} in ${fmtDur(Math.max(0, n.start - now))}` : 'Free until bedtime';
@@ -55,7 +58,7 @@
     {#if mini}
       <circle class="lb-dd-face" class:lb-dd-over={d.capacity.over} cx={c} cy={c} r={R} />
       {#each data.lived as s, i (i)}
-        <path class="lb-dd-lv lb-a-{s.area === 'sleep' ? 'buffer' : s.area}" class:lb-dd-pr={d.closed} d={sectorPath(c, c, 0, R - 4.5, s.start, s.end)} />
+        <path class="lb-dd-lv lb-a-{ac(s.area)}" class:lb-dd-pr={d.closed} d={sectorPath(c, c, 0, R - 4.5, s.start, s.end)} />
       {/each}
       {#each plannedSpans(data.plan) as s, i (i)}
         <path class="lb-dd-pl" class:lb-dd-plover={d.capacity.over} d={arcPath(c, c, R - 2, s.start, s.end)} />
@@ -72,14 +75,14 @@
       <!-- outer ring: the plan -->
       <circle class="lb-dd-track" cx={c} cy={c} r={R * 0.84} style="stroke-width:{R * 0.12}px" />
       {#each data.plan as s, i (i)}
-        <path class="lb-dd-plan lb-dd-{s.style} lb-a-{s.area === 'sleep' ? 'buffer' : s.area}" d={sectorPath(c, c, R * 0.78, R * 0.9, s.start, s.end)} style={s.style === 'buffer' ? `fill:url(#${uid}-h)` : undefined} />
+        <path class="lb-dd-plan lb-dd-{s.style} lb-a-{ac(s.area)}" d={sectorPath(c, c, R * 0.78, R * 0.9, s.start, s.end)} style={s.style === 'buffer' ? `fill:url(#${uid}-h)` : undefined} />
       {/each}
       <!-- inner ring: lived (and sleep) -->
       {#each data.sleep as s, i (i)}
         <path class="lb-dd-sleep" d={sectorPath(c, c, R * 0.6, R * 0.74, s.start, s.end)} style="fill:url(#{uid}-s)" />
       {/each}
       {#each data.lived as s, i (i)}
-        <path class="lb-dd-lv lb-a-{s.area === 'sleep' ? 'buffer' : s.area}" class:lb-dd-pr={d.closed} class:lb-dd-lvbuf={s.style === 'buffer'} d={sectorPath(c, c, R * 0.6, R * 0.74, s.start, s.end)} style={s.style === 'buffer' ? `fill:url(#${uid}-h)` : undefined} />
+        <path class="lb-dd-lv lb-a-{ac(s.area)}" class:lb-dd-pr={d.closed} class:lb-dd-lvbuf={s.style === 'buffer'} d={sectorPath(c, c, R * 0.6, R * 0.74, s.start, s.end)} style={s.style === 'buffer' ? `fill:url(#${uid}-h)` : undefined} />
       {/each}
       {#if size >= 200}
         {#each ticks.filter((t) => t.major) as t (t.hour)}
@@ -122,6 +125,7 @@
   .lb-dd-lv.lb-dd-pr { fill: var(--ap); stroke: var(--a); stroke-width: .75px; }
   .lb-dd-lv.lb-dd-lvbuf { stroke: var(--lb-a-buf); }
   .lb-dd-lab { fill: var(--lb-ink-3); font: 400 11px var(--lb-f-ui); }
+  @media (max-width: 767px) { .lb-dd-lab { font-size: 12px; } .lb-dd-sub { font-size: 12px; } }
   /* now (§5.25): the one course hand, today only, with the position-fix mark at its tip */
   .lb-dd-hand { stroke: var(--lb-course); stroke-width: 1.5px; stroke-linecap: square; }
   .lb-dd-hand-mini { stroke-width: 1px; }

@@ -123,6 +123,8 @@ export interface PlanSnapshot {
   committedAt: string;          // ISO
   auto: boolean;
   items: PlanSnapshotItem[];
+  /** Set while the sample week is loaded, so Clear sample also drops a plan frozen over sample items. */
+  sample?: boolean;
 }
 
 /** A Meridian timer session (lived time). The running one has endedAt null. */

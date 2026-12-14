@@ -55,7 +55,7 @@
   }
   .lb-dt:hover { background: var(--lb-page-2); }
   .lb-phone { height: 32px; font-size: 13px; padding: 0 10px; }
-  .lb-car { font-size: 9px; color: var(--lb-ink-2); }
+  .lb-car { font-size: 11px; line-height: 1; color: var(--lb-ink-2); }
   .lb-on { flex: none; width: 7px; height: 7px; border: 1px solid var(--lb-rule); }
   .lb-on.lb-sel { background: var(--lb-ink); border-color: var(--lb-ink); }
   .lb-cap { margin-left: auto; color: var(--lb-ink-3); }

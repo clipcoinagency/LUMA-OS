@@ -37,7 +37,8 @@
   });
   const AXIS = 72;
   let hostW = $state(0);
-  const plotW = $derived(Math.max(200, hostW - (phone ? 32 : AXIS)));
+  // clientWidth includes the section padding (24, or 16 on tablet and phone)
+  const plotW = $derived(Math.max(200, hostW - 2 * (phone || tablet ? 16 : 24) - (phone ? 32 : AXIS)));
   const ribbonH = $derived(tablet ? 280 : 360);
 
   // ---------------------------------------------------------------- data (the whole year, read on demand)
@@ -167,16 +168,19 @@
     const cs = getComputedStyle(host);
     palette = readPalette((name) => cs.getPropertyValue(name));
   });
-  let srcCanvas: HTMLCanvasElement | null = null;
+  // the offscreen source canvas and its context are set up once, before any data arrives (not part of the timed draw)
+  let srcCanvas: HTMLCanvasElement | null = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  srcCanvas?.getContext('2d');
   let painted = $state(0);
   let paintMs = $state(0), drawMs = $state<number | null>(null);
   $effect(() => {
     const m = model, p = palette, l = lens, rot = phone;
     if (!m || !p) return;
     const t0 = performance.now();
-    srcCanvas = bitmapCanvas(paintRibbon(m, l, p, rot), srcCanvas);
+    const bm = paintRibbon(m, l, p, rot); const t1 = performance.now();
+    srcCanvas = bitmapCanvas(bm, srcCanvas); console.log("LBDBG paint", t1 - t0, "bitmap", performance.now() - t1);
     paintMs = performance.now() - t0;
-    painted++;
+    painted = untrack(() => painted) + 1;               // a write, not a dependency (else the effect re-runs itself)
   });
   let ribbonEl: HTMLCanvasElement | undefined = $state(), overlayEl: HTMLCanvasElement | undefined = $state();
   let stripsEl: HTMLCanvasElement | undefined = $state(), loupeEl: HTMLCanvasElement | undefined = $state();
@@ -184,11 +188,11 @@
   $effect(() => {
     void painted;
     const p = palette, el = ribbonEl;
-    if (!srcCanvas || !p || !el) return;
+    if (!painted || !srcCanvas || !p || !el) return;
     const t0 = performance.now();
     const ctx = fitCanvas(el, rW, rH);
     if (ctx) drawRibbon(ctx, srcCanvas, rW, rH, p);
-    drawMs = untrack(() => paintMs) + performance.now() - t0;
+    drawMs = untrack(() => paintMs) + performance.now() - t0; console.log("LBDBG draw", performance.now() - t0);
   });
   $effect(() => {
     void painted;
@@ -266,7 +270,7 @@
       const x = (a.from + 0.5) * dayW, w = est(a), flip = x + w > plotW;
       return { a, x, w, flip, left: flip ? x - w : x };
     });
-    const tiers = placeLabels(items.map((i) => ({ x: i.left, w: i.w })), 2, 12);
+    const tiers = placeLabels(items.map((i) => ({ x: i.left, w: i.w, at: i.x })), 2, 12);
     return items.map((i, k) => ({ ...i, tier: tiers[k]! })).filter((i) => i.tier >= 0);
   });
   const hereX = $derived(model && model.todayIx >= 0 && model.todayIx < n ? (model.todayIx + 0.5) * dayW : null);
@@ -572,7 +576,8 @@
   .lb-year { padding: 0 24px 0; min-width: 0; }
   .lb-yhead { display: flex; align-items: flex-end; gap: 24px; padding: 16px 0 12px; min-height: 76px; box-sizing: border-box; border-bottom: 1px solid var(--lb-ink); }
   .lb-ytext { flex: 1; min-width: 0; }
-  .lb-voice { margin: 0; font: 400 23px/1.2 var(--lb-f-voice); color: var(--lb-ink); letter-spacing: -.005em; }
+  /* .lb-year raises this above the guarded h1–h6 reset (its :-webkit-any() fallback weighs 0,2,0) */
+  .lb-year .lb-voice.lb-voice { margin: 0; font: 400 23px/1.2 var(--lb-f-voice); color: var(--lb-ink); --lb-h-track: -.005em; }
   .lb-lead { font-weight: 600; }
   .lb-ysub { margin: 6px 0 0; font: 400 12px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-lsel { display: flex; align-items: center; gap: 8px; font: 400 12px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
@@ -680,7 +685,7 @@
   .lb-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--lb-ink); }
   .lb-stat { padding: 12px 16px 14px; border-left: 1px solid var(--lb-rule); min-width: 0; }
   .lb-stat:first-child { border-left: 0; padding-left: 0; }
-  .lb-stat h3 { margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; font: 600 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-year .lb-stat h3 { margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; font: 600 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); --lb-h-weight: 600; }
   .lb-stat h3 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-stat h3 small { margin-left: auto; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
   .lb-hbars, .lb-rows { list-style: none; margin: 0; padding: 0; }
@@ -725,7 +730,7 @@
   /* phone: rotated */
   .lb-phone { padding: 0 16px; }
   .lb-phone .lb-yhead { flex-direction: column; align-items: stretch; gap: 10px; min-height: 0; padding-top: 12px; }
-  .lb-phone .lb-voice { font-size: 18px; line-height: 1.28; }
+  .lb-phone .lb-voice.lb-voice { font-size: 18px; line-height: 1.28; }
   .lb-phone .lb-ysub, .lb-phone .lb-legend, .lb-phone .lb-yfoot { font-size: 12px; }
   .lb-pplot { padding-top: 4px; }
   .lb-ptime { position: relative; height: 20px; margin-left: 32px; }

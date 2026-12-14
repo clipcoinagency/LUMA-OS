@@ -2,7 +2,7 @@
 // facts, carried over, goal, split-flap and the phone's next departures.
 import { describe, expect, it } from 'vitest';
 import {
-  bedTarget, carriedHead, carriedRows, departureStatus, fitCarried, flapFrames, goalView, largestGap, lastEnergy, moneyView,
+  bedTarget, carriedHead, carriedRows, departureStatus, dueNow, keepFigures, serviceQualifier, fitCarried, flapFrames, goalView, largestGap, lastEnergy, moneyView,
   nextDepartures, nightEndFor, pastHeadline, placeLabels, planCourse, planSetAt, rulerTicks, sleepFor, stripScale, surveyedText, totalDrift,
 } from '../../src/features/labs/today/sheet';
 import { buildDay } from '../../src/features/labs/logic/day';
@@ -102,13 +102,15 @@ describe('labs today: day model helpers', () => {
     expect(departureStatus(by.added!, { ...ctx, risk: new Set(['added']) }).kind).toBe('risk');
     expect(departureStatus(by.commute!, ctx).text).toBe('On time');
     expect(departureStatus(by.commute!, { ...ctx, now: 800 }).text).toBe('Passed');
+    // a planned slot that covers now but hasn't started
+    expect(departureStatus(by.later!, { ...ctx, now: 1010 })).toMatchObject({ kind: 'due', text: 'Due · not started' });
   });
 
   it('sums drift, finds the largest gap and the next departures', () => {
     expect(totalDrift(m.blocks)).toBe(30);
     expect(largestGap([{ start: 0, end: 30, min: 30 }, { start: 100, end: 190, min: 90 }])!.start).toBe(100);
     expect(largestGap([])).toBeNull();
-    expect(nextDepartures(m.blocks, 640).map((b) => b.item.id)).toEqual(['deep', 'commute', 'call'].filter((id) => by[id]!.state !== 'buffer'));
+    expect(nextDepartures(m.blocks, 640).map((b) => b.item.id)).toEqual(['deep', 'call', 'later']); // buffers never board
     expect(nextDepartures(m.blocks, 640, 2)).toHaveLength(2);
   });
 
@@ -142,7 +144,7 @@ describe('labs today: facts', () => {
       income: [{ date: '2026-12-01', amountMinor: 320000, note: 'salary' }],
     }, D);
     expect(v.big).toEqual({ fig: '$107.23', qual: 'safe to spend today' });
-    expect(v.rows[0]!.label).toBe('rent · leaves Wed 16');
+    expect(v.rows[0]!.label).toBe('Rent · leaves Wed 16');
     expect(v.rows[0]!.value).toMatch(/1,250/);
     expect(v.rows.map((r) => r.label)).toContain('Safe per day');
     expect(v.rows[3]!.label).toMatch(/^Salary · /);
@@ -210,5 +212,30 @@ describe('labs today: split-flap', () => {
     expect(f[f.length - 1]).toBe('80');
     expect(f.length).toBeLessThanOrEqual(6);
     expect(flapFrames('9', '10').at(-1)).toBe('10');
+  });
+});
+
+describe('labs today: You are here', () => {
+  const items: MItem[] = [item('deep', 590, 690, { flexible: true }), item('lunch', 750, 780)];
+  const m = buildDay({ date: D, today: D, nowMin: 640, items, lived: [], snapshot: null, baseCapacityMin: 485, wake: 400, sleep: 1395 });
+
+  it('finds the planned block that covers now but has not started', () => {
+    expect(dueNow(m.blocks, 640)?.item.id).toBe('deep');
+    expect(dueNow(m.blocks, 700)).toBeNull();
+    expect(m.next?.item.id).toBe('lunch');
+  });
+
+  it('only calls a block on course within 15 minutes of the plan', () => {
+    expect(serviceQualifier(null)).toBe('on course');
+    expect(serviceQualifier(3)).toBe('on course');
+    expect(serviceQualifier(10)).toBe('on course, 10 min late');
+    expect(serviceQualifier(-8)).toBe('on course, 8 min early');
+    expect(serviceQualifier(50)).toBe('50m behind plan');
+    expect(serviceQualifier(-75)).toBe('1h 15m ahead of plan');
+  });
+
+  it('keeps durations on one line in the headline', () => {
+    expect(keepFigures('6h 30m planned in 8h 05m of open time')).toBe('6h\u00A030m planned in 8h\u00A005m of open time');
+    expect(keepFigures('55m free')).toBe('55m free');
   });
 });

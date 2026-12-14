@@ -8,6 +8,7 @@
   import type { MoneyFacts } from '../../data/adapter';
   import { fmtDur, fmtMoney, weekdayShort, dayNum, fmtDayShort } from '../../logic/time';
   import { STATUS_LABEL } from '../../logic/status';
+  import { meridian } from '../../data/store.svelte';
   import LbKey from '../../ui/LbKey.svelte';
   import DayDial from '../../dial/DayDial.svelte';
   import { focusMinutes } from './geometry';
@@ -31,7 +32,9 @@
   const planned = $derived(projected ?? cap.plannedMin);
   const overMin = $derived(Math.max(0, planned - cap.capacityMin));
   const over = $derived(overMin > 0);
-  const fill = $derived(model.closed ? (model.diff.keptPct ?? 0) / 100 : cap.capacityMin > 0 ? Math.min(1, planned / cap.capacityMin) : 0);
+  // a closed day keeps the figure it was closed with (Review); else the live diff
+  const kept = $derived(meridian.rhythmOn(model.date)?.keptPct ?? (meridian.snapshotOn(model.date) ? model.diff.keptPct : null));
+  const fill = $derived(model.closed ? (kept ?? 100) / 100 : cap.capacityMin > 0 ? Math.min(1, planned / cap.capacityMin) : 0);
   const bills = $derived(money?.billsDue.filter((b) => b.date === d) ?? []);
   const pays = $derived(money?.income.filter((x) => x.date === d) ?? []);
   const safe = $derived(money?.financeActive && money.safeDailyMinor != null && !model.isPast ? `${fmtMoney(money.safeDailyMinor, money.currency)} safe` : null);
@@ -68,7 +71,7 @@
     {#if lens === 'focus'}
       <span>Focus {fmtDur(focus)}</span>
     {:else if model.closed}
-      <span>Closed · {model.diff.keptPct ?? 0}% kept</span>
+      <span>Closed{kept !== null ? ` · ${kept}% kept` : ''}</span>
     {:else if over}
       <!-- course: over capacity (§2.3) -->
       <span class="lb-overt">Over by {fmtDur(overMin)}</span>

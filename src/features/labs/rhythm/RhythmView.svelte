@@ -34,6 +34,11 @@
   const taps = $derived(meridian.rhythmOn(date)?.energy ?? []);
   const info = $derived(sheetInfo(date));
   let host: HTMLDivElement | undefined = $state();
+  /** Kept % for the log: the figure saved at close, else the plan diff (days without a frozen plan show —). */
+  const kept = (d: DateKey, saved: number | null): string => {
+    const k = saved ?? meridian.day(d).diff.keptPct;
+    return k !== null ? `${k}%` : '—';
+  };
 
   async function pick(s: LifeStatus) {
     const prev = st.status;
@@ -72,11 +77,11 @@
             {#each log as r (r.date)}
               <tr class:lb-rv-today={r.date === date}>
                 <td><a href="#/labs/review/{r.date}">{fmtDayShort(r.date)}</a></td>
-                <td><span class="lb-rv-st"><StatusGlyph status={r.status} />{STATUS_LABEL[r.status]}{#if r.changed && r.status !== 'active'}<span class="lb-rv-set"> · set</span>{/if}</span></td>
-                <td class="lb-rv-n">{r.energy !== null ? r.energy : '—'}{#if r.taps > 1}<span class="lb-rv-dim"> · {r.taps}</span>{/if}</td>
+                <td><span class="lb-rv-st"><StatusGlyph status={r.status} />{STATUS_LABEL[r.status]}{#if r.changed && r.status !== 'active'}<span class="lb-rv-set">{' '}· set</span>{/if}</span></td>
+                <td class="lb-rv-n">{r.energy !== null ? r.energy : '—'}{#if r.taps > 1}<span class="lb-rv-dim">{' '}· {r.taps} taps</span>{/if}</td>
                 <td>{r.mood ? MOOD_WORD[r.mood] : '—'}</td>
                 <td class="lb-rv-n">{r.slept !== null ? fmtDur(r.slept) : '—'}</td>
-                <td class="lb-rv-n">{r.closed ? (r.keptPct !== null ? `${r.keptPct}%` : 'closed') : '—'}</td>
+                <td class="lb-rv-n">{r.date <= meridian.today ? kept(r.date, r.keptPct) : '—'}</td>
               </tr>
             {/each}
           </tbody>
@@ -99,14 +104,14 @@
           {/each}
         </div>
         <dl class="lb-rv-fx">
-          <div><dt>Capacity {weekdayShort(date)}</dt><dd>{fmtDur(cap.capacityMin)}{#if cap.capacityMin !== base}<span> of {fmtDur(base)}</span>{/if}</dd></div>
+          <div><dt>Capacity {weekdayShort(date)}</dt><dd>{fmtDur(cap.capacityMin)}{#if cap.capacityMin !== base}<span>{' '}of {fmtDur(base)}</span>{/if}</dd></div>
           {#each statusEffects(st.status) as f (f.label)}<div><dt>{f.label}</dt><dd class="lb-rv-fxv">{f.value}</dd></div>{/each}
         </dl>
         {#if st.since && st.status !== 'active'}<p class="lb-rv-since">Since {fmtDayShort(st.since)}{st.status === 'rest' ? ' · ends by itself after 7 days' : ''}</p>{/if}
       </section>
 
       <section class="lb-rv-sec" aria-label="Energy now">
-        <div class="lb-rv-hd"><h2>Energy {date === meridian.today ? 'now' : 'that day'}</h2><span><LbKey keys={['1', '5']} /></span></div>
+        <div class="lb-rv-hd"><h2>Energy {date === meridian.today ? 'now' : 'that day'}</h2><span class="lb-rv-keys"><LbKey keys={['1', '5']} /></span></div>
         <EnergySquares {date} size="large" keys showLine />
         {#if taps.length > 1}<p class="lb-rv-taps">{taps.map((t) => `${hm(t.at)} ${t.level} ${ENERGY_WORD[t.level]}`).join(' · ')}</p>{/if}
       </section>
@@ -190,5 +195,6 @@
     .lb-rv-tb td { height: 44px; }
     .lb-rv-tb th { font-size: 12px; }
     .lb-rv-fx div { min-height: 40px; }
+    .lb-rv-hd > .lb-rv-keys { display: none; }
   }
 </style>

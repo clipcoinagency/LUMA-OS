@@ -18,7 +18,7 @@
 <div class="lb-stb" role="status" aria-live="polite">
   <span class="lb-stb-k">
     {#if drag}
-      <span><LbKey keys="Esc" /> cancel</span><span><LbKey keys="Shift" /> keep the minute</span>
+      <span><LbKey keys="Esc" /> cancel</span><span>Drop on the Shelf to unschedule</span>
     {:else if sel && z <= 2}
       <span><LbKey keys={['[', ']']} /> nudge</span><span><LbKey keys={['Shift', '[', ']']} /> resize</span><span><LbKey keys="Del" /> to Shelf</span><span><LbKey keys="Space" /> timer</span><span><LbKey keys="M" /> mark lived</span>
     {:else}

@@ -79,7 +79,7 @@
     const end = [-Infinity, -Infinity];
     const out: { x: number; y: number; text: string; soft: boolean }[] = [];
     for (const c of changed) {
-      const wpx = c.text.length * 5.6 + 6;
+      const wpx = c.text.length * (narrow ? 6.2 : 5.6) + 6;
       const t = c.x >= end[0]! ? 0 : c.x >= end[1]! ? 1 : -1;
       if (t < 0) continue;
       end[t] = c.x + wpx;
@@ -92,8 +92,8 @@
   const fits = (b: Box, min = 34) => b.x1 - b.x0 >= min;
 </script>
 
-<div class="lb-cs" bind:clientWidth={w}>
-  {#if narrow}<p class="lb-cs-rowlab">Plan{#if snapshot} · set {hm(minuteOf(snapshot.committedAt))}{/if} <span>above</span> · Lived <span>below</span></p>{/if}
+<div class="lb-cs" class:lb-cs-narrow={narrow} bind:clientWidth={w}>
+  {#if narrow}<p class="lb-cs-rowlab">Plan{#if snapshot}{' '}· set {hm(minuteOf(snapshot.committedAt))}{/if} <span>above</span> · Lived <span>below</span></p>{/if}
   <svg width={w} height={Y.h} viewBox="0 0 {w} {Y.h}" aria-hidden="true" focusable="false">
     <defs>
       <pattern id="lb-cs-sleep" patternUnits="userSpaceOnUse" width="3" height="3"><line class="lb-cs-sl" x1="0.5" y1="0" x2="0.5" y2="3" /></pattern>
@@ -135,7 +135,7 @@
     {#each links as l, i (i)}<line class="lb-cs-link" x1={l.x0} y1={Y.plan + Y.planH} x2={l.x1} y2={Y.lived} />{/each}
     <!-- lived row -->
     {#each livedBoxes as b (b.id + b.x0)}
-      <g class="lb-a-{b.area === 'buffer' ? 'buffer' : b.area}">
+      <g class="lb-a-{b.area}">
         {#if b.area === 'buffer'}
           <rect class="lb-cs-buf" x={b.x0} y={Y.lived} width={Math.max(1, b.x1 - b.x0 - 1)} height={Y.livedH} style="fill:url(#lb-cs-hatch)" />
         {:else if b.kind === 'lived'}
@@ -163,7 +163,7 @@
 
 <style>
   .lb-cs { position: relative; width: 100%; }
-  .lb-cs svg { display: block; overflow: visible; }
+  .lb-cs > svg { display: block; overflow: visible; }
   .lb-cs-rowlab { margin: 0 0 4px; font: 400 12px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-cs-rowlab span { color: var(--lb-ink-3); }
   .lb-cs-lab { fill: var(--lb-ink-2); font: 400 11px var(--lb-f-ui); }
@@ -198,5 +198,7 @@
   .lb-cs-now { stroke: var(--lb-course); stroke-width: 1.5px; }
   .lb-cs-fix { fill: var(--lb-sheet); stroke: var(--lb-course); stroke-width: 1.5px; }
   .lb-cs-fixdot { fill: var(--lb-course); }
+  /* phone: no SVG text under 12px (§2.4) */
+  .lb-cs-narrow :is(.lb-cs-hr, .lb-cs-v, .lb-cs-t, .lb-cs-tplan, .lb-cs-none) { font-size: 12px; }
   .lb-cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

@@ -233,10 +233,14 @@
         {/each}
       {/if}
 
-      <!-- labels with leaders -->
+      <!-- labels with leaders: leaders first, then each label on a knocked-out sheet chip, so a second-tier leader
+           passes behind a first-tier label instead of through its letters -->
+      {#each labels as l (l.id)}
+        <line class="lb-leader" x1={l.x + 0.5} x2={l.x + 0.5} y1={lB} y2={G.t0 + l.tier * G.tStep - 2} />
+      {/each}
       {#each labels as l (l.id)}
         {@const ty = G.t0 + l.tier * G.tStep}
-        <line class="lb-leader" x1={l.x + 0.5} x2={l.x + 0.5} y1={lB} y2={ty - 2} />
+        <rect class="lb-lknock" x={l.x + 2} y={ty - G.font + 1} width={l.w - 4} height={G.font + 3} />
         <text class="lb-lab" x={l.x + 4} y={ty}>{l.t}</text>
       {/each}
 
@@ -317,6 +321,7 @@
   .lb-break { stroke: var(--lb-ink-3); stroke-width: 1.1; fill: none; }
   .lb-leader { stroke: var(--lb-ink-4); stroke-width: 1; }
   .lb-lab { font: 400 12.5px var(--lb-f-ui); fill: var(--lb-ink); }
+  .lb-lknock { fill: var(--lb-sheet); }
 
   .lb-needle { transition: transform var(--lb-d-needle) var(--lb-ease-detent); }
   /* course: now needle, fix mark and time (§2.3) */

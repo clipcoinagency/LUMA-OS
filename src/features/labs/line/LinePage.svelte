@@ -6,6 +6,7 @@
   //    Phone: one day, the Shelf as a bottom sheet peeking at 196, the Inspector as a half-height sheet.
   //  - Month / Quarter / Year flow with the page below the toolbar.
   //  - Line keys: T today, J/K and ←/→ page, −/= days, L lens, \ panel, S / I panel tabs, R Reflow, Ctrl+Z undo.
+  import { onMount, untrack } from 'svelte';
   import type { DateKey, Zoom } from '../types';
   import { meridian } from '../data/store.svelte';
   import { labsKeys } from '../keys.svelte';
@@ -19,7 +20,8 @@
   import LineBar from './days/LineBar.svelte';
   import StatusBar from './days/StatusBar.svelte';
   import { cycleLens, daysShown, focusDate, goToday, lineLive, page, setDaysShown } from './days/actions.svelte';
-  import { viewport } from './days/viewport.svelte';
+  import { viewport, type Form } from './days/viewport.svelte';
+  import { firstForDays, inView, phoneDate } from './days/geometry';
   import MonthZoom from './zoom/MonthZoom.svelte';
   import QuarterZoom from './zoom/QuarterZoom.svelte';
   import YearRibbon from './zoom/YearRibbon.svelte';
@@ -33,7 +35,9 @@
   const form = $derived(viewport.form);
   const grid = $derived(zoom <= 2);
   // phone shows one day at Days zoom; tablet 5 (landscape) / 3 (portrait) unless the user dialled it
-  const cols = $derived(zoom === 1 ? 1 : daysShown());
+  // read daysShown() on every run (not behind the zoom test) so the derived always tracks the form and the prefs
+  const shown = $derived(daysShown());
+  const cols = $derived(zoom === 1 ? 1 : shown);
 
   // ---------------------------------------------------------------- side panel: Shelf / Inspector
   let lastSel: string | null = null;
@@ -45,13 +49,71 @@
     if (s && meridian.sidePanel === 'shelf') meridian.sidePanel = 'inspector';
     else if (!s && meridian.sidePanel === 'inspector' && meridian.zoom === 2) meridian.sidePanel = 'shelf';
   });
-  // Day zoom docks the Inspector (§6.1)
-  let lastZoom = zoom;
+  // Day zoom docks the Inspector (§6.1). Zoom 1 ↔ 2 keeps the day in focus (§8.2): the toolbar scale goes through
+  // zoomTo, which moves the anchor itself; keys 1–5 and Ctrl+wheel (ZoomStage) only change the level, so when the
+  // anchor did not move with the level, apply the same rule here.
+  let lastZoom = untrack(() => zoom);
+  let lastAnchor = untrack(() => anchor);
+  let lastCols = untrack(() => (zoom === 1 ? 1 : daysShown()));
   $effect(() => {
-    const z = zoom;
-    if (z === lastZoom) return;
-    lastZoom = z;
-    if (z === 1 && form === 'desktop' && meridian.sidePanel !== null) meridian.sidePanel = 'inspector';
+    const z = zoom, a = anchor, n = z === 1 ? 1 : daysShown();
+    const pz = lastZoom, pa = lastAnchor, pn = lastCols;
+    lastZoom = z; lastAnchor = a; lastCols = n;
+    if (z === pz) return;
+    if (z === 1 && form === 'desktop' && untrack(() => meridian.sidePanel) !== null) meridian.sidePanel = 'inspector';
+    if (a !== pa || form === 'phone') return;
+    untrack(() => {
+      const sel = meridian.selection ? meridian.item(meridian.selection) : undefined;
+      if (pz === 2 && z === 1) {
+        const d = sel && inView(sel.date, pa, pn) ? sel.date : inView(meridian.today, pa, pn) ? meridian.today : pa;
+        if (d !== a) meridian.setAnchor(d);
+      } else if (pz === 1 && z === 2) {
+        const f = firstForDays(sel?.date ?? a, n);
+        if (f !== a) meridian.setAnchor(f);
+      }
+    });
+  });
+
+  // a week or more starts on Monday when the Line opens without a date in the address (§5.17 "14 – 20 December")
+  onMount(() => {
+    if (meridian.zoom === 2 && viewport.form !== 'phone' && meridian.anchor === meridian.today && !/^\d{4}-\d{2}-\d{2}$/.test(meridian.arg ?? '')) {
+      const f = firstForDays(meridian.today, daysShown());
+      if (f !== meridian.anchor) meridian.setAnchor(f);
+    }
+  });
+  // phone shows one day: at Days zoom that is today when it is in the range; leaving the phone, a week starts Monday
+  let lastForm: Form | null = null;
+  $effect(() => {
+    const f = form, pf = lastForm;
+    lastForm = f;
+    if (f === pf) return;
+    untrack(() => {
+      if (meridian.zoom !== 2) return;
+      if (f === 'phone') {
+        const d = phoneDate(2, meridian.anchor, meridian.today, meridian.prefs.daysCount);
+        if (d !== meridian.anchor) meridian.setAnchor(d);
+      } else if (pf === 'phone') meridian.setAnchor(firstForDays(meridian.anchor, daysShown()));
+    });
+  });
+
+  // the Day / Days frame fills the window below the bars (the sample notice comes and goes): the grid scrolls inside
+  // it, never the page, so keys and zoom anchoring never move the toolbar off screen
+  let frameEl: HTMLDivElement | undefined = $state();
+  let frameH = $state<number | null>(null);
+  $effect(() => {
+    const el = frameEl;
+    if (!el || form === 'phone') { frameH = null; return; }
+    const root = el.closest<HTMLElement>('.lb-root');
+    const measure = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const foot = root?.querySelector<HTMLElement>(':scope > .lb-boundary-note')?.offsetHeight ?? 0;
+      frameH = Math.max(480, Math.floor(window.innerHeight - top - foot));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const c of root ? [...root.children] : []) if (c !== el.parentElement) ro.observe(c);
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
   });
   const togglePanel = () => {
     if (form === 'tablet') lineLive.drawerOpen = !lineLive.drawerOpen;
@@ -91,11 +153,11 @@
   $effect(() => () => { lineLive.reflow = null; lineLive.inspectorOpen = false; });
 </script>
 
-<div class="lb-line lb-line-{form}" class:lb-line-grid={grid}>
+<div class="lb-line lb-line-{form}" class:lb-line-grid={grid} bind:this={frameEl} style:height={grid && frameH ? frameH + 'px' : null}>
   <div bind:this={barEl}><LineBar /></div>
   {#if grid}
     <div class="lb-ln-body">
-      <div class="lb-ln-grid">
+      <div class="lb-ln-grid" data-cols={zoom === 1 ? 1 : daysShown()} data-shown={shown}>
         <ZoomStage>
           {#key zoom}<DaysView {anchor} days={cols} />{/key}
         </ZoomStage>

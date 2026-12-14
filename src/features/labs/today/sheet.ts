@@ -69,8 +69,9 @@ export function rulerTicks(s: StripScale, labelEvery = 1): Tick[] {
 
 // ---------------------------------------------------------------- labels under the strip (§5.5: two tiers, drop what can't fit)
 
-/** Greedy tiering: each label goes in the first tier where it clears the previous label by `gap`; labels that fit
- *  nowhere (or run past `maxX`) are dropped. Returns id → tier. Input order is kept (sort by x first). */
+/** Greedy tiering: each label goes in the first tier where it clears that tier's previous label by `gap`; labels that
+ *  fit nowhere (or run past `maxX`) are dropped. Returns id → tier. A lower tier's leader passes behind the labels
+ *  above it (they sit on knocked-out chips), so only the label's own tier has to be clear. */
 export function placeLabels(c: { id: string; x: number; w: number }[], o: { tiers: number; gap?: number; maxX?: number }): Map<string, number> {
   const gap = o.gap ?? 6;
   const ends = new Array<number>(o.tiers).fill(-Infinity);
@@ -78,10 +79,7 @@ export function placeLabels(c: { id: string; x: number; w: number }[], o: { tier
   for (const l of [...c].sort((a, b) => a.x - b.x)) {
     if (o.maxX !== undefined && l.x + l.w > o.maxX) continue;
     for (let t = 0; t < o.tiers; t++) {
-      // a lower tier's leader crosses the tiers above it, so every tier above must be clear too
-      let clear = true;
-      for (let k = 0; k <= t; k++) if (l.x < ends[k]! + gap) clear = false;
-      if (!clear) continue;
+      if (l.x < ends[t]! + gap) continue;
       ends[t] = l.x + l.w;
       out.set(l.id, t);
       break;
@@ -133,7 +131,7 @@ export function planCourse(plan: PlanSnapshotItem[] | null, blocks: DayBlock[], 
 
 // ---------------------------------------------------------------- departures (§5.6)
 
-export type DepKind = 'arrived' | 'drift' | 'ran' | 'skipped' | 'missed' | 'moved' | 'service' | 'next' | 'ontime' | 'flex' | 'risk' | 'passed';
+export type DepKind = 'arrived' | 'drift' | 'ran' | 'skipped' | 'missed' | 'moved' | 'service' | 'next' | 'due' | 'ontime' | 'flex' | 'risk' | 'passed';
 export interface DepStatus { kind: DepKind; text: string; /** the figure set in course 600 ("+20") */ fig?: string }
 
 export interface DepContext {
@@ -169,6 +167,7 @@ export function departureStatus(b: DayBlock, ctx: DepContext): DepStatus {
       return { kind: 'ontime', text: 'On time' };
     default: {
       if (ctx.risk.has(b.item.id)) return { kind: 'risk', text: 'At risk · over capacity' };
+      if (b.start <= now && b.end > now) return { kind: 'due', text: 'Due · not started' };
       if (b.item.id === ctx.nextId) {
         const m = Math.round(b.start - now);
         return { kind: 'next', text: m <= 0 ? 'Boarding' : `Boards in ${fmtDur(m)}` };
@@ -233,7 +232,7 @@ export function carriedRows(i: { date: DateKey; yesterday: DayModel | null; cand
     out.push({ id: c.itemId, title: c.title, area: c.area, min: c.durationMin, kind: 'task', cand: c, sub: `Task · due ${fmtDayShort(c.dueDate)}` });
   }
   for (const s of i.shelf) {
-    if (s.group !== 'carried' || s.dropped || s.taskId) continue;
+    if (s.group !== 'carried' || s.dropped || s.taskId || s.createdAt.slice(0, 10) > i.date) continue;
     out.push({ id: s.id, title: s.title, area: s.area, min: s.durationMin, kind: 'shelf', shelf: s, sub: `Shelf · since ${fmtDayShort(s.createdAt.slice(0, 10) as DateKey)}` });
   }
   return out;
@@ -377,7 +376,7 @@ export function moneyView(m: {
   if (!m || !m.financeActive) return { big: null, rows: [] };
   const rows: MoneyView['rows'] = [];
   const bill = [...m.billsDue].filter((b) => b.date >= date).sort((a, b) => a.date.localeCompare(b.date))[0];
-  if (bill) rows.push({ label: `${bill.name} · leaves ${bill.date === date ? 'today' : `${weekdayShort(bill.date)} ${Number(bill.date.slice(8, 10))}`}`, value: fmtMoney(bill.amountMinor, bill.currency, 'out') });
+  if (bill) rows.push({ label: `${capFirst(bill.name)} · leaves ${bill.date === date ? 'today' : `${weekdayShort(bill.date)} ${Number(bill.date.slice(8, 10))}`}`, value: fmtMoney(bill.amountMinor, bill.currency, 'out') });
   if (m.availableMinor !== null) rows.push({ label: 'Clear after bills, to month end', value: fmtMoney(m.availableMinor, m.currency), course: m.availableMinor < 0 });
   if (m.safeDailyMinor !== null) rows.push({ label: 'Safe per day', value: fmtMoney(m.safeDailyMinor, m.currency) });
   const inc = [...m.income].filter((x) => x.date <= date).sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -388,7 +387,7 @@ export function moneyView(m: {
       ? { fig: fmtMoney(m.todayLeftMinor, m.currency), qual: 'safe to spend today' }
       : { fig: fmtMoney(-m.todayLeftMinor, m.currency), qual: 'over today’s safe amount' };
   } else if (bill) {
-    big = { fig: fmtMoney(bill.amountMinor, bill.currency, 'out'), qual: `${bill.name}, next bill` };
+    big = { fig: fmtMoney(bill.amountMinor, bill.currency, 'out'), qual: `${capFirst(bill.name)}, next bill` };
   }
   return { big, rows: rows.slice(0, 4) };
 }
@@ -414,6 +413,24 @@ export function nextDepartures(blocks: DayBlock[], now: number, n = 3): DayBlock
   const ahead = blocks.filter((b) => (b.state === 'ahead-fixed' || b.state === 'ahead-flexible') && b.end > now);
   return [...run, ...ahead].slice(0, n);
 }
+
+/** A planned block whose slot covers `now` but that hasn't started (no timer, not lived): "Due now" in You are here. */
+export function dueNow(blocks: DayBlock[], now: number): DayBlock | null {
+  return blocks.find((b) => (b.state === 'ahead-fixed' || b.state === 'ahead-flexible') && b.start <= now && b.end > now) ?? null;
+}
+
+/** "You are here" qualifier for the block in service: on course within 15 minutes of the plan, else behind/ahead. */
+export function serviceQualifier(drift: number | null): string {
+  const d = drift === null ? 0 : Math.round(drift);
+  if (Math.abs(d) < DRIFT_MIN) return 'on course';
+  if (d > 15) return `${fmtDur(d)} behind plan`;
+  if (d < -15) return `${fmtDur(-d)} ahead of plan`;
+  return d > 0 ? `on course, ${d} min late` : `on course, ${-d} min early`;
+}
+
+/** Keep a duration ("8h 05m") on one line inside the serif headline. */
+const NBSP = '\u00A0';
+export const keepFigures = (s: string): string => s.replace(/(\d+h) (\d+m)/g, `$1${NBSP}$2`);
 
 // ---------------------------------------------------------------- a past day's sentence (§5.4, §5.26)
 

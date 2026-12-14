@@ -55,12 +55,12 @@
     shelf: props.open ? rowsNow().map((r) => ({ id: r.id, title: r.title, durationMin: r.durationMin })) : [],
     sampleLoaded: meridian.sampleLoaded, timerRunning: !!meridian.runningTimer, shelfShown: meridian.sidePanel === 'shelf',
   });
-  const res = $derived(props.open ? buildResults(text, props.mode, ctx) : { parse: null, rows: [] as CmdRow[] });
+  const res = $derived(props.open ? buildResults(text, props.mode, ctx) : { parse: null, rows: [] as CmdRow[], pick: 0 });
   const rows = $derived(res.rows);
   const parse = $derived(res.parse);
   const facts = $derived(parse ? parseFacts(parse) : null);
   const cons = $derived(parse?.date ? consequence(parse, meridian.day(parse.date).capacity, meridian.today) : null);
-  $effect(() => { void rows; sel = firstEnabled(untrack(() => rows)); });
+  $effect(() => { void rows; sel = untrack(() => res.pick); });
   // make sure a typed date's day is loaded (so the consequence line is right for next month too)
   $effect(() => { const d = parse?.date; if (d) void meridian.ensureRange(d, d); });
 
@@ -201,7 +201,7 @@
           <div><dt>Amount</dt><dd class="lb-v-amount">{facts.amount}</dd></div>
           <div><dt>Repeats</dt><dd class="lb-v-repeat">{facts.repeats}</dd></div>
           <div><dt>Next</dt><dd class="lb-v-when">{facts.next}</dd></div>
-          <div class="lb-cmd-area"><dt>Area</dt><dd class="lb-v-area">{facts.area}{#if facts.areaGuess}<span class="lb-cmd-guess"> guessed</span>{/if}</dd></div>
+          <div class="lb-cmd-area"><dt>Area</dt><dd class="lb-v-area">{facts.area}{#if facts.areaGuess}<span class="lb-cmd-guess">guessed</span>{/if}</dd></div>
         </dl>
       {/if}
       {#if cons}
@@ -218,7 +218,7 @@
           <li id="lb-cmd-opt-{i}" role="option" aria-selected={i === sel} aria-disabled={r.disabled || undefined} class="lb-cmd-row" class:lb-cmd-on={i === sel} class:lb-cmd-off={r.disabled}
             onpointerdown={(e) => e.preventDefault()} onclick={() => { if (!r.disabled) { sel = i; void run(r); } }} onpointermove={() => { if (!r.disabled && sel !== i) sel = i; }}>
             <span class="lb-cmd-kind">{r.kind}</span>
-            <span class="lb-cmd-text">{r.text}{#if r.sub}<span class="lb-cmd-sub"> · {r.sub}</span>{/if}{#if r.reason}<span class="lb-cmd-why">Not in this preview · {r.reason}</span>{/if}</span>
+            <span class="lb-cmd-text">{r.text}{#if r.sub}<span class="lb-cmd-sub">· {r.sub}</span>{/if}{#if r.reason}<span class="lb-cmd-why">Not in this preview · {r.reason}</span>{/if}</span>
             <span class="lb-cmd-key">{#if i === sel && !r.disabled}<LbKey keys="Enter" onInk />{:else if r.key}<LbKey keys={r.key.split(' ')} />{/if}</span>
           </li>
         {:else}
@@ -257,7 +257,7 @@
   .lb-cmd-facts dt { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); letter-spacing: .01em; }
   .lb-cmd-facts dd { margin: 0; font: 600 13px/1.25 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-cmd-area { justify-items: end; text-align: right; }
-  .lb-cmd-guess { font-weight: 400; font-size: 11px; color: var(--lb-ink-3); }
+  .lb-cmd-guess { margin-left: 4px; font-weight: 400; font-size: 11px; color: var(--lb-ink-3); }
   /* token colours (paired with the legend in the footer, §5.22) */
   .lb-v-when { color: var(--lb-a-work); text-decoration-color: var(--lb-a-work); }
   .lb-v-repeat { color: var(--lb-a-body); text-decoration-color: var(--lb-a-body); }
@@ -281,7 +281,7 @@
   }
   .lb-cmd-kind { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: .01em; }
   .lb-cmd-text { font: 400 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lb-cmd-sub { color: var(--lb-ink-3); font-size: 12px; }
+  .lb-cmd-sub { margin-left: 4px; color: var(--lb-ink-3); font-size: 12px; font-weight: 400; }
   .lb-cmd-why { display: inline-block; margin-left: 10px; padding: 1px 5px; border: 1px dotted var(--lb-ink-4); color: var(--lb-ink-3); font-size: 11px; }
   .lb-cmd-on { background: var(--lb-ink); }
   .lb-cmd-on .lb-cmd-kind, .lb-cmd-on .lb-cmd-sub { color: var(--lb-on-ink); opacity: .78; }

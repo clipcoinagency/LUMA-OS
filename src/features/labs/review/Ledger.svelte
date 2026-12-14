@@ -99,11 +99,14 @@
   .lb-lg-foldbtn:hover { text-decoration-color: var(--lb-ink); }
   .lb-lg-empty { color: var(--lb-ink-3) !important; }
   @media (max-width: 767px) {
-    .lb-lg { font-size: 13.5px; }
-    .lb-lg th:nth-child(2) { display: none; }
-    .lb-lg td:nth-child(2) { display: none; }
+    .lb-lg { font-size: 13.5px; table-layout: auto; }
+    .lb-lg td.lb-lg-item { white-space: normal; padding-top: 6px; padding-bottom: 6px; }
+    .lb-lg th:nth-child(1) { width: 100%; }
+    /* phone: Item | Lived | Verdict (the verdict carries the minutes) */
+    .lb-lg :is(th, td):nth-child(2), .lb-lg :is(th, td):nth-child(4) { display: none; }
     .lb-lg th:nth-child(3) { width: 92px; }
-    .lb-lg th:nth-child(5) { width: 96px; }
+    .lb-lg th:nth-child(5) { width: 100px; }
     .lb-lg td { height: 40px; }
+    .lb-lg th { font-size: 12px; }
   }
 </style>

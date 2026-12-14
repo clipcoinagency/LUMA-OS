@@ -13,6 +13,8 @@ export interface ReflowItem {
   started?: boolean;
   /** skipped items are ignored entirely */
   skipped?: boolean;
+  /** buffers / travel take time on the grid but don't count against capacity */
+  buffer?: boolean;
   title?: string;
 }
 
@@ -70,8 +72,9 @@ export function reflow(i: ReflowInput): ReflowResult {
   const pending = live.filter((x) => x.flexible && !x.started && x.end > i.now).sort((a, b) => a.start - b.start);
   const obstacles: Span[] = live.filter((x) => !pending.includes(x)).map((x) => ({ start: x.start, end: x.end }));
   const fixedCount = live.filter((x) => !x.flexible).length;
-  const moves: Move[] = [];
-  const leftovers: ReflowItem[] = [];
+  let moves: Move[] = [];
+  let leftovers: ReflowItem[] = [];
+  const placed: { p: ReflowItem; start: number; end: number }[] = [];
   let cursor = Math.max(i.now, day.wake);
   for (const p of pending) {
     const dur = p.end - p.start;
@@ -81,7 +84,24 @@ export function reflow(i: ReflowInput): ReflowResult {
     if (s === null) { leftovers.push(p); continue; }
     if (s !== p.start) moves.push({ id: p.id, title: p.title, from: { date: day.date, start: p.start, end: p.end }, to: { date: day.date, start: s, end: s + dur } });
     obstacles.push({ start: s, end: s + dur });
+    placed.push({ p, start: s, end: s + dur });
     cursor = s + dur;
+  }
+  // Over capacity: even when everything fits on the grid, the day can't hold more than its capacity. The latest
+  // flexible items leave the day (to the next day with room, else the Shelf) until it is back within capacity.
+  const fixedSpans = live.filter((x) => !pending.includes(x) && !x.buffer);
+  const plannedNow = () => unionMinutes([...fixedSpans, ...placed.filter((x) => !x.p.buffer)]);
+  const spilled: ReflowItem[] = [];
+  while (plannedNow() > day.capacityMin) {
+    const movable = placed.filter((x) => !x.p.buffer);
+    if (!movable.length) break;
+    const last = movable.reduce((m, x) => (x.start > m.start ? x : m));
+    placed.splice(placed.indexOf(last), 1);
+    spilled.push(last.p);
+  }
+  if (spilled.length) {
+    moves = moves.filter((m) => !spilled.some((x) => x.id === m.id));
+    leftovers = [...leftovers, ...spilled].sort((a, b) => a.start - b.start);
   }
 
   const spills: Move[] = [];
@@ -89,7 +109,7 @@ export function reflow(i: ReflowInput): ReflowResult {
   const nextState = i.next.slice(0, 7).map((d) => ({
     d,
     obstacles: d.items.filter((x) => !x.skipped).map((x) => ({ start: x.start, end: x.end })) as Span[],
-    planned: unionMinutes(d.items.filter((x) => !x.skipped)),
+    planned: unionMinutes(d.items.filter((x) => !x.skipped && !x.buffer)),
     cursor: d.wake,
     added: 0,
   }));

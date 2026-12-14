@@ -150,6 +150,7 @@
 
   .lb-k-arrived .lb-c-st, .lb-k-drift .lb-c-st, .lb-k-ran .lb-c-st, .lb-k-moved .lb-c-st, .lb-k-ontime .lb-c-st, .lb-k-passed .lb-c-st { color: var(--lb-ink-2); }
   .lb-k-flex .lb-c-st, .lb-k-missed .lb-c-st { color: var(--lb-ink-3); }
+  .lb-k-due .lb-c-st { color: var(--lb-ink); font-weight: 600; }
   .lb-k-skipped td { color: var(--lb-ink-3); }
   .lb-k-skipped .lb-t { text-decoration: line-through 1px; }
   .lb-k-skipped .lb-sq { opacity: .45; }

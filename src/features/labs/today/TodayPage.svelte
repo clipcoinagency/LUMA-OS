@@ -35,7 +35,7 @@
   import NextDepartures from './NextDepartures.svelte';
   import WeekRow from './WeekRow.svelte';
   import { MinuteClock } from './clock.svelte';
-  import { pastHeadline, planSetAt, sleepFor, surveyedText } from './sheet';
+  import { dueNow, keepFigures, pastHeadline, planSetAt, sleepFor, surveyedText } from './sheet';
 
   /** the date the Day Sheet shows (from #/labs/today/<date>); null = today */
   const props: { date?: DateKey | null } = $props();
@@ -67,6 +67,8 @@
   const hl = $derived(dm.isPast
     ? pastHeadline({ weekday: weekdayLong(date), keptPct: dm.diff.keptPct, livedMin: dm.capacity.livedMin, plannedMin: dm.capacity.plannedMin, skipped: dm.skippedCount, blocks: dm.blocks })
     : meridian.headlineOn(date));
+  /** a long sentence (over + money clause) steps down a size so it still fits the three lines */
+  const longHl = $derived(hl.lead.length + hl.rest.length > 130);
   const rh = $derived(meridian.rhythmOn(date));
   const wellness = $derived(meridian.life?.wellness.find((w) => w.date === date));
   const sleep = $derived(sleepFor(rh, wellness));
@@ -118,7 +120,9 @@
   }
   function startSomething() {
     if (toggleTimer()) return;
-    if (dm.next) void startOn({ itemId: dm.next.item.id, title: dm.next.item.title, area: dm.next.item.area, sample: dm.next.item.sample });
+    const due = dueNow(dm.blocks, minute);
+    if (due) void startOn({ itemId: due.item.id, title: due.item.title, area: due.item.area, sample: due.item.sample });
+    else if (dm.next) void startOn({ itemId: dm.next.item.id, title: dm.next.item.title, area: dm.next.item.area, sample: dm.next.item.sample });
     else meridian.openCommand('add');
   }
   const goDay = (d: DateKey) => meridian.go('today', d === meridian.today ? undefined : d);
@@ -152,7 +156,7 @@
 
 {#snippet voice()}
   <p class="lb-voice-lab"><span>{isToday ? 'Today in one line' : `${weekdayLong(date)} in one line`}</span><span>Written from your plan, not by AI</span></p>
-  <p class="lb-voice"><b>{hl.lead}</b>{hl.rest}</p>
+  <p class="lb-voice" class:lb-long={longHl}><b>{keepFigures(hl.lead)}</b>{keepFigures(hl.rest)}</p>
   {#if hl.template === 'blank'}
     <p class="lb-blank">
       {#if !sample}<LbButton size="sm" variant="outline" onclick={() => meridian.loadSample()}>Try with a sample week</LbButton>{/if}
@@ -169,7 +173,7 @@
       {@render chips(true)}
     </header>
     <div class="lb-ph-voice">
-      <p class="lb-voice"><b>{hl.lead}</b>{hl.rest}</p>
+      <p class="lb-voice"><b>{keepFigures(hl.lead)}</b>{keepFigures(hl.rest)}</p>
       {#if hl.template === 'blank'}
         <p class="lb-blank">
           {#if !sample}<LbButton size="touch" variant="outline" onclick={() => meridian.loadSample()}>Try with a sample week</LbButton>{/if}
@@ -272,6 +276,7 @@
     font-variant-numeric: tabular-nums lining-nums;
   }
   .lb-voice b { font-weight: 600; }
+  .lb-voice.lb-long { font-size: 21px; line-height: 1.24; }
   .lb-blank { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
 
   /* ---------------------------------------------------------------- desktop sheet (§6.1) */

@@ -77,7 +77,11 @@
     `top:${top}px;height:${h}px;left:calc(${rail}px + (${areaW}) * ${lane} / ${lanes});width:calc((${areaW}) / ${lanes} - ${lanes > 1 ? 2 : 0}px)`;
   const moving = $derived(new Set(reflowMoves.map((m) => m.id)));
   const brackets = $derived(showBrackets ? blocks.filter((b) => b.bracket && b.state !== 'skipped') : []);
-  const added = $derived(showBrackets ? blocks.filter((b) => b.added && !b.bracket) : []);
+  const added = $derived(showBrackets ? blocks.filter((b) => b.added && !b.bracket && b.item.area !== 'buffer') : []);
+  // survey crosses (§3.5): a 7px + in rule at every hour × day boundary, instead of full hour lines
+  const hourMarks = $derived(Array.from({ length: Math.max(0, Math.ceil(to / 60) - Math.floor(from / 60) + 1) }, (_, k) => (Math.floor(from / 60) + k) * 60).filter((h) => h > from && h < to));
+  // while a Reflow preview is open on this day its proposed blocks own the free time
+  const previewing = $derived(reflowMoves.length > 0 || reflowArrivals.length > 0);
   const relief = $derived(curve ? energySteps(curve, from, to) : []);
   const landH = $derived(landing ? Math.max(14, landing.dur * pxPerMin) : 0);
   const cardTop = $derived(landing ? (landing.cardY ?? y(landing.shownStart)) : 0);
@@ -123,10 +127,12 @@
     {/each}
   {/if}
 
+  {#if mode !== 'phone'}{#each hourMarks as h (h)}<i class="lb-cross" style="top:{y(h)}px" aria-hidden="true"></i>{/each}{/if}
+
   {#if landing}<i class="lb-guides" style="background-image:repeating-linear-gradient(180deg, var(--lb-rule-2) 0 1px, transparent 1px {15 * pxPerMin}px);background-position:0 {(((-from) % 15) + 15) % 15 * pxPerMin}px" aria-hidden="true"></i>{/if}
 
   <!-- free gaps (today and later, ≥ 30m inside the waking window) -->
-  {#if showGaps}
+  {#if showGaps && !previewing}
     {#each model.gaps as g (g.start)}
       {@const h = (g.end - g.start) * pxPerMin}
       {#if h >= 14 && g.start >= from && g.end <= to}
@@ -259,14 +265,18 @@
   .lb-sleep { position: absolute; left: 0; right: 0; z-index: 1; background: repeating-linear-gradient(90deg, var(--lb-sleep) 0 1px, transparent 1px 3px); pointer-events: none; }
   .lb-band { position: absolute; left: 0; top: 0; z-index: 1; display: block; }
   .lb-habit { position: absolute; width: 4px; z-index: 1; background: var(--lb-a-body-t); }
+  .lb-cross { position: absolute; left: 0; right: 0; height: 1px; margin-top: -0.5px; z-index: 1; pointer-events: none; }
+  .lb-cross::before, .lb-cross::after { content: ''; position: absolute; top: 0; width: 3px; height: 1px; background: var(--lb-rule); }
+  .lb-cross::before { left: 0; }
+  .lb-cross::after { right: 0; }
   .lb-guides { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
   .lb-gap {
     position: absolute; z-index: 1; display: grid; place-items: center; margin: 0; padding: 0; box-sizing: border-box;
-    border: 1px dashed var(--lb-ink-4); border-radius: 0; background: transparent; box-shadow: none; cursor: pointer;
+    border: 1px dashed var(--lb-rule); border-radius: 0; background: transparent; box-shadow: none; cursor: pointer;
     font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2);
     transition: background-color var(--lb-d-step) var(--lb-ease), border-color var(--lb-d-step) var(--lb-ease);
   }
-  .lb-gap:hover { background: var(--lb-page-2); border-color: var(--lb-ink-3); color: var(--lb-ink); }
+  .lb-gap:hover, .lb-gap:focus-visible { background: var(--lb-page-2); border-color: var(--lb-ink-3); color: var(--lb-ink); }
   .lb-gap span { padding: 0 4px; background: var(--lb-sheet); white-space: nowrap; }
   .lb-col:not(.lb-today):not(.lb-col-ph) .lb-gap span { background: var(--lb-page); }
   .lb-over-drop .lb-gap { pointer-events: none; }

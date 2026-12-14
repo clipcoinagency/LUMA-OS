@@ -37,7 +37,7 @@
     <LbButton variant={dirty && !bad ? 'outline' : 'quiet'} disabled={!dirty || bad} onclick={save}>Save</LbButton>
   </span>
   <p class="lb-sl-out" aria-live="polite">
-    {#if bad}Use 24-hour times like 23:40.{:else if slept != null}Slept <b>{fmtDur(slept)}</b>{#if said && !dirty} · saved{/if}{:else}Not logged{/if}
+    {#if bad}Use 24-hour times like 23:40.{:else if slept != null}Slept <b>{fmtDur(slept)}</b>{#if said && !dirty}{' '}· saved{/if}{:else}Not logged{/if}
   </p>
 </div>
 

@@ -45,6 +45,8 @@ export interface ShelfSource {
   today: DateKey;
 }
 
+/** whole days from a day to today, null when it is today (or later) */
+const daysSince = (d: DateKey, today: DateKey): number | null => { const n = diffDays(d, today); return n > 0 ? n : null; };
 const isoDay = (iso: string): DateKey => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : toDateKey(new Date(iso)));
 /** The stable Meridian id a goal step gets once it is placed or edited (so the derived row disappears). */
 export const goalShelfId = (goalId: string, milestoneId: string): string => `sh_goal_${goalId}_${milestoneId}`;
@@ -61,7 +63,7 @@ export function buildShelfRows(s: ShelfSource): ShelfRow[] {
     const goal = x.group === 'goal' ? stepOf.get(x.id) : undefined;
     rows.push({
       id: x.id, kind: 'mine', origin: x.group, title: x.title, area: x.area, durationMin: x.durationMin, priority: x.priority,
-      since: isoDay(x.createdAt), carriedDays: null, sample: !!x.sample, raw: x.raw || x.title, shelf: x, ...(goal ? { goal } : {}),
+      since: isoDay(x.createdAt), carriedDays: x.group === 'carried' ? daysSince(isoDay(x.createdAt), s.today) : null, sample: !!x.sample, raw: x.raw || x.title, shelf: x, ...(goal ? { goal } : {}),
     });
   }
   for (const t of s.tasks) {

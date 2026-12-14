@@ -28,6 +28,7 @@
   const showOpts: { value: ShowMode; label: string }[] = [{ value: 'plan', label: 'Plan' }, { value: 'lived', label: 'Lived' }, { value: 'both', label: 'Both' }];
   const showAvail = $derived(z <= 2);
   const panelOn = $derived(form === 'tablet' ? lineLive.drawerOpen : meridian.sidePanel !== null);
+  const lensName = $derived(lensOpts.find((l) => l.value === meridian.prefs.lens)?.label ?? 'Time');
   let menuBtn: HTMLButtonElement | undefined = $state();
   let menuOpen = $state(false);
   const todayIn = $derived.by(() => {
@@ -40,20 +41,13 @@
 
 {#if form === 'phone'}
   <div class="lb-lb lb-lb-ph">
-    <div class="lb-lb-tt">
-      <h1 class="lb-lb-h">Line</h1>
-      <span class="lb-lb-r">{z <= 2 ? phoneSubtitle(meridian.anchor, isoWeek(meridian.anchor)) : title}</span>
-    </div>
-    <div class="lb-lb-row">
-      <div class="lb-lb-pg" role="group" aria-label="Page">
-        <LbButton size="touch" label="Previous" onclick={() => page(-1)}>‹</LbButton>
-        <LbButton size="touch" pressed={todayIn} onclick={goToday}>Today</LbButton>
-        <LbButton size="touch" label="Next" onclick={() => page(1)}>›</LbButton>
-      </div>
-      <button type="button" class="lb-lb-menu" bind:this={menuBtn} aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
-        {NAMES[z - 1] === 'Days' ? 'Day' : NAMES[z - 1]} · {lensOpts.find((l) => l.value === meridian.prefs.lens)?.label} ▾
-      </button>
-    </div>
+    <h1 class="lb-lb-h">Line</h1>
+    <span class="lb-lb-r">{z <= 2 ? phoneSubtitle(meridian.anchor, isoWeek(meridian.anchor)) : title}</span>
+    <span class="lb-lb-sp"></span>
+    {#if !todayIn}<LbButton size="touch" variant="quiet" onclick={goToday}>Today</LbButton>{/if}
+    <button type="button" class="lb-lb-menu" bind:this={menuBtn} aria-haspopup="menu" aria-expanded={menuOpen} aria-label="View: {NAMES[z - 1]}, lens {lensName}" onclick={() => (menuOpen = !menuOpen)}>
+      {z <= 2 ? lensName : NAMES[z - 1]} <span aria-hidden="true">▾</span>
+    </button>
   </div>
   <LbPopover open={menuOpen} anchor={menuBtn} onclose={() => (menuOpen = false)} label="View" role="menu" width={220} align="end">
     <p class="lb-lb-mh">Zoom</p>
@@ -150,6 +144,12 @@
   .lb-sc-on .lb-sc-l b { font-weight: 600; }
   .lb-sc-on .lb-sc-b { background: var(--lb-ink); border-color: var(--lb-ink); }
 
+  .lb-lb-h { white-space: nowrap; flex: none; }
+  /* tablet: the toolbar wraps to two rows rather than squeezing */
+  @media (max-width: 1023px) {
+    .lb-lb:not(.lb-lb-ph) { flex-wrap: wrap; row-gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+    .lb-lb:not(.lb-lb-ph) .lb-lb-sp { display: none; }
+  }
   @media (max-width: 1199px) {
     .lb-lb { gap: 10px; padding: 0 12px 0 16px; }
     .lb-lb-r { max-width: 180px; }
@@ -157,11 +157,10 @@
     .lb-lb-lab { display: none; }
   }
 
-  /* phone */
-  .lb-lb-ph { flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 16px 6px; border-bottom: 1px solid var(--lb-rule); }
-  .lb-lb-ph .lb-lb-h { font-size: 22px; }
-  .lb-lb-ph .lb-lb-r { font-size: 14px; }
-  .lb-lb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  /* phone: one 48px row — title, week, Today (when away), the view menu (zoom + lens) */
+  .lb-lb-ph { gap: 10px; min-height: 48px; padding: 2px 16px; border-bottom: 1px solid var(--lb-ink); }
+  .lb-lb-ph .lb-lb-h { font-size: 18px; }
+  .lb-lb-ph .lb-lb-r { font-size: 13px; min-width: 0; }
   .lb-lb-menu {
     min-height: 44px; margin: 0; padding: 0 10px; border: 1px solid var(--lb-rule); border-radius: 0; background: var(--lb-sheet); box-shadow: none;
     color: var(--lb-ink); font: 400 14px/1 var(--lb-f-ui); cursor: pointer;

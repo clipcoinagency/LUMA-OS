@@ -87,7 +87,8 @@ export class MeridianStore {
   /** the last reflow applied (for Undo) */
   lastReflow = $state<ReflowResult | null>(null);
   /** a Reflow preview being shown (ui/LbReflow sets it while open): the Line draws original → proposed positions */
-  reflowDraft = $state<{ date: DateKey; result: ReflowResult } | null>(null);
+  // raw: LbReflow clears it by identity (`reflowDraft.result === r`), which a deep $state proxy would never match
+  reflowDraft = $state.raw<{ date: DateKey; result: ReflowResult } | null>(null);
 
   // ---------------------------------------------------------------- derived
   runningTimer = $derived(this.timers.find((t) => t.endedAt === null) ?? null);
@@ -364,7 +365,9 @@ export class MeridianStore {
   async addTask(p: ParseResult): Promise<string> {
     return this.lifeWrite(() => writeAddTask({
       title: p.title, dueDate: p.date, dueTime: p.start !== null ? `${String(Math.floor(p.start / 60)).padStart(2, '0')}:${String(p.start % 60).padStart(2, '0')}` : null,
-      estimateMin: p.durationMin, priority: p.priority, tags: p.tags,
+      estimateMin: p.durationMin, priority: p.priority,
+      // a typed #area ("#home") is kept as a tag, so the task keeps its area in Life OS and on the Shelf
+      tags: p.areaExplicit && p.area && p.area !== 'buffer' && !p.tags.includes(p.area) ? [...p.tags, p.area] : p.tags,
     }));
   }
 
@@ -408,7 +411,7 @@ export class MeridianStore {
     const d = this.day(date);
     const items = d.blocks.filter((b) => b.state !== 'buffer' && b.item.start !== null && b.item.end !== null)
       .map((b) => ({ itemId: b.item.id, title: b.item.title, area: b.item.area, start: b.item.start!, end: b.item.end!, flexible: b.item.flexible }));
-    await this.commit(lput('snapshots', { date, committedAt: nowIso(), auto, items }));
+    await this.commit(lput('snapshots', { date, committedAt: nowIso(), auto, items, ...(this.sampleLoaded ? { sample: true } : {}) }));
   }
   private async autoCommit(): Promise<void> {
     if (this.nowMin >= AUTO_COMMIT_AFTER && !this.snapshotOn(this.today) && this.itemsOn(this.today).some((i) => i.start !== null && i.end !== null)) await this.commitPlan(this.today, true);
@@ -472,7 +475,7 @@ export class MeridianStore {
       date: d.date, wake: this.prefs.wakeMin, sleep: this.prefs.sleepMin, capacityMin: d.capacity.capacityMin,
       items: d.blocks.filter((b) => b.state !== 'skipped').map((b) => ({
         id: b.item.id, title: b.item.title, start: b.start, end: b.end,
-        flexible: b.item.flexible && b.item.movable, started: b.state === 'lived' || b.state === 'running',
+        flexible: b.item.flexible && b.item.movable, started: b.state === 'lived' || b.state === 'running', buffer: b.state === 'buffer',
       })),
     });
     const next = eachDay(addDays(date, 1), addDays(date, 7)).map((d) => toR(this.day(d)));
@@ -519,6 +522,7 @@ export class MeridianStore {
     const s = makeSample(this.today, this.nowMin);
     await this.commit(lbatch([
       { store: 'placements', put: s.placements }, { store: 'shelf', put: s.shelf }, { store: 'timers', put: s.timers }, { store: 'rhythm', put: s.rhythm },
+      { store: 'snapshots', put: s.snapshots },
       { store: 'meta', put: [{ key: 'sampleLoaded', value: true }] },
     ]));
   }

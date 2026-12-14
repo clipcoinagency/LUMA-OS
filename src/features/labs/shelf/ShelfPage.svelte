@@ -127,7 +127,7 @@
     void dump;
     if (!dumpEl) return;
     dumpEl.style.height = 'auto';
-    dumpEl.style.height = `${Math.min(8 * 20 + 12, Math.max(2 * 20 + 12, dumpEl.scrollHeight))}px`;
+    dumpEl.style.height = `${Math.min(8 * 22, Math.max(2 * 20, dumpEl.scrollHeight))}px`;
   });
   // "b" focuses the brain dump on this page
   $effect(() => labsKeys.register([{ key: 'b', label: 'Brain dump', run: () => { dumpEl?.focus(); } }]));
@@ -163,11 +163,11 @@
       <span class="lb-sp-hint">One thing per line. Nothing goes to Life OS until you Place it or press Make task.</span>
     </div>
     <div class="lb-sp-dump-box">
-      <textarea bind:this={dumpEl} bind:value={dump} rows="2" aria-label="Brain dump, one thing per line" placeholder={'call Mum about the 25th\npassport photos #home 30m\nrent $1250 on the 1st monthly'} onkeydown={dumpKey}></textarea>
+      <div class="lb-sp-dump-ta"><textarea bind:this={dumpEl} bind:value={dump} rows="2" aria-label="Brain dump, one thing per line" placeholder={'call Mum about the 25th\npassport photos #home 30m\nrent $1250 on the 1st monthly'} onkeydown={dumpKey}></textarea></div>
       <div class="lb-sp-dump-foot">
         <span class="lb-sp-hint">{dumpCount ? `${dumpCount} ${dumpCount === 1 ? 'line' : 'lines'} ready` : 'Times, #areas and durations are read as you type them'}</span>
         <LbButton variant="primary" size={viewport.phone ? 'touch' : 'sm'} disabled={!dumpCount} onclick={fileDump}>
-          {#if !viewport.phone}<LbKey keys={['Ctrl', 'Enter']} onInk />{/if}Add {dumpCount || ''} to the Shelf
+          {#if !viewport.phone && dumpCount}<LbKey keys={['Ctrl', 'Enter']} onInk />{/if}Add {dumpCount || ''} to the Shelf
         </LbButton>
       </div>
     </div>
@@ -189,7 +189,7 @@
     <p class="lb-sp-empty">The Shelf is clear.</p>
   {:else}
     <div class="lb-sp-cols" aria-hidden="true">
-      <span></span><span>Item</span><span class="lb-sp-c-area">Area</span><span class="lb-sp-c-added">Added</span><span class="lb-sp-c-dur">Takes</span><span></span>
+      <span></span><span>Item</span><span class="lb-sp-c-area">Area</span><span class="lb-sp-c-added">Added</span><span class="lb-sp-c-dur">Takes</span><span class="lb-sp-c-acts"></span>
     </div>
     <div class="lb-sp-list" bind:this={listEl} role="listbox" aria-multiselectable="true" aria-label="Shelf, {view.count} items">
       {#each view.groups as g (g.id)}
@@ -205,7 +205,7 @@
             >
               <i class="lb-sp-sq" aria-hidden="true"></i>
               <span class="lb-sp-main">
-                <span class="lb-sp-t">{#if r.priority}<b aria-hidden="true">! </b>{/if}{r.title}</span>
+                <span class="lb-sp-t">{#if r.priority}<b class="lb-sp-bang" aria-hidden="true">!</b>{/if}{r.title}</span>
                 <span class="lb-sp-s">{viewport.phone ? rowSubShort(r, e.fit, meridian.today) : rowSub(r, meridian.today)}</span>
               </span>
               <span class="lb-sp-area">{AREA_LABEL[r.area]}</span>
@@ -235,7 +235,7 @@
 
 {#if viewport.phone}
   <div class="lb-sp-phone">
-    <header class="lb-sp-ph-head"><h1 class="lb-sp-ph-t">Shelf</h1><span class="lb-sp-ph-s">{view.count} unplaced · {view.fitCount} fit today</span></header>
+    <header class="lb-sp-ph-head"><h1 class="lb-sp-ph-t">Shelf</h1><span class="lb-sp-ph-s">{shelfSummary(view)}{view.count ? ` · ${view.fitCount} fit today` : ""}</span></header>
     {@render listbody()}
   </div>
   <LbBottomSheet open={triageOpen && !!current} label="Triage" detents={['half', 'full']} detent="half" onclose={() => (triageOpen = false)}>
@@ -297,8 +297,10 @@
   .lb-sp-hint { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: .01em; }
   .lb-sp-dump-box { border: 1px dashed var(--lb-ink-4); background: var(--lb-page); }
   .lb-sp-dump-box:focus-within { border: 1px solid var(--lb-ink); background: var(--lb-sheet); }
+  /* the Meridian input reset zeroes textarea padding at high specificity, so the inset sits on a wrapper */
+  .lb-sp-dump-ta { padding: 6px 10px; }
   .lb-sp-dump-box textarea {
-    display: block; width: 100%; box-sizing: border-box; resize: none; padding: 6px 10px; min-height: 52px;
+    display: block; width: 100%; box-sizing: border-box; resize: none; min-height: 40px;
     font: 400 13px/20px var(--lb-f-ui); color: var(--lb-ink); background: transparent; border: 0; outline: none;
   }
   .lb-sp-dump-box textarea::placeholder { color: var(--lb-ink-3); opacity: 1; }
@@ -326,7 +328,7 @@
   .lb-sp-pri .lb-sp-sq { background: var(--a); }
   .lb-sp-main { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .lb-sp-t { flex: none; max-width: 60%; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lb-sp-t b { font-weight: 600; }
+  .lb-sp-bang { font-weight: 600; margin-right: 4px; }
   .lb-sp-s { min-width: 0; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .01em; }
   .lb-sp-area, .lb-sp-added { font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; }
   .lb-sp-dur { text-align: right; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); font-variant-numeric: tabular-nums; }
@@ -361,6 +363,12 @@
     .lb-sp-t { max-width: none; }
     .lb-sp-sort { margin-left: 0; }
   }
+  /* portrait tablet: the row actions give way to the title (Triage carries Place / Drop) */
+  @media (min-width: 768px) and (max-width: 999px) {
+    .lb-sp-grid { grid-template-columns: minmax(0, 1fr) 300px; }
+    .lb-sp-cols, .lb-sp-row { grid-template-columns: 10px minmax(0, 1fr) 56px; }
+    .lb-sp-acts, .lb-sp-c-acts { display: none; }
+  }
 
   /* phone: one column, rows 56, Triage in a sheet */
   .lb-sp-phone { padding: 0 16px 16px; }
@@ -380,7 +388,7 @@
     .lb-sp-s, .lb-sp-glabel { font-size: 12px; }
     .lb-sp-dur { font-size: 14px; }
     .lb-sp-glabel { padding: 12px 4px 4px; }
-    .lb-sp-sum { font-size: 14px; }
+    .lb-sp-sum { display: none; }
     .lb-sp-th { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 10px; }
     .lb-sp-th-t { font: 600 16px/1.25 var(--lb-f-ui); }
   }

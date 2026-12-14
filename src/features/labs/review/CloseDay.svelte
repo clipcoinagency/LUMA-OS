@@ -46,8 +46,9 @@
   const snap = $derived(meridian.snapshotOn(date));
   const rh = $derived(meridian.rhythmOn(date));
   const closed = $derived(!!rh?.closedAt);
-  const rows = $derived(d.diff.rows);
-  const keptPct = $derived(closed ? (rh?.keptPct ?? null) : d.diff.keptPct);
+  // buffers and travel are never frozen into the plan, so they are not "added" changes either
+  const rows = $derived(d.diff.rows.filter((r) => !(r.verdict === 'added' && r.area === 'buffer')));
+  const keptPct = $derived(closed ? (rh?.keptPct ?? d.diff.keptPct) : d.diff.keptPct);
   const empty = $derived(!d.blocks.length && !d.unplanned.length && !rows.length);
   const info = $derived(sheetInfo(date));
   const sample = $derived(meridian.sampleLoaded);
@@ -111,7 +112,7 @@
   const weekDays = $derived(eachDay(startOfWeek(date, 1), addDays(startOfWeek(date, 1), 6)));
   const keptOn = (x: DateKey): number | null => {
     const r = meridian.rhythmOn(x);
-    return r?.closedAt ? (r.keptPct ?? null) : x <= today ? meridian.day(x).diff.keptPct : null;
+    return r?.closedAt ? (r.keptPct ?? meridian.day(x).diff.keptPct) : x <= today ? meridian.day(x).diff.keptPct : null;
   };
   const href = (arg: string) => `#/labs/review/${arg}`;
   const dialSize = $derived(vw >= 1200 ? 280 : 200);
@@ -127,7 +128,7 @@
     {#snippet chips()}
       <StatusMenu {date} />
       <LbChip muted>{planChip}</LbChip>
-      {#if closedAt}<LbChip>Closed {closedAt}{#if keptPct !== null} · {keptPct}% kept{/if}</LbChip>{/if}
+      {#if closedAt}<LbChip>Closed {closedAt}{#if keptPct !== null}{' '}· {keptPct}% kept{/if}</LbChip>{/if}
     {/snippet}
   </ReviewMast>
 
@@ -176,13 +177,13 @@
 
     <div class="lb-cd-right">
       <section class="lb-cd-sec lb-cd-dial" aria-label="Day Dial">
-        <DayDial {date} size={dialSize} />
-        <p class="lb-cd-dl">Outer ring plan · inner ring lived{#if d.isToday && !closed} · hand now{/if}</p>
+        <DayDial {date} size={dialSize} centre="kept" />
+        <p class="lb-cd-dl">Outer ring plan · inner ring lived{#if d.isToday && !closed}{' '}· hand now{/if}</p>
       </section>
 
       <div class="lb-cd-inputs">
         <section class="lb-cd-sec" aria-label="Energy tonight">
-          <div class="lb-cd-hd"><h2>Energy tonight</h2><span><LbKey keys={['1', '5']} /></span></div>
+          <div class="lb-cd-hd"><h2>Energy tonight</h2><span class="lb-cd-keys"><LbKey keys={['1', '5']} /></span></div>
           <EnergySquares {date} size="large" keys={!closed && !d.isFuture} showLine />
         </section>
         <section class="lb-cd-sec" aria-label="Mood">
@@ -208,7 +209,7 @@
           <div class="lb-cd-hd"><h2>Carried decisions</h2><span>{carryRows.length ? `${carryRows.length} unfinished · T S D` : 'nothing unfinished'}</span></div>
           {#if carryRows.length}
             <p class="lb-cd-after" class:lb-cd-over={after.overMin > 0}>
-              {target.label} after carrying: <b>{fmtDur(after.plannedMin)} / {fmtDur(after.capacityMin)}</b>{#if after.overMin > 0} · over by {fmtDur(after.overMin)}{/if}
+              {target.label} after carrying: <b>{fmtDur(after.plannedMin)} / {fmtDur(after.capacityMin)}</b>{#if after.overMin > 0}{' '}· over by {fmtDur(after.overMin)}{/if}
             </p>
             <CarryList rows={carryRows} {choices} {defaults} target={target.label} touch={vw < 1200} onchoose={(id, c) => (picked = { ...picked, [id]: c })} />
           {:else}
@@ -217,10 +218,10 @@
         </section>
       {/if}
 
-      <section class="lb-cd-sec lb-cd-act" aria-label={closed ? 'Printed' : 'Close'}>
+      <section class="lb-cd-sec lb-cd-act" class:lb-cd-act-open={!closed} aria-label={closed ? 'Printed' : 'Close'}>
         {#if closed}
           <MiniRibbon end={date} mark={date} print={printed} />
-          <p class="lb-cd-printed" role="status">Printed. Sheet {info.sheet} of {info.of}.{#if closedAt} Closed at {closedAt}.{/if}</p>
+          <p class="lb-cd-printed" role="status">Printed. Sheet {info.sheet} of {info.of}.{#if closedAt}{' '}Closed at {closedAt}.{/if}</p>
           <p class="lb-cd-reopen"><LbButton variant="quiet" onclick={reopen}>Reopen {weekdayShort(date)}</LbButton>
             {#if date === today}<a class="lb-cd-link" href="#/labs/today/{addDays(today, 1)}">Tomorrow's sheet ›</a>{/if}</p>
         {:else}
@@ -306,10 +307,11 @@
   /* phone (§6.3): one column, the Close button pinned above the nav */
   @media (max-width: 767px) {
     .lb-cd { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'strips' 'dial' 'inputs' 'carry' 'act' 'ledger' 'week'; }
-    .lb-cd-act { position: sticky; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 5; background: var(--lb-sheet); padding: 12px 0; border-top: 1px solid var(--lb-ink); margin-top: 16px; }
+    .lb-cd-act-open { position: sticky; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 5; background: var(--lb-sheet); padding: 12px 0; border-top: 1px solid var(--lb-ink); margin-top: 16px; }
     .lb-cd-hd h2 { font-size: 14px; }
     .lb-cd-hd > span, .lb-cd-dl, .lb-cd-journal, .lb-cd-early, .lb-cd-unpl { font-size: 12px; }
     .lb-cd-note input { height: 44px; font-size: 16px; }
     .lb-cd-link { font-size: 13px; }
+    .lb-cd-hd > .lb-cd-keys { display: none; }
   }
 </style>

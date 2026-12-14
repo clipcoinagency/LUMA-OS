@@ -61,7 +61,7 @@
       <div class="lb-shp-head"><h2 class="lb-shp-h">Shelf</h2><span class="lb-shp-sum">{summary}</span></div>
     {/snippet}
     <div class="lb-shp-fill" use:dropTarget={spec}>
-      <ShelfList variant="phone" head={false} onlift={() => (detent = 'peek')} />
+      <ShelfList variant="phone" head={false} sorts={detent !== 'peek'} onlift={() => (detent = 'peek')} />
     </div>
   </LbBottomSheet>
 {/if}

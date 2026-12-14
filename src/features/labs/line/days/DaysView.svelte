@@ -322,14 +322,21 @@
   const openDay = (d: DateKey) => { meridian.setAnchor(d); meridian.setZoom(1); };
 
   // ---------------------------------------------------------------- phone: swipe the grid to change day (§8.9)
-  let sw: { x: number; y: number } | null = null;
-  const swipeDown = (e: PointerEvent) => { if (mode === 'phone' && e.pointerType === 'touch') sw = { x: e.clientX, y: e.clientY }; };
-  const swipeUp = (e: PointerEvent) => {
-    if (!sw) return;
-    const d = labsDnd.active ? 0 : swipeDir(e.clientX - sw.x, e.clientY - sw.y);
-    sw = null;
-    if (d) meridian.setAnchor(addDays(anchor, d));
-  };
+  function swipe(node: HTMLElement) {
+    let sw: { x: number; y: number } | null = null;
+    const down = (e: PointerEvent) => { if (mode === 'phone' && e.pointerType === 'touch') sw = { x: e.clientX, y: e.clientY }; };
+    const up = (e: PointerEvent) => {
+      if (!sw) return;
+      const d = labsDnd.active ? 0 : swipeDir(e.clientX - sw.x, e.clientY - sw.y);
+      sw = null;
+      if (d) meridian.setAnchor(addDays(anchor, d));
+    };
+    const cancel = () => { sw = null; };
+    node.addEventListener('pointerdown', down);
+    node.addEventListener('pointerup', up);
+    node.addEventListener('pointercancel', cancel);
+    return { destroy: () => { node.removeEventListener('pointerdown', down); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', cancel); } };
+  }
   const day0 = $derived(models[0]!);
   const cap0 = $derived(day0.capacity);
   const showOpts: { value: ShowMode; label: string }[] = [{ value: 'plan', label: 'Plan' }, { value: 'lived', label: 'Lived' }, { value: 'both', label: 'Both' }];
@@ -364,14 +371,14 @@
       </div>
     {/if}
 
-    <div class="lb-dv-scroll" bind:this={scroller} onpointerdown={swipeDown} onpointerup={swipeUp} onpointercancel={() => (sw = null)}>
+    <div class="lb-dv-scroll" bind:this={scroller} use:swipe>
       {#if mode !== 'phone'}
         <div class="lb-dv-head" bind:this={headEl} style="grid-template-columns:{cols}">
           <div class="lb-dv-corner">
             <span>Energy</span>
             <span class="lb-dv-rel">{meridian.energy.learned ? 'learned' : 'default'}</span>
             <!-- course: the plan (§2.3) — "Plan set 07:58" once, not per column -->
-            {#if snapshotAt && todayIdx >= 0}<span class="lb-dv-plan">Plan set {hm(minuteOfIsoOn(snapshotAt, meridian.today))}</span>{/if}
+            {#if snapshotAt && todayIdx >= 0}<span class="lb-dv-plan">Plan set<br />{hm(minuteOfIsoOn(snapshotAt, meridian.today))}</span>{/if}
           </div>
           {#each models as m (m.date)}
             <DayHeader model={m} {lens} money={meridian.life?.money ?? null} type={meridian.dayTypeOn(m.date)} projected={projected(m)}

@@ -144,13 +144,13 @@ export function segments(input: string, tokens: ParseToken[]): { text: string; r
 const itemWhen = (i: CmdCtx['items'][number]) => `${fmtDayShort(i.date)}${i.start !== null && !i.allDay ? ` ${i.end !== null ? fmtRange(i.start, i.end) : hm(i.start)}` : ''}`;
 
 /** Build the result rows. The parse result is always first in add/any mode (when something parses). */
-export function buildResults(input: string, mode: CmdMode, c: CmdCtx): { parse: ParseResult | null; rows: CmdRow[] } {
+export function buildResults(input: string, mode: CmdMode, c: CmdCtx): { parse: ParseResult | null; rows: CmdRow[]; pick: number } {
   const q = input.trim();
   const rows: CmdRow[] = [];
   const cmds = commands(c);
   if (!q) {
     if (mode === 'any') rows.push(...cmds.filter((x) => /^(page-|run-(reflow|timer|plan|sample|clear-sample))/.test(x.id)));
-    return { parse: null, rows };
+    return { parse: null, rows: strip(rows), pick: firstEnabled(rows) };
   }
   const p = parseLine(q, { today: c.today });
   const wholeDate = readDate(q, { today: c.today });
@@ -213,8 +213,15 @@ export function buildResults(input: string, mode: CmdMode, c: CmdCtx): { parse: 
     for (const x of cmds) if (!rows.some((r) => r.id === x.id) && matches(q, `${x.text} ${x.words}`)) rows.push(x);
   }
 
-  return { parse: parsed && (p.title || p.energy || p.sleep) ? p : null, rows: rows.slice(0, 9).map(({ ...r }) => { delete (r as { words?: string }).words; return r; }) };
+  const out = strip(rows.slice(0, 9));
+  // Plain words that name a command ("zoom days", "reflow", "sample") select that command rather than creating a
+  // Shelf item called "zoom days". The parse result stays the first row (§5.22) and is one ↑ away.
+  const plain = !p.tokens.some((t) => t.kind !== 'tag');
+  const named = plain && (mode === 'any' || mode === 'search') ? out.findIndex((r) => /^(page-|zoom-|lens-|run-)/.test(r.id) && !r.disabled) : -1;
+  return { parse: parsed && (p.title || p.energy || p.sleep) ? p : null, rows: out, pick: named >= 0 ? named : firstEnabled(out) };
 }
+
+const strip = (rows: (CmdRow & { words?: string })[]): CmdRow[] => rows.map(({ words: _w, ...r }) => r);
 
 /** The first row that can run (Enter's default). */
 export const firstEnabled = (rows: CmdRow[]): number => Math.max(0, rows.findIndex((r) => !r.disabled));

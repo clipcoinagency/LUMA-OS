@@ -33,7 +33,7 @@ export function bitmapCanvas(bm: Bitmap, into?: HTMLCanvasElement | null): HTMLC
   c.width = bm.width; c.height = bm.height;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
-  ctx.putImageData(new ImageData(new Uint8ClampedArray(bm.data), bm.width, bm.height), 0, 0);
+  ctx.putImageData(new ImageData(bm.data as Uint8ClampedArray<ArrayBuffer>, bm.width, bm.height), 0, 0);
   return c;
 }
 

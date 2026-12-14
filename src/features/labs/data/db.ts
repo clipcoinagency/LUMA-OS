@@ -32,7 +32,7 @@ export const LABS_STORES: Record<LabsStore, StoreSpec> = {
 };
 export const LABS_STORE_NAMES = Object.keys(LABS_STORES) as LabsStore[];
 /** Stores whose records can carry `sample: true`. */
-const SAMPLE_STORES: LabsStore[] = ['placements', 'shelf', 'timers', 'rhythm'];
+const SAMPLE_STORES: LabsStore[] = ['placements', 'shelf', 'timers', 'rhythm', 'snapshots'];
 
 /** Versioned migrations: index = the version being upgraded TO. Add v2, v3… here; never edit a shipped step. */
 const MIGRATIONS: Record<number, (db: IDBDatabase, tx: IDBTransaction) => void> = {

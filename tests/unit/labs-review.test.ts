@@ -8,6 +8,7 @@ import {
 } from '../../src/features/labs/review/close';
 import { carryTarget, dayWord, parseReviewArg, proofSlice, reviewArg, statusCounts, weekCarry, weekHeadline } from '../../src/features/labs/review/week';
 import { fmtDur } from '../../src/features/labs/logic/time';
+import { makeSample } from '../../src/features/labs/data/sample';
 
 const D = '2026-12-15';      // a Tuesday
 const item = (id: string, start: number | null, end: number | null, extra: Partial<MItem> = {}): MItem => ({
@@ -164,5 +165,32 @@ describe('printed stripe', () => {
     cells.fill(7, 96, 96 + 24); cells.fill(1, 96 + 36, 96 + 40); cells[96 + 40] = 2;
     expect(stripeRuns(cells, 1)).toEqual([{ q0: 0, q1: 24, code: 7 }, { q0: 36, q1: 40, code: 1 }, { q0: 40, q1: 41, code: 2 }]);
     expect(stripeRuns(cells, 0)).toEqual([]);
+  });
+});
+
+describe('sample week plans (Review needs something to compare)', () => {
+  const at = '2026-12-15T21:40:00.000Z';
+  const s = makeSample('2026-12-15', 1300, at);
+  const toMin = (iso: string) => { const d = new Date(iso); return d.getHours() * 60 + d.getMinutes(); };
+  it('freezes a morning plan for each past day only, marked sample, buffers left out', () => {
+    expect(s.snapshots.map((x) => x.date)).toEqual(['2026-12-12', '2026-12-13', '2026-12-14']);
+    for (const x of s.snapshots) {
+      expect(x.sample).toBe(true);
+      expect(x.items.length).toBeGreaterThan(0);
+      for (const it of x.items) expect(s.placements.some((p) => `sample:${p.id}@${p.date}` === it.itemId && p.area !== 'buffer')).toBe(true);
+    }
+  });
+  it('yesterday shows a late review, the day before a skip, and tonight has one unlived item to carry', () => {
+    const verdicts = (date: string) => {
+      const snapshot = s.snapshots.find((x) => x.date === date)!;
+      const lived = s.timers.filter((t) => t.date === date).map((t) => ({ itemId: t.itemId, start: toMin(t.startedAt), end: toMin(t.endedAt!) }));
+      const current = s.placements.filter((p) => p.date === date).map((p) => ({ id: `sample:${p.id}@${p.date}`, date: p.date, start: p.start, end: p.end, skipped: p.skipped, title: p.title, area: p.area }));
+      return diffPlan({ date, plan: snapshot.items, lived, current, now: Infinity }).rows;
+    };
+    const y = verdicts('2026-12-14');
+    expect(y.find((r) => r.title === 'Pricing review')).toMatchObject({ verdict: 'late', startDelta: 30 });
+    expect(verdicts('2026-12-13').some((r) => r.verdict === 'skipped')).toBe(true);
+    expect(s.timers.some((t) => t.date === '2026-12-15' && t.title === 'Inbox and admin')).toBe(false);
+    expect(s.timers.some((t) => t.date === '2026-12-15' && t.title === 'Pricing review')).toBe(true);
   });
 });

@@ -107,6 +107,24 @@
     };
   });
 
+  // the form can change under a mounted view (window resized across a breakpoint): the scale changes, so put "now"
+  // (or the first block) back in view the same way the first render does
+  let lastMode: typeof mode | null = null;
+  $effect(() => {
+    const md = mode, pm = pxPerMin;
+    const prev = lastMode;
+    lastMode = md;
+    if (prev === null || prev === md || !placed) return;
+    untrack(() => requestAnimationFrame(() => {
+      const s = scroller;
+      if (!s) return;
+      const first = models.flatMap((m) => m.blocks).map((b) => b.start).sort((a, b) => a - b)[0] ?? null;
+      const view = s.clientHeight - (md === 'phone' ? 0 : headH);
+      const m = initialScrollMin({ todayInView: todayIdx >= 0, nowMin, firstStart: first, from: range.from, to: range.to, viewMin: view / pm });
+      s.scrollTop = (m - range.from) * pm;
+    }));
+  });
+
   // ---------------------------------------------------------------- blocks as drawn (Show filter, live resize)
   let resizing = $state<{ id: string; date: DateKey; start: number; end: number; edge: 'start' | 'end' } | null>(null);
   let freshId = $state<string | null>(null);

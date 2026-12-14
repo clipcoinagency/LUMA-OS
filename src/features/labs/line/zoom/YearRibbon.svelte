@@ -177,8 +177,8 @@
     const m = model, p = palette, l = lens, rot = phone;
     if (!m || !p) return;
     const t0 = performance.now();
-    const bm = paintRibbon(m, l, p, rot); const t1 = performance.now();
-    srcCanvas = bitmapCanvas(bm, srcCanvas); console.log("LBDBG paint", t1 - t0, "bitmap", performance.now() - t1);
+    const bm = paintRibbon(m, l, p, rot);
+    srcCanvas = bitmapCanvas(bm, srcCanvas);
     paintMs = performance.now() - t0;
     painted = untrack(() => painted) + 1;               // a write, not a dependency (else the effect re-runs itself)
   });
@@ -192,7 +192,7 @@
     const t0 = performance.now();
     const ctx = fitCanvas(el, rW, rH);
     if (ctx) drawRibbon(ctx, srcCanvas, rW, rH, p);
-    drawMs = untrack(() => paintMs) + performance.now() - t0; console.log("LBDBG draw", performance.now() - t0);
+    drawMs = untrack(() => paintMs) + performance.now() - t0;
   });
   $effect(() => {
     void painted;
@@ -314,9 +314,9 @@
     </div>
     {#if phone}
       <label class="lb-lsel"><span>Lens</span>
-        <select value={lens} onchange={(e) => onlens((e.currentTarget as HTMLSelectElement).value as YearLens)}>
+        <span class="lb-selbox"><select value={lens} onchange={(e) => onlens((e.currentTarget as HTMLSelectElement).value as YearLens)}>
           {#each YEAR_LENSES as l (l.value)}<option value={l.value}>{l.label}</option>{/each}
-        </select>
+        </select></span>
       </label>
     {:else}
       <LbSegmented options={YEAR_LENSES} value={lens} onchange={onlens} label="Year lens" size="lg" />
@@ -451,7 +451,7 @@
       </div>
     {/if}
     <div class="lb-pplot">
-      <div class="lb-ptime" aria-hidden="true">{#each axisTicks as h (h)}<span style:left="{compressedPos(h * 60) * plotW}px">{String(h).padStart(2, '0')}</span>{/each}<span class="lb-pbreak" style:left="{compressedPos(180) * plotW}px">//</span></div>
+      <div class="lb-ptime" aria-hidden="true"><span class="lb-pbreak" style:left="0px" title="00–06, drawn at a quarter scale">//</span>{#each [6, 12, 18, 24] as h (h)}<span class:lb-pend={h === 24} style:left="{compressedPos(h * 60) * plotW}px">{String(h).padStart(2, '0')}</span>{/each}</div>
       <div class="lb-prow">
         <div class="lb-pmonths">
           {#each months as m (m.month)}
@@ -581,7 +581,10 @@
   .lb-lead { font-weight: 600; }
   .lb-ysub { margin: 6px 0 0; font: 400 12px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-lsel { display: flex; align-items: center; gap: 8px; font: 400 12px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-lsel select { height: 44px; padding: 0 10px; border: 1px solid var(--lb-ink); border-radius: 0; background: var(--lb-sheet); color: var(--lb-ink); font: 600 14px/1 var(--lb-f-ui); }
+  .lb-selbox { position: relative; flex: 1; display: flex; }
+  .lb-selbox::after { content: "▾"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 400 12px/1 var(--lb-f-ui); color: var(--lb-ink); pointer-events: none; }
+  .lb-year.lb-year.lb-year .lb-lsel.lb-lsel select:focus-visible { outline: 2px solid var(--lb-focus, var(--lb-ink)); outline-offset: 2px; }
+  .lb-year.lb-year.lb-year .lb-lsel.lb-lsel select { flex: 1; height: 44px; padding: 0 32px 0 12px; border: 1px solid var(--lb-ink); border-radius: 0; background: var(--lb-sheet); color: var(--lb-ink); font: 600 14px/1 var(--lb-f-ui); }
 
   .lb-plot { position: relative; padding-left: var(--lb-axis); }
   .lb-notes { position: relative; height: 64px; }
@@ -735,9 +738,10 @@
   .lb-pplot { padding-top: 4px; }
   .lb-ptime { position: relative; height: 20px; margin-left: 32px; }
   .lb-ptime span { position: absolute; top: 3px; transform: translateX(-50%); font: 400 12px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-ptime span:first-child { transform: none; }
-  .lb-ptime span:nth-child(5) { transform: translateX(-100%); }
-  .lb-pbreak { color: var(--lb-ink-2) !important; font-weight: 600 !important; }
+  .lb-ptime .lb-pbreak { transform: none; color: var(--lb-ink-3); letter-spacing: -.02em; }
+  .lb-ptime .lb-pend { transform: translateX(-100%); }
+  .lb-ltime span:first-child { transform: none; }
+  .lb-ltime span:last-child { transform: translateX(-100%); }
   .lb-prow { display: flex; align-items: flex-start; }
   .lb-pmonths { position: relative; flex: none; width: 32px; align-self: stretch; }
   .lb-pmonths .lb-month { left: 0; right: 4px; bottom: auto; padding: 0 0 0 4px; border-left: 0; border-top: 1px solid var(--lb-ink); font: 600 12px/20px var(--lb-f-ui); min-height: 44px; }

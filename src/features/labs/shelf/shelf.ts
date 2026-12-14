@@ -9,6 +9,7 @@ import type { ShelfCandidate } from '../data/adapter';
 import { AREA_LABEL, inferArea, isHeavy } from '../logic/areas';
 import { peakAndDip, type Curve } from '../logic/energy';
 import type { Gap } from '../logic/gaps';
+import { parseLine } from '../logic/parse';
 import { fmtDur, hm, MONTHS_SHORT } from '../logic/time';
 
 /** A missing duration counts as this much when fitting and placing (the same default the Life OS task mapping uses). */
@@ -32,6 +33,8 @@ export interface ShelfRow {
   sample: boolean;
   /** the raw line as typed (Triage), else the title */
   raw: string;
+  /** a day named in the raw line without a time ("call Mum about the 25th"), shown as "for 25 Dec" */
+  forDate?: DateKey;
   shelf?: ShelfItem;
   taskId?: string;
   goal?: { goalId: string; milestoneId: string; goalTitle: string };
@@ -61,9 +64,11 @@ export function buildShelfRows(s: ShelfSource): ShelfRow[] {
   for (const x of s.mine) {
     if (x.dropped || x.taskId || placed.has(x.id)) continue;
     const goal = x.group === 'goal' ? stepOf.get(x.id) : undefined;
+    const said = x.raw && x.raw !== x.title ? parseLine(x.raw, { today: s.today }) : null;
+    const forDate = said?.date && said.start === null ? said.date : null;
     rows.push({
       id: x.id, kind: 'mine', origin: x.group, title: x.title, area: x.area, durationMin: x.durationMin, priority: x.priority,
-      since: isoDay(x.createdAt), carriedDays: x.group === 'carried' ? daysSince(isoDay(x.createdAt), s.today) : null, sample: !!x.sample, raw: x.raw || x.title, shelf: x, ...(goal ? { goal } : {}),
+      since: isoDay(x.createdAt), carriedDays: x.group === 'carried' ? daysSince(isoDay(x.createdAt), s.today) : null, sample: !!x.sample, raw: x.raw || x.title, shelf: x, ...(goal ? { goal } : {}), ...(forDate ? { forDate } : {}),
     });
   }
   for (const t of s.tasks) {
@@ -99,6 +104,7 @@ export function rowSub(r: ShelfRow, today: DateKey): string {
     case 'unsorted': s = `${area} · from brain dump`; break;
     default: s = r.since === today ? `${area} · added today` : `${area} · added ${shortDate(r.since)}`;
   }
+  if (r.forDate) s += ` · for ${shortDate(r.forDate)}`;
   return r.sample ? `Sample · ${s}` : s;
 }
 

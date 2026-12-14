@@ -125,7 +125,7 @@
   .lb-dd-lv.lb-dd-pr { fill: var(--ap); stroke: var(--a); stroke-width: .75px; }
   .lb-dd-lv.lb-dd-lvbuf { stroke: var(--lb-a-buf); }
   .lb-dd-lab { fill: var(--lb-ink-3); font: 400 11px var(--lb-f-ui); }
-  @media (max-width: 767px) { .lb-dd-lab { font-size: 12px; } .lb-dd-sub { font-size: 12px; } }
+  @media (max-width: 767px) { .lb-dd-lab { font-size: 12px; } }
   /* now (§5.25): the one course hand, today only, with the position-fix mark at its tip */
   .lb-dd-hand { stroke: var(--lb-course); stroke-width: 1.5px; stroke-linecap: square; }
   .lb-dd-hand-mini { stroke-width: 1px; }
@@ -149,4 +149,5 @@
   .lb-dd-fig { font-weight: 300; line-height: 1; letter-spacing: -.01em; color: var(--lb-ink); background: var(--lb-sheet); padding: 0 2px; font-variant-numeric: tabular-nums; }
   .lb-dd-unit { font-size: .45em; font-weight: 400; color: var(--lb-ink-2); margin-left: 1px; letter-spacing: 0; }
   .lb-dd-sub { max-width: 100%; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); background: var(--lb-sheet); padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 767px) { .lb-dd-sub { font-size: 12px; } }
 </style>

@@ -59,6 +59,12 @@ describe('labs shelf: one list from three sources', () => {
     const r = buildShelfRows({ mine: [mine('sh_s', { sample: true, group: 'carried' })], placements: [], tasks: [], goals: [], today });
     expect(rowSub(r[0]!, today)).toBe('Sample · Carried 5 days · Home');
   });
+  it('keeps a day named without a time ("the 25th") in the sub-label', () => {
+    const r = buildShelfRows({ mine: [mine('sh_d', { title: 'call Mum about', raw: 'call Mum about the 25th' }), mine('sh_e', { title: 'call Mum', raw: 'call Mum sat 6pm' })], placements: [], tasks: [], goals: [], today });
+    expect(r[0]!.forDate).toBe('2026-12-25');
+    expect(rowSub(r[0]!, today)).toBe('Home · from brain dump · for 25 Dec');
+    expect(r[1]!.forDate).toBeUndefined();
+  });
 });
 
 describe('labs shelf: the four sorts', () => {

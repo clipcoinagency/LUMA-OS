@@ -111,9 +111,9 @@
 
 <style>
   .lb-block {
-    --bk-fill: var(--lb-sheet); --bk-border: 1px solid var(--a); --bk-edge: none; --bk-text: var(--lb-ink); --bk-meta: var(--lb-ink-2);
+    --bk-fill: var(--lb-sheet); --bk-border: 1px solid var(--a); box-shadow: none; --bk-text: var(--lb-ink); --bk-meta: var(--lb-ink-2);
     position: absolute; z-index: 2; display: block; box-sizing: border-box; margin: 0; padding: 3px 6px 3px 8px; overflow: hidden;
-    background: var(--bk-fill); border: var(--bk-border); border-radius: 0; box-shadow: var(--bk-edge); color: var(--bk-text);
+    background: var(--bk-fill); border: var(--bk-border); border-radius: 0; color: var(--bk-text);
     text-align: left; font: 400 var(--lb-t-meta) var(--lb-f-ui); cursor: pointer;
     transition: top var(--lb-d-snap) var(--lb-ease), height var(--lb-d-snap) var(--lb-ease), background-color var(--lb-d-step) var(--lb-ease);
   }
@@ -126,13 +126,13 @@
   .lb-inline .lb-meta { flex: 0 1 auto; margin: 0; }
 
   /* ahead fixed: solid outline + 3px inset edge */
-  .lb-st-ahead-fixed { --bk-edge: inset 3px 0 0 var(--a); padding-left: 9px; }
+  .lb-st-ahead-fixed { box-shadow: inset 3px 0 0 var(--a); padding-left: 9px; }
   /* ahead flexible: dashed, no edge (only flexible moves in Reflow) */
   .lb-st-ahead-flexible { --bk-border: 1px dashed var(--a); }
   /* lived, today: printed */
   .lb-st-lived { --bk-fill: var(--a); --bk-text: var(--lb-on-ink); --bk-meta: var(--lb-on-ink); }
   /* lived on a closed day: pressed (32% tint, 3px full edge, ink text) */
-  .lb-st-lived.lb-pressed { --bk-fill: var(--ap); --bk-border: 1px solid var(--ap); --bk-edge: inset 3px 0 0 var(--a); --bk-text: var(--lb-ink); --bk-meta: var(--lb-ink-2); padding-left: 9px; }
+  .lb-st-lived.lb-pressed { --bk-fill: var(--ap); --bk-border: 1px solid var(--ap); box-shadow: inset 3px 0 0 var(--a); --bk-text: var(--lb-ink); --bk-meta: var(--lb-ink-2); padding-left: 9px; }
   /* buffer / travel: hatch, title on a knocked-out chip */
   .lb-st-buffer {
     --bk-fill: var(--lb-sheet); background: repeating-linear-gradient(135deg, var(--a) 0 1px, transparent 1px 5px), var(--lb-sheet);
@@ -146,14 +146,15 @@
   .lb-st-skipped { --bk-border: 1px dotted var(--lb-ink-4); --bk-text: var(--lb-ink-3); --bk-meta: var(--lb-ink-3); }
   .lb-st-skipped .lb-ttl { font-weight: 400; text-decoration: line-through; }
   /* running: lived part filled to now, inset course outline — course here means "now" (§2.3) */
-  .lb-st-running { --bk-border: 1px dashed var(--a); --bk-edge: inset 0 0 0 1.5px var(--lb-course); }
+  .lb-st-running { --bk-border: 1px dashed var(--a); box-shadow: inset 0 0 0 1.5px var(--lb-course); }
   .lb-fill { position: absolute; left: 0; right: 0; top: 0; background: var(--a); transition: height var(--lb-d-needle) var(--lb-ease-detent); }
   .lb-st-running.lb-oni { --bk-text: var(--lb-on-ink); --bk-meta: var(--lb-on-ink); }
   .lb-left { position: absolute; left: 8px; right: 6px; font: 600 var(--lb-t-meta) var(--lb-f-ui); color: var(--a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* lens recession: lived → pressed colours, ahead → ink-4 outlines, text ink-2 */
-  .lb-recede { --a: var(--lb-ink-4); --bk-text: var(--lb-ink-2); --bk-meta: var(--lb-ink-3); }
-  .lb-recede.lb-st-lived, .lb-recede.lb-st-running { --bk-fill: var(--lb-rule-2); --bk-border: 1px solid var(--lb-rule); --bk-edge: none; }
+  /* beats the area class (.lb-root .lb-a-*) that sets --a */
+  .lb-block.lb-recede.lb-recede { --a: var(--lb-ink-4); --bk-text: var(--lb-ink-2); --bk-meta: var(--lb-ink-3); }
+  .lb-recede.lb-st-lived, .lb-recede.lb-st-running { --bk-fill: var(--lb-rule-2); --bk-border: 1px solid var(--lb-rule); box-shadow: none; }
   .lb-recede .lb-fill { background: var(--lb-rule-2); }
   .lb-recede .lb-left { color: var(--lb-ink-3); }
 
@@ -172,11 +173,11 @@
   .lb-h-bot { bottom: -1px; }
 
   /* the held placeholder while the block is being dragged */
-  .lb-held { --bk-fill: var(--lb-sheet); --bk-border: 1px solid var(--lb-rule); --bk-edge: none; --bk-text: var(--lb-ink-3); --bk-meta: var(--lb-ink-3);
+  .lb-held { --bk-fill: var(--lb-sheet); --bk-border: 1px solid var(--lb-rule); box-shadow: none; --bk-text: var(--lb-ink-3); --bk-meta: var(--lb-ink-3);
     background: repeating-linear-gradient(135deg, var(--lb-page-3) 0 1px, transparent 1px 5px), var(--lb-sheet); }
   .lb-held .lb-fill { display: none; }
   /* Reflow preview: original position */
-  .lb-rf-from { --bk-fill: transparent; --bk-border: 1px dotted var(--lb-ink-4); --bk-edge: none; --bk-text: var(--lb-ink-2); --bk-meta: var(--lb-ink-3); background: transparent; }
+  .lb-rf-from { --bk-fill: transparent; --bk-border: 1px dotted var(--lb-ink-4); box-shadow: none; --bk-text: var(--lb-ink-2); --bk-meta: var(--lb-ink-3); background: transparent; }
   .lb-rf-from .lb-bt, .lb-rf-from .lb-drift, .lb-rf-from .lb-fill { opacity: .35; }
 
   .lb-fresh { animation: lb-fresh var(--lb-d-step) var(--lb-ease); }

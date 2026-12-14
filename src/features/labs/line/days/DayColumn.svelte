@@ -94,6 +94,14 @@
     return () => ro.disconnect();
   });
   const pinItem = (id: string) => byId.get(id);
+  // a pin label sits centred on its line; when a box ends just above the line (its meta line would be covered) and
+  // there is room below, the label drops under the line instead
+  const boxSpans = $derived(lay.filter((l) => !l.pin).map((l) => ({ top: l.top, bottom: l.top + l.height })));
+  const labelTop = (labelY: number, lineY: number): number => {
+    const coversAbove = boxSpans.some((b) => b.top < labelY && b.bottom > labelY - 8);
+    const roomBelow = !boxSpans.some((b) => b.top >= labelY && b.top < labelY + 15);
+    return coversAbove && roomBelow ? labelY - lineY + 1 : labelY - lineY - 7;
+  };
 </script>
 
 <div
@@ -197,7 +205,7 @@
           <i class="lb-pin-line"></i><i class="lb-pin-sq"></i>
           {#if labelled}
             {#if pl.labelY !== pl.y}<i class="lb-pin-lead" style="height:{pl.labelY - pl.y}px"></i>{/if}
-            <span class="lb-pin-label" style="top:{pl.labelY - pl.y - 7}px">{hm(b.start)} {b.item.title}{b.item.end !== null && b.item.end > b.item.start! ? ` · ${fmtDur(b.end - b.start)}` : ''}</span>
+            <span class="lb-pin-label" style="top:{labelTop(pl.labelY, pl.y)}px">{hm(b.start)} {b.item.title}{b.item.end !== null && b.item.end > b.item.start! ? ` · ${fmtDur(b.end - b.start)}` : ''}</span>
           {/if}
         </button>
       {/if}
@@ -312,7 +320,7 @@
   .lb-pin-lived .lb-pin-sq { background: var(--a); }
   .lb-pin-skip .lb-pin-line { background: var(--lb-ink-4); }
   .lb-pin-skip .lb-pin-label { text-decoration: line-through; color: var(--lb-ink-3); }
-  .lb-recede { --a: var(--lb-ink-4); }
+  .lb-pin.lb-recede.lb-recede { --a: var(--lb-ink-4); }
   .lb-pin-lead { position: absolute; left: 10px; top: 0; width: 1px; background: var(--lb-ink-4); }
   .lb-pin-label {
     position: absolute; left: 10px; max-width: calc(100% - 12px); padding: 0 3px; background: var(--lb-sheet); color: var(--lb-ink);

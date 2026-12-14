@@ -131,6 +131,9 @@ export class MeridianStore {
       if (prefs) this.prefs = { ...DEFAULT_PREFS, ...prefs };
       this.zoom = 2;
       this.anchor = this.today;
+      // re-entering Meridian: Life OS may have changed while it was closed (the change listener was off), so re-read
+      // the window kept from the last visit before widening it
+      if (this.life) await this.reload();
       await this.ensureRange(addDays(this.today, -7), addDays(this.today, 14));
       await this.selfClearCheck();
       await this.autoCommit();
@@ -265,7 +268,9 @@ export class MeridianStore {
     const status = this.statusOn(date).status;
     const fixed = d.blocks.filter((b) => !b.item.flexible && b.state !== 'buffer');
     const reflow = d.capacity.over ? this.reflowPreview(date) : null;
-    const spillDay = reflow?.spills[0]?.to.date ?? null;
+    // name the day only when every item Reflow moves lands on it (else the sentence says "later")
+    const spillDays = new Set(reflow?.spills.map((s) => s.to.date) ?? []);
+    const spillDay = reflow && spillDays.size === 1 && !reflow.moves.length && !reflow.toShelf.length ? [...spillDays][0]! : null;
     const type = this.dayTypeOn(date);
     const fits = fitsToday(d.gaps, this.shelfAll(), 30);
     const soon = (x: DateKey) => x >= date && x <= addDays(date, 2);

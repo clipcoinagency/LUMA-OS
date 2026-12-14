@@ -37,7 +37,6 @@
   // phone shows one day at Days zoom; tablet 5 (landscape) / 3 (portrait) unless the user dialled it
   // read daysShown() on every run (not behind the zoom test) so the derived always tracks the form and the prefs
   const shown = $derived(daysShown());
-  const cols = $derived(zoom === 1 ? 1 : shown);
 
   // ---------------------------------------------------------------- side panel: Shelf / Inspector
   let lastSel: string | null = null;
@@ -159,7 +158,7 @@
     <div class="lb-ln-body">
       <div class="lb-ln-grid" data-cols={zoom === 1 ? 1 : daysShown()} data-shown={shown}>
         <ZoomStage>
-          {#key zoom}<DaysView {anchor} days={cols} />{/key}
+          {#key zoom}<DaysView {anchor} days={zoom === 1 ? 1 : daysShown()} />{/key}
         </ZoomStage>
       </div>
       {#if form === 'desktop' && meridian.sidePanel === 'shelf'}

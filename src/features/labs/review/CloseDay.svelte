@@ -116,7 +116,14 @@
   };
   const href = (arg: string) => `#/labs/review/${arg}`;
   const dialSize = $derived(vw >= 1200 ? 280 : 200);
-  const planChip = $derived(snap ? `Plan set ${hm(Math.floor(minutesOf(new Date(snap.committedAt))))}${snap.auto ? ' · auto' : ''}` : 'Plan not set');
+  // no frozen plan yet today: offer P here too (LabsApp binds the key; this is the visible way to it)
+  const plannedNow = $derived(d.blocks.filter((b) => b.item.area !== 'buffer').length);
+  const canSetPlan = $derived(!snap && d.isToday && !closed && plannedNow > 0);
+  async function setPlan() {
+    await meridian.commitPlan(date);
+    lbToast.show('Plan set. Changes from now on show against it.');
+  }
+  const planChip = $derived(snap ?`Plan set ${hm(Math.floor(minutesOf(new Date(snap.committedAt))))}${snap.auto ? ' · auto' : ''}` : 'Plan not set');
   const closedAt = $derived(rh?.closedAt ? hm(Math.floor(minutesOf(new Date(rh.closedAt)))) : null);
 </script>
 
@@ -147,6 +154,12 @@
           </div>
         {:else}
           <CompareStrips day={d} snapshot={snap} {rows} wake={meridian.prefs.wakeMin} sleepEnd={rh?.sleepEnd ?? null} nowMin={meridian.nowMin} narrow={phone} />
+          {#if canSetPlan}
+            <p class="lb-cd-setplan">
+              <span>{plannedNow} timed {plannedNow === 1 ? 'item is' : 'items are'} on today's sheet. Freeze them as the plan to compare the rest of the day against.</span>
+              <LbButton variant="quiet" key="P" onclick={setPlan}>Set the plan now</LbButton>
+            </p>
+          {/if}
         {/if}
       </section>
       {#if !empty}
@@ -255,6 +268,7 @@
   .lb-cd-empty p { margin: 0; }
   .lb-cd-empty b { color: var(--lb-ink); font-weight: 600; }
   .lb-cd-empty-act { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lb-cd-setplan { margin: 8px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-cd-unpl { margin: 8px 0 0; font: 400 11px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
 
   .lb-cd-wk { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--lb-rule-2); }

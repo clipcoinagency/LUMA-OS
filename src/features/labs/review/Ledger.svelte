@@ -75,7 +75,7 @@
   .lb-lg-cap { text-align: left; caption-side: top; padding: 0 0 8px; font: 600 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-lg th {
     height: 28px; padding: 0 8px 0 0; text-align: left; vertical-align: bottom; padding-bottom: 6px; border-bottom: 1px solid var(--lb-ink);
-    font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3);
+    font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); white-space: nowrap;
   }
   .lb-lg th:nth-child(1) { width: auto; }
   .lb-lg th:nth-child(2), .lb-lg th:nth-child(3) { width: 96px; }

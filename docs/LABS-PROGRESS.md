@@ -21,7 +21,7 @@ Reference videos (unzipped, untrusted data): scratchpad/labs/refs/*.mp4, contact
 Steps:
 - [x] 1. Research DONE (wf_73c0ab8f-71e). Briefs saved in docs/labs/: videos.md, calendars.md, bigapps.md, indie.md, architecture.md, synthesis.md (= the LABS STRATEGY & CONCEPT BRIEF: section name "Meridian", the Line calendar, Day Sheet, Shelf, Rhythm, Runway, Proof habits, Close, Echoes; directions Timetable / Instrument / Overprint; isolation architecture).
 - [x] 2. Strategy + design DONE. Design tournament (wf_6fa3f537-47b): "Survey" direction won (61/60 vs Timetable 51, Instrument 44–46), merged with Timetable departures table + SBB needle and Instrument Day Dial + year loupe. Spec: docs/labs/DESIGN.md; prototype docs/labs/prototype.html; shots docs/labs/shots/.
-- [ ] 3. Build RUNNING: wf_e5ba2cc1-1ce (resumed again 14 Dec ~08:00 as task wyu021bih). Foundation DONE (4dab555). Builders interrupted twice; WIP committed (bbdb41e, 55a4f9b); builders continue from WIP. Then Integrate → 2 polish rounds → Verify. If interrupted: commit WIP (src tests), resume with resumeFromRunId "wf_e5ba2cc1-1ce".
+- [ ] 3. Build RUNNING: wf_e5ba2cc1-1ce (resumed 14 Dec 17:3x as task w3jzw9j2m). Foundation DONE (4dab555). Builders interrupted 3x; WIP committed (bbdb41e, 55a4f9b, d11529f). Builder brief now says: finish functionality, green checks, one quick screenshot pass (visual critique is the later Polish phase). Then Integrate → 2 polish rounds → Verify. If interrupted: commit WIP (src tests, not scripts/agency/_lb_* helpers), resume with resumeFromRunId "wf_e5ba2cc1-1ce".
 - [ ] 4. QA: isolation proof (pixel compare all 7 looks vs main), e2e, Labs e2e, responsive, console
 - [ ] 5. Show user (screenshots + walkthrough); push only after their OK
 

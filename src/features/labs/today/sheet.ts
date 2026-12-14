@@ -6,7 +6,7 @@ import type { Area, PlanSnapshotItem, RhythmDay, ShelfItem } from '../types';
 import type { DayBlock, DayModel } from '../logic/day';
 import type { ShelfCandidate } from '../data/adapter';
 import type { Gap } from '../logic/gaps';
-import { fmtDayShort, fmtDur, fmtDrift, hm, snapDown, snapUp, weekdayShort } from '../logic/time';
+import { fmtDayShort, fmtDur, fmtDrift, fmtMoney, hm, snapDown, snapUp, weekdayShort } from '../logic/time';
 import { DRIFT_MIN } from '../logic/diff';
 
 // ---------------------------------------------------------------- Day Strip scale (§5.5: night at ¼ scale)
@@ -326,4 +326,107 @@ export function flapFrames(from: string, to: string, max = 6): string[] {
     frames.push(seqs.map((s) => s[Math.max(0, s.length - len + f)] ?? s[0]!).map((ch, i) => (f < len - seqs[i]!.length ? a[i]! : ch)).join(''));
   }
   return frames;
+}
+
+// ---------------------------------------------------------------- masthead (§5.3)
+
+/** "Plan set 07:58" from the snapshot's commit time on `date` (null when no plan is set). */
+export function planSetAt(snapshot: { committedAt: string } | null, minuteOf: (iso: string) => number): string | null {
+  if (!snapshot) return null;
+  const m = minuteOf(snapshot.committedAt);
+  return Number.isFinite(m) ? hm(Math.min(1439, Math.max(0, Math.round(m)))) : null;
+}
+
+/** The sheet's "Surveyed to …" status for the collar: today up to now, a past day all of it, a future day none. */
+export function surveyedText(i: { isToday: boolean; isPast: boolean; closed: boolean; minute: number }): string {
+  if (i.isToday) return `Surveyed to ${hm(i.minute)}`;
+  if (i.isPast) return i.closed ? 'Surveyed · closed' : 'Surveyed · not closed';
+  return 'Not surveyed yet';
+}
+
+// ---------------------------------------------------------------- Body column (§5.7)
+
+/** The bedtime target row: "Bed by 23:15 for 7h 25m" (the sleep the waking window leaves). */
+export function bedTarget(sleepMin: number, wakeMin: number): { at: string; min: number } {
+  const min = sleepMin >= wakeMin ? 1440 - sleepMin + wakeMin : wakeMin - sleepMin;
+  return { at: hm(sleepMin), min };
+}
+
+/** The latest energy tap on a day (Body column on another day's sheet). */
+export function lastEnergy(r: Pick<RhythmDay, 'energy'> | undefined): { level: number; at: number } | null {
+  const e = r?.energy ?? [];
+  if (!e.length) return null;
+  const x = [...e].sort((a, b) => a.at - b.at)[e.length - 1]!;
+  return { level: x.level, at: x.at };
+}
+
+// ---------------------------------------------------------------- Money column (§5.7)
+
+export interface MoneyView {
+  /** big figure + qualifier, or null with an empty-state line */
+  big: { fig: string; qual: string } | null;
+  rows: { label: string; value: string; course?: boolean }[];
+}
+
+/** Money facts for the sheet: safe to spend today, the next bill on or after `date`, what's clear after bills this month,
+ *  the safe daily figure and the latest income. Values stay ink (§5.7: no green for good); only "over" is course. */
+export function moneyView(m: {
+  currency: string; financeActive: boolean; safeDailyMinor: number | null; todayLeftMinor: number | null; availableMinor: number | null;
+  billsDue: { name: string; date: DateKey; amountMinor: number; currency: string }[]; income: { date: DateKey; amountMinor: number; note: string }[];
+} | null | undefined, date: DateKey): MoneyView {
+  if (!m || !m.financeActive) return { big: null, rows: [] };
+  const rows: MoneyView['rows'] = [];
+  const bill = [...m.billsDue].filter((b) => b.date >= date).sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (bill) rows.push({ label: `${bill.name} · leaves ${bill.date === date ? 'today' : `${weekdayShort(bill.date)} ${Number(bill.date.slice(8, 10))}`}`, value: fmtMoney(bill.amountMinor, bill.currency, 'out') });
+  if (m.availableMinor !== null) rows.push({ label: 'Clear after bills, to month end', value: fmtMoney(m.availableMinor, m.currency), course: m.availableMinor < 0 });
+  if (m.safeDailyMinor !== null) rows.push({ label: 'Safe per day', value: fmtMoney(m.safeDailyMinor, m.currency) });
+  const inc = [...m.income].filter((x) => x.date <= date).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (inc) rows.push({ label: `${inc.note ? capFirst(inc.note) : 'Income'} · ${fmtDayShort(inc.date)}`, value: fmtMoney(inc.amountMinor, m.currency, 'in') });
+  let big: MoneyView['big'] = null;
+  if (m.todayLeftMinor !== null) {
+    big = m.todayLeftMinor >= 0
+      ? { fig: fmtMoney(m.todayLeftMinor, m.currency), qual: 'safe to spend today' }
+      : { fig: fmtMoney(-m.todayLeftMinor, m.currency), qual: 'over today’s safe amount' };
+  } else if (bill) {
+    big = { fig: fmtMoney(bill.amountMinor, bill.currency, 'out'), qual: `${bill.name}, next bill` };
+  }
+  return { big, rows: rows.slice(0, 4) };
+}
+const capFirst = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
+
+// ---------------------------------------------------------------- Carried head (§5.8)
+
+/** "Carried from Monday" when every row is yesterday's, else "Carried over"; plus "3 items · 1h 25m". */
+export function carriedHead(rows: { kind: CarriedRow['kind']; min: number | null }[], yesterdayWeekday: string, defaultMin = 30): { title: string; meta: string } {
+  const allLine = rows.length > 0 && rows.every((r) => r.kind === 'line');
+  const total = rows.reduce((s, r) => s + (r.min ?? defaultMin), 0);
+  return {
+    title: allLine ? `Carried from ${yesterdayWeekday}` : 'Carried over',
+    meta: rows.length ? `${rows.length} ${rows.length === 1 ? 'item' : 'items'} · ${fmtDur(total)}` : '',
+  };
+}
+
+// ---------------------------------------------------------------- phone: next departures (§6.3)
+
+/** The phone's three "Next departures" rows: the block in service (if any), then the next upcoming ones. */
+export function nextDepartures(blocks: DayBlock[], now: number, n = 3): DayBlock[] {
+  const run = blocks.filter((b) => b.state === 'running');
+  const ahead = blocks.filter((b) => (b.state === 'ahead-fixed' || b.state === 'ahead-flexible') && b.end > now);
+  return [...run, ...ahead].slice(0, n);
+}
+
+// ---------------------------------------------------------------- a past day's sentence (§5.4, §5.26)
+
+/** A past day's "in one line": how much of the plan was kept and the biggest departure from it (templates, never AI). */
+export function pastHeadline(i: { weekday: string; keptPct: number | null; livedMin: number; plannedMin: number; skipped: number; blocks: DayBlock[] }): { lead: string; rest: string; template: 'steady' } {
+  let big: { b: DayBlock; v: number; kind: 'late' | 'early' | 'ran' } | null = null;
+  for (const b of i.blocks) {
+    if (b.overrun !== null && (!big || Math.abs(b.overrun) > Math.abs(big.v))) big = { b, v: b.overrun, kind: 'ran' };
+    if (b.drift !== null && (!big || Math.abs(b.drift) > Math.abs(big.v))) big = { b, v: b.drift, kind: b.drift > 0 ? 'late' : 'early' };
+  }
+  const biggest = big
+    ? ` ${big.b.item.title} ${big.kind === 'ran' ? `ran ${fmtDur(Math.abs(big.v))} over` : `started ${fmtDur(Math.abs(big.v))} ${big.kind}`}${i.skipped ? `, and ${i.skipped} ${i.skipped === 1 ? 'thing was' : 'things were'} skipped` : ''}.`
+    : i.skipped ? ` ${i.skipped} ${i.skipped === 1 ? 'thing was' : 'things were'} skipped.` : '';
+  if (i.keptPct !== null) return { template: 'steady', lead: `${i.weekday}: you kept ${i.keptPct}% of the plan.`, rest: biggest };
+  return { template: 'steady', lead: `${i.weekday}, surveyed:`, rest: ` ${fmtDur(i.livedMin)} lived of ${fmtDur(i.plannedMin)} planned.${biggest}` };
 }

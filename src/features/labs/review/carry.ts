@@ -41,12 +41,3 @@ export async function applyCarry(rows: CarryRow[], choices: Map<string, CarryCho
   }
   return n;
 }
-
-/** "2 to Wed, 1 to the Shelf, 1 dropped" */
-export function carrySummary(n: { tomorrow: number; shelf: number; drop: number }, targetLabel: string): string {
-  const parts: string[] = [];
-  if (n.tomorrow) parts.push(`${n.tomorrow} to ${targetLabel}`);
-  if (n.shelf) parts.push(`${n.shelf} to the Shelf`);
-  if (n.drop) parts.push(`${n.drop} dropped`);
-  return parts.join(', ');
-}

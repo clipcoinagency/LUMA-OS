@@ -7,12 +7,12 @@
   import type { Gap } from '../../logic/gaps';
   import type { Move } from '../../logic/reflow';
   import type { Lens, MItem, PlanSnapshotItem } from '../../types';
-  import { dropTarget, labsDnd, type DropTargetSpec } from '../../dnd.svelte';
+  import { dropTarget, type DropTargetSpec } from '../../dnd.svelte';
   import { layoutColumn, stackPins } from '../../logic/layout';
   import { energySteps, type Curve } from '../../logic/energy';
   import { AREA_LABEL } from '../../logic/areas';
-  import { fmtDrift, fmtDur, fmtMoney, fmtRange, hm } from '../../logic/time';
-  import { keepsFull, type ColumnLanding } from './geometry';
+  import { fmtDrift, fmtDur, fmtMoney, fmtRange, hm, weekdayLong } from '../../logic/time';
+  import { gapLabel, keepsFull, type ColumnLanding } from './geometry';
   import Block from './Block.svelte';
 
   let {
@@ -62,7 +62,7 @@
 
   // horizontal geometry: rail lane on the left (brackets), blocks in lanes, the Day zoom slip lane on the right
   const band = $derived(mode === 'day' && curve ? 24 : 0);
-  const rail = $derived(band + (mode === 'phone' ? 12 : 12));
+  const rail = $derived(band + 12);
   const rightIn = $derived(mode === 'phone' ? 16 : 4);
   const slipped = $derived(blocks.filter((b) => b.state === 'skipped'));
   const slipLane = $derived(mode !== 'days' && slipped.length > 0);
@@ -78,18 +78,15 @@
   const moving = $derived(new Set(reflowMoves.map((m) => m.id)));
   const brackets = $derived(showBrackets ? blocks.filter((b) => b.bracket && b.state !== 'skipped') : []);
   const added = $derived(showBrackets ? blocks.filter((b) => b.added && !b.bracket) : []);
-  const over = $derived(labsDnd.overId === `day:${date}`);
   const relief = $derived(curve ? energySteps(curve, from, to) : []);
-
-  // lifted card position (clipped to this column; the pointer offset is preserved)
-  let rectTop = $state(0);
-  $effect(() => { if (over && el) rectTop = el.getBoundingClientRect().top; });
-  const cardTop = $derived(landing ? labsDnd.pointer.y - rectTop - landing.grabPx : 0);
+  const landH = $derived(landing ? Math.max(14, landing.dur * pxPerMin) : 0);
+  const cardTop = $derived(landing ? (landing.cardY ?? y(landing.shownStart)) : 0);
 
   $effect(() => {
     if (!el) return;
-    const ro = new ResizeObserver(() => { width = el!.clientWidth; });
-    ro.observe(el);
+    const node = el;
+    const ro = new ResizeObserver(() => { width = node.clientWidth; });
+    ro.observe(node);
     return () => ro.disconnect();
   });
   const pinItem = (id: string) => byId.get(id);
@@ -98,11 +95,13 @@
 <div
   class="lb-col"
   class:lb-today={model.isToday}
-  class:lb-over-drop={over}
+  class:lb-over-drop={!!landing}
+  class:lb-col-ph={mode === 'phone'}
   bind:this={el}
   style="height:{H}px"
-  role="list"
-  aria-label="{date} blocks"
+  role="group"
+  aria-label="{weekdayLong(date)} {Number(date.slice(8, 10))}, {blocks.length} {blocks.length === 1 ? 'item' : 'items'}"
+  data-date={date}
   use:dropTarget={dropSpec}
 >
   <!-- sleep pattern: bedtime to wake -->
@@ -111,27 +110,29 @@
 
   {#if band}
     <svg class="lb-band" width="24" height={H} aria-hidden="true">
-      {#each relief as s (s.start)}<rect x="0" y={y(s.start)} width="24" height={(s.end - s.start) * pxPerMin} style="fill:var(--lb-relief-{s.level})" />{/each}
-      <line x1="23.5" x2="23.5" y1="0" y2={H} style="stroke:var(--lb-relief-edge)" />
+      <!-- stepped relief: level → width (4–22px), coloured by level, 1px edge along the steps -->
+      {#each relief as s (s.start)}<rect x="0" y={y(s.start)} width={4 + (s.level - 1) * 4.5} height={(s.end - s.start) * pxPerMin} style="fill:var(--lb-relief-{s.level})" />{/each}
+      <path d={relief.map((s, i) => `${i ? 'L' : 'M'}${4.5 + (s.level - 1) * 4.5},${y(s.start)} L${4.5 + (s.level - 1) * 4.5},${y(s.end)}`).join(' ')} style="fill:none;stroke:var(--lb-relief-edge);stroke-width:1" />
+      <line x1="23.5" x2="23.5" y1="0" y2={H} style="stroke:var(--lb-rule)" />
     </svg>
   {/if}
 
   {#if lens === 'body'}
     {#each blocks.filter((b) => b.item.sourceKind === 'routine' || b.item.sourceKind === 'habit') as b (b.item.id)}
-      <i class="lb-habit" style="left:{band}px;top:{y(b.start)}px;height:{(b.end - b.start) * pxPerMin}px" aria-hidden="true"></i>
+      <i class="lb-habit" style="left:{band}px;top:{y(b.start)}px;height:{Math.max(4, (b.end - b.start) * pxPerMin)}px" aria-hidden="true"></i>
     {/each}
   {/if}
 
-  {#if over}<i class="lb-guides" style="background-image:repeating-linear-gradient(180deg, var(--lb-rule-2) 0 1px, transparent 1px {15 * pxPerMin}px)" aria-hidden="true"></i>{/if}
+  {#if landing}<i class="lb-guides" style="background-image:repeating-linear-gradient(180deg, var(--lb-rule-2) 0 1px, transparent 1px {15 * pxPerMin}px);background-position:0 {(((-from) % 15) + 15) % 15 * pxPerMin}px" aria-hidden="true"></i>{/if}
 
   <!-- free gaps (today and later, ≥ 30m inside the waking window) -->
   {#if showGaps}
     {#each model.gaps as g (g.start)}
       {@const h = (g.end - g.start) * pxPerMin}
-      {#if h >= 14}
+      {#if h >= 14 && g.start >= from && g.end <= to}
         <button type="button" class="lb-gap" style="top:{y(g.start) + 4}px;height:{h - 8}px;left:calc({rail}px + 4px);width:calc({areaW} - 8px)"
-          aria-label="{fmtDur(g.min)} free, {fmtRange(g.start, g.end, true)}. Show Shelf items that fit" onclick={(e) => ongap(g, e.currentTarget)}>
-          {#if h >= 26}<span>{fmtDur(g.min).replace(/m$/, ' min')} free</span>{/if}
+          aria-label="{gapLabel(g.min)}, {fmtRange(g.start, g.end, true)}. Show Shelf items that fit" onclick={(e) => ongap(g, e.currentTarget)}>
+          {#if h >= 26}<span>{gapLabel(g.min)}</span>{/if}
         </button>
       {/if}
     {/each}
@@ -146,17 +147,17 @@
 
   <!-- course brackets: the plan, drawn once and only where the lived day departed from it (§5.9) -->
   {#each brackets as b (b.item.id)}
-    <i class="lb-bracket" style="left:{band + 3}px;top:{y(b.bracket!.start)}px;height:{(b.bracket!.end - b.bracket!.start) * pxPerMin}px" aria-hidden="true"></i>
+    <i class="lb-bracket" style="left:{band + 3}px;top:{y(b.bracket!.start)}px;height:{Math.max(2, (b.bracket!.end - b.bracket!.start) * pxPerMin)}px" aria-hidden="true"></i>
   {/each}
   {#each added as b (b.item.id)}<i class="lb-new" style="left:{band + 3}px;top:{y(b.start)}px" aria-hidden="true"></i>{/each}
 
-  <!-- skipped: a dotted ink-4 bracket in the margin (Days) or a slip in the right lane (Day) -->
+  <!-- skipped: a dotted ink-4 bracket in the margin (Days) or a slip in the right lane (Day, phone) -->
   {#each slipped as b (b.item.id)}
     {#if mode === 'days'}
       <i class="lb-skipbr" style="left:{band + 3}px;top:{y(b.start)}px;height:{(b.end - b.start) * pxPerMin}px" aria-hidden="true"></i>
     {:else}
       <button type="button" class="lb-slip" class:lb-sel={selection === b.item.id} style="top:{y(b.start)}px;min-height:22px;height:{(b.end - b.start) * pxPerMin}px"
-        aria-label="{b.item.title}, {fmtRange(b.start, b.end, true)}, skipped" onclick={() => onselect(b.item.id)}>
+        data-item-id={b.item.id} aria-label="{b.item.title}, {fmtRange(b.start, b.end, true)}, skipped" onclick={() => onselect(b.item.id)}>
         <span>{b.item.title}</span><span class="lb-slip-m">Skipped · {fmtRange(b.start, b.end)}</span>
       </button>
       {#if showBrackets}<i class="lb-bracket" style="left:{band + 3}px;top:{y(b.start)}px;height:{(b.end - b.start) * pxPerMin}px" aria-hidden="true"></i>{/if}
@@ -168,7 +169,7 @@
     {@const b = byId.get(l.id)!}
     <Block {b} style={boxStyle(l.lane, l.lanes, l.top, l.height)} height={l.height} selected={selection === l.id}
       recede={!keepsFull(lens, b.item, b.end - b.start)} {nowMin} past={b.end <= nowMin || model.isPast} {mode}
-      held={heldId === l.id} fresh={freshId === l.id} reflowFrom={moving.has(l.id)} canDrag={canDrag(b)} canResize={canDrag(b)}
+      held={heldId === l.id} fresh={freshId === l.id} reflowFrom={moving.has(l.id)} canDrag={canDrag(b)} canResize={canDrag(b) && mode !== 'phone'}
       {pxPerMin} {onselect} {onresize} />
   {/each}
 
@@ -185,12 +186,12 @@
       {#if b}
         <button type="button" class="lb-pin lb-a-{b.item.area}" class:lb-pin-lived={b.state === 'lived' || b.state === 'running'} class:lb-pin-skip={b.state === 'skipped' || b.state === 'missed'}
           class:lb-sel={selection === b.item.id} class:lb-recede={!keepsFull(lens, b.item, b.end - b.start)}
-          style="top:{pl.y}px;left:{rail}px;width:calc({areaW})" data-id={b.item.id}
-          aria-label="{b.item.title}, {fmtRange(b.start, b.end, true)}, {b.state.replace('ahead-', '')}" onclick={() => onselect(b.item.id)}>
+          style="top:{pl.y}px;left:{rail}px;width:calc({areaW})" data-item-id={b.item.id} title="{hm(b.start)} {b.item.title}"
+          aria-label="{b.item.title}, {b.item.end === null || b.item.end <= b.item.start! ? hm(b.start) : fmtRange(b.start, b.end, true)}, {b.state.replace('ahead-', '')}" onclick={() => onselect(b.item.id)}>
           <i class="lb-pin-line"></i><i class="lb-pin-sq"></i>
           {#if labelled}
             {#if pl.labelY !== pl.y}<i class="lb-pin-lead" style="height:{pl.labelY - pl.y}px"></i>{/if}
-            <span class="lb-pin-label" style="top:{pl.labelY - pl.y - 7}px">{hm(b.start)} {b.item.title} · {fmtDur(b.end - b.start)}</span>
+            <span class="lb-pin-label" style="top:{pl.labelY - pl.y - 7}px">{hm(b.start)} {b.item.title}{b.item.end !== null && b.item.end > b.item.start! ? ` · ${fmtDur(b.end - b.start)}` : ''}</span>
           {/if}
         </button>
       {/if}
@@ -199,7 +200,7 @@
 
   <!-- Money lens: bills and paydays as pins (they have no time; drawn at the start of the waking window) -->
   {#each moneyPins as m, i (m.id)}
-    <div class="lb-pin lb-a-money lb-pin-money" style="top:{y(Math.max(from, 540)) + i * 18}px;left:{rail}px;width:calc({areaW})" role="listitem"
+    <div class="lb-pin lb-a-money lb-pin-money" style="top:{y(Math.max(from, 540)) + i * 18}px;left:{rail}px;width:calc({areaW})" role="note"
       aria-label="{m.direction === 'in' ? 'Payday' : 'Bill'} {m.title} {fmtMoney(m.amountMinor ?? 0, m.currency, m.direction === 'in' ? 'in' : 'out')}">
       <i class="lb-pin-line"></i>
       {#if labelled}<span class="lb-pin-label" style="top:-7px">{m.direction === 'in' ? '▲' : '▼'} {m.title} {fmtMoney(m.amountMinor ?? 0, m.currency, m.direction === 'in' ? 'in' : 'out')}</span>{/if}
@@ -217,12 +218,12 @@
   {#each reflowArrivals as m (m.id)}
     {@const same = m.from.date === m.to.date}
     {#if same}
-      <i class="lb-leader" style="left:calc({rail}px + 10px);top:{y(Math.min(m.from.end, m.to.start))}px;height:{Math.abs(y(m.to.start) - y(m.from.end))}px" aria-hidden="true"></i>
+      <i class="lb-leader" style="left:calc({rail}px + 10px);top:{y(Math.min(m.from.start, m.to.start)) + 6}px;height:{Math.abs(y(m.to.start) - y(m.from.start))}px" aria-hidden="true"></i>
     {/if}
-    <div class="lb-preview" style="top:{y(m.to.start)}px;height:{Math.max(22, (m.to.end - m.to.start) * pxPerMin)}px;left:calc({rail}px);width:calc({areaW})" role="listitem"
+    <div class="lb-preview" style="top:{y(m.to.start)}px;height:{Math.max(22, (m.to.end - m.to.start) * pxPerMin)}px;left:calc({rail}px);width:calc({areaW})" role="note"
       aria-label="{m.title}: proposed {fmtRange(m.to.start, m.to.end, true)}">
       <span class="lb-pv-t">{m.title}</span>
-      {#if same}<span class="lb-pv-chip">{fmtDrift(m.to.start - m.from.start)}m</span>{:else}<span class="lb-pv-chip">from {m.from.date.slice(8)}</span>{/if}
+      {#if same}<span class="lb-pv-chip">{fmtDrift(m.to.start - m.from.start)}m</span>{:else}<span class="lb-pv-chip">from {weekdayLong(m.from.date).slice(0, 3)}</span>{/if}
     </div>
   {/each}
 
@@ -231,14 +232,14 @@
     <i class="lb-now" class:lb-now-today={model.isToday} style="top:{y(nowMin)}px" aria-hidden="true"></i>
   {/if}
 
-  <!-- dragging: landing shadow + lifted card -->
-  {#if over && landing}
+  <!-- dragging: landing shadow + lifted card (clipped to this column by its overflow) -->
+  {#if landing}
     <div class="lb-landing" class:lb-landing-over={!!landing.overlap}
-      style="top:{y(landing.shownStart)}px;height:{Math.max(14, landing.dur * pxPerMin)}px;left:calc({rail}px);width:calc({areaW})" aria-hidden="true">
+      style="top:{y(landing.shownStart)}px;height:{landH}px;left:calc({rail}px);width:calc({areaW})" aria-hidden="true">
       <span class="lb-land-t">{landing.overlap ? `Overlaps ${landing.overlap.title} · lands ${hm(landing.start)}` : fmtRange(landing.start, landing.end)}</span>
     </div>
     {#if landing.low}
-      <span class="lb-lowe" style="top:{y(landing.shownStart) + Math.max(14, landing.dur * pxPerMin) + 3}px;left:calc({rail}px + 4px)"><i></i>Low energy slot</span>
+      <span class="lb-lowe" style="top:{y(landing.shownStart) + landH + 3}px;left:calc({rail}px + 4px)"><i></i>Low energy slot</span>
     {/if}
     <div class="lb-lifted lb-a-{landing.area}" style="top:{cardTop}px;left:{rail - 2}px;width:calc({areaW} + 2px)" aria-hidden="true">
       <span class="lb-lf-t">{landing.title}</span>
@@ -252,22 +253,23 @@
 </div>
 
 <style>
-  .lb-col { position: relative; overflow: hidden; border-left: 1px solid var(--lb-rule); background: var(--lb-page); }
+  .lb-col { position: relative; overflow: hidden; border-left: 1px solid var(--lb-rule); background: var(--lb-page); min-width: 0; }
   .lb-today { background: var(--lb-sheet); }
+  .lb-col-ph { border-left: 0; background: var(--lb-sheet); }
   .lb-sleep { position: absolute; left: 0; right: 0; z-index: 1; background: repeating-linear-gradient(90deg, var(--lb-sleep) 0 1px, transparent 1px 3px); pointer-events: none; }
   .lb-band { position: absolute; left: 0; top: 0; z-index: 1; display: block; }
   .lb-habit { position: absolute; width: 4px; z-index: 1; background: var(--lb-a-body-t); }
-  .lb-guides {
-    position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  }
+  .lb-guides { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
   .lb-gap {
     position: absolute; z-index: 1; display: grid; place-items: center; margin: 0; padding: 0; box-sizing: border-box;
     border: 1px dashed var(--lb-ink-4); border-radius: 0; background: transparent; box-shadow: none; cursor: pointer;
     font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2);
+    transition: background-color var(--lb-d-step) var(--lb-ease), border-color var(--lb-d-step) var(--lb-ease);
   }
   .lb-gap:hover { background: var(--lb-page-2); border-color: var(--lb-ink-3); color: var(--lb-ink); }
   .lb-gap span { padding: 0 4px; background: var(--lb-sheet); white-space: nowrap; }
-  .lb-col:not(.lb-today) .lb-gap span { background: var(--lb-page); }
+  .lb-col:not(.lb-today):not(.lb-col-ph) .lb-gap span { background: var(--lb-page); }
+  .lb-over-drop .lb-gap { pointer-events: none; }
 
   /* course = the plan (§2.3) */
   .lb-bracket { position: absolute; z-index: 3; width: 2px; background: var(--lb-course); pointer-events: none; }
@@ -289,7 +291,7 @@
     text-align: left; color: var(--lb-ink-3); font: 400 var(--lb-t-row) var(--lb-f-ui); overflow: hidden;
   }
   .lb-slip span:first-child { text-decoration: line-through; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-slip-m { font: 400 var(--lb-t-meta) var(--lb-f-ui); }
+  .lb-slip-m { font: 400 var(--lb-t-meta) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-slip.lb-sel { outline: 2px solid var(--lb-ink); outline-offset: 1px; }
 
   /* pins */
@@ -311,7 +313,7 @@
   .lb-pin-money .lb-pin-label { color: var(--lb-a-money); font-weight: 600; }
   .lb-ftick { position: absolute; z-index: 4; width: 8px; height: 2px; background: var(--lb-ink); pointer-events: none; }
 
-  /* Reflow preview */
+  /* Reflow preview (§5.9 preview block: dashed ink + landing pattern) */
   .lb-preview {
     position: absolute; z-index: 4; box-sizing: border-box; padding: 3px 6px 3px 8px; border: 1px dashed var(--lb-ink); color: var(--lb-ink-2);
     background: repeating-linear-gradient(135deg, var(--lb-course-t) 0 3px, transparent 3px 6px), var(--lb-sheet); overflow: hidden;

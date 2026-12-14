@@ -47,7 +47,7 @@
   const dialLabel = $derived(`${weekdayShort(d)}: ${fmtDur(cap.plannedMin)} planned, ${fmtDur(cap.livedMin)} lived`);
 </script>
 
-<div class="lb-dh" class:lb-dh-today={model.isToday} class:lb-dh-over={over} class:lb-dh-act={active} class:lb-dh-closed={model.closed} bind:this={host} role="columnheader"
+<div class="lb-dh" class:lb-dh-today={model.isToday} class:lb-dh-over={over} class:lb-dh-act={active} class:lb-dh-closed={model.closed} bind:this={host} role="group" data-lb-zoom-anchor={model.isToday ? "" : undefined}
   aria-label="{fmtDayShort(d)}{model.isToday ? ', today' : ''}: {fmtDur(planned)} planned of {fmtDur(cap.capacityMin)}{over ? `, over by ${fmtDur(overMin)}` : ''}">
   <div class="lb-r1">
     <span class="lb-wd">{model.isToday ? 'Today' : weekdayShort(d)}{#if type}<span class="lb-type"> · {type.name}</span>{/if}</span>

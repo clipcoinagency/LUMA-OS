@@ -327,6 +327,15 @@ export class MeridianStore {
   async setFlexible(item: MItem, flexible: boolean): Promise<void> { await this.patchPlacement(item, { flexible }); }
   async setSkipped(item: MItem, skipped: boolean): Promise<void> { await this.patchPlacement(item, { skipped }); }
   async setArea(item: MItem, area: Area): Promise<void> { await this.patchPlacement(item, { area }); }
+  /** Inspector note (one line, Meridian only). */
+  async setNote(item: MItem, note: string): Promise<void> { await this.patchPlacement(item, { note }); }
+  /** Inspector title edit: only for Meridian-owned things (Shelf items, sample items). Life OS titles stay in Life OS. */
+  async retitle(item: MItem, title: string): Promise<void> {
+    const t = title.trim();
+    if (!t) return;
+    if (item.sourceKind === 'shelf') await this.updateShelf(item.sourceId, { title: t });
+    else if (item.sourceKind === 'sample') await this.patchPlacement(item, { title: t });
+  }
   private async patchPlacement(item: MItem, patch: Partial<Placement>): Promise<void> {
     const p = this.placementFor(item);
     const at = nowIso();
@@ -449,6 +458,10 @@ export class MeridianStore {
   /** Close the day (§5.26): records kept % and the note in Meridian only (never a Life OS journal entry). */
   async closeDay(date: DateKey, note = ''): Promise<void> {
     await this.patchRhythm(date, { closedAt: nowIso(), keptPct: this.day(date).diff.keptPct, note });
+  }
+  /** Reopen a closed day (Review "Reopen"): clears the close; the note and taps stay. Meridian only. */
+  async reopenDay(date: DateKey): Promise<void> {
+    await this.patchRhythm(date, { closedAt: null, keptPct: null });
   }
 
   // ---------------------------------------------------------------- reflow

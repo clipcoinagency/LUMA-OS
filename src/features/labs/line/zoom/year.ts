@@ -2,7 +2,7 @@
 // annotations (Life status spans, goal milestones), and the stats band. Pure: built from the year's LifeView, the
 // Meridian rhythm / snapshots, and the expenses per day (store.yearSource). Nothing here is drawn or fetched.
 import { addDays, diffDays, type DateKey } from '../../../../lib/util/dates';
-import type { Area, LifeStatus, LivedSpan, MItem, PlanSnapshot, RhythmDay } from '../../types';
+import type { Area, LifeStatus, LivedSpan, MItem, PlanSnapshot, RhythmDay, YearLens } from '../../types';
 import { LIFE_STATUSES } from '../../types';
 import { CELL, CELLS_PER_DAY, quantize5, ribbonCells, yearDates, type RibbonSpan } from '../../logic/ribbon';
 import { buildDay } from '../../logic/day';
@@ -85,7 +85,14 @@ export function fmtSpan(a: DateKey, b: DateKey): string {
   return ma === mb ? `${dayNum(a)} – ${dayNum(b)} ${mb}` : `${dayNum(a)} ${ma} – ${dayNum(b)} ${mb}`;
 }
 
-const groupBy = <T extends { date: DateKey }>(xs: T[]): Map<DateKey, T[]> => {
+/** The day's timed, non-buffer items as a plan (for closed days that never had the plan set). */
+export function lineAsPlan(date: DateKey, items: MItem[]): PlanSnapshot | undefined {
+  // skipped items stay in: they were planned and not kept
+  const rows = items.filter((x) => !x.allDay && x.start !== null && x.end !== null && x.end > x.start && x.area !== 'buffer').map((x) => ({ itemId: x.id, title: x.title, area: x.area, start: x.start!, end: x.end!, flexible: x.flexible }));
+  return rows.length ? { date, committedAt: '', auto: true, items: rows } : undefined;
+}
+
+const groupBy =<T extends { date: DateKey }>(xs: T[]): Map<DateKey, T[]> => {
   const m = new Map<DateKey, T[]>();
   for (const x of xs) (m.get(x.date) ?? m.set(x.date, []).get(x.date)!).push(x);
   return m;
@@ -161,7 +168,8 @@ export function buildYear(i: YearInput): YearModel {
     const planMin = unionMinutes(items.filter((x) => timed(x) && x.area !== 'buffer').map((x) => ({ start: x.start!, end: x.end! })));
     const r = rhythmBy.get(d);
     let kept: number | null = r?.closedAt && r.keptPct !== null ? r.keptPct : null;
-    const snap = snapBy.get(d);
+    // A closed day without a frozen plan is measured against the Line as it stood at Close (its timed items)
+    const snap = snapBy.get(d) ?? (r?.closedAt ? lineAsPlan(d, items) : undefined);
     if (kept === null && snap && d <= i.today) {
       kept = buildDay({ date: d, today: i.today, nowMin: i.nowMin, items, lived: livedBy.get(d) ?? [], snapshot: snap, baseCapacityMin: 480, wake: 0, sleep: 1440, closed: !!r?.closedAt }).diff.keptPct;
     }
@@ -267,4 +275,123 @@ export function placeLabels(labels: { x: number; w: number }[], tiers = 2, gap =
     ends[t] = l.x + l.w;
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------------- view helpers
+
+export const YEAR_LENSES: { value: YearLens; label: string }[] = [
+  { value: 'lived', label: 'Lived time' }, { value: 'busy', label: 'Busyness' }, { value: 'spend', label: 'Spending' },
+  { value: 'habits', label: 'Habits' }, { value: 'mood', label: 'Mood' }, { value: 'accuracy', label: 'Plan accuracy' },
+];
+
+/** Lived minutes per area on day `ix` (plan-only cells and sleep excluded). */
+export function dayAreaMinutes(y: YearModel, ix: number): Record<Area, number> {
+  const out = { work: 0, body: 0, money: 0, home: 0, mind: 0, buffer: 0 } as Record<Area, number>;
+  for (let q = 0; q < CELLS_PER_DAY; q++) {
+    const k = ix * CELLS_PER_DAY + q, a = codeArea(y.cells[k]!);
+    if (a && !y.planMask[k]) out[a] += 15;
+  }
+  return out;
+}
+
+/** What is in quarter-hour `q` of day `ix`: an area, sleep, or nothing; and whether it is only planned. */
+export function cellAt(y: YearModel, ix: number, q: number): { area: Area | 'sleep' | null; plan: boolean } {
+  const k = ix * CELLS_PER_DAY + Math.min(CELLS_PER_DAY - 1, Math.max(0, q)), c = y.cells[k] ?? 0;
+  return { area: c === CELL.sleep ? 'sleep' : codeArea(c), plan: !!y.planMask[k] };
+}
+
+const AREA_WORD: Record<Area, string> = { work: 'Work', body: 'Body', money: 'Money', home: 'Home', mind: 'Mind', buffer: 'Travel' };
+const fmtH = (min: number) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h && m ? `${h}h ${m}m` : h ? `${h}h` : `${m}m`; };
+
+/** The lens reading for one day (hover tag, live region, Selected column). `money` formats minor units. */
+export function lensReading(y: YearModel, ix: number, lens: YearLens, money: (minor: number) => string): string {
+  const d = y.days[ix];
+  if (!d) return '';
+  switch (lens) {
+    case 'lived': return d.when === 'future' ? (d.planMin ? `${fmtH(d.planMin)} planned` : 'nothing planned yet') : d.livedMin ? `${fmtH(d.livedMin)} lived${d.planMin ? ` of ${fmtH(d.planMin)} planned` : ''}` : 'nothing recorded';
+    case 'busy': return d.planMin ? `${fmtH(d.planMin)} planned` : 'nothing planned';
+    case 'spend': return d.when === 'future' ? 'ahead' : d.spendMinor ? `${money(d.spendMinor)} spent` : 'no spending recorded';
+    case 'mood': return d.mood ? `mood ${d.mood} of 5` : 'no mood recorded';
+    case 'accuracy': return d.keptPct !== null ? `${d.keptPct}% of the plan kept` : 'no plan measured';
+    case 'habits': {
+      if (d.when === 'future') return 'ahead';
+      const done = y.habitRows.filter((r) => r.days[ix]).map((r) => r.label);
+      return done.length ? done.join(', ') : 'no habits recorded';
+    }
+  }
+}
+
+/** Hover / cursor readout for a point on the ribbon: "14:30 Work" (lived), "14:30 Work, planned", "03:00 asleep". */
+export function cellWords(y: YearModel, ix: number, minute: number): string {
+  const q = Math.min(CELLS_PER_DAY - 1, Math.floor(minute / 15));
+  const t = `${String(Math.floor((q * 15) / 60)).padStart(2, '0')}:${String((q * 15) % 60).padStart(2, '0')}`;
+  const c = cellAt(y, ix, q);
+  if (c.area === 'sleep') return `${t} asleep`;
+  if (!c.area) return `${t} nothing recorded`;
+  return `${t} ${AREA_WORD[c.area]}${c.plan ? ', planned' : ''}`;
+}
+
+/** The headline sentence and sub-line for a lens (§5.24). Written from the data, never by AI. */
+export function yearCopy(y: YearModel, lens: YearLens, money: (minor: number) => string): { lead: string; rest: string; sub: string } {
+  const yr = String(y.year);
+  const future = y.todayIx < 0, past = y.todayIx >= y.dates.length;
+  const upTo = y.days.filter((_, ix) => ix <= y.todayIx);
+  switch (lens) {
+    case 'lived': {
+      if (future) return { lead: `${yr}, as planned.`, rest: `${y.dates.length} days ahead, one stripe each, midnight at the top.`, sub: 'Nothing is lived yet, so every stripe shows only the plan, pale.' };
+      const rest = y.surveyed ? `${y.surveyed} ${y.surveyed === 1 ? 'day' : 'days'} surveyed, one stripe each, midnight at the top.` : 'Nothing surveyed yet. One stripe per day, midnight at the top.';
+      const ahead = !past && y.aheadDays ? ` The ${y.aheadDays} ${y.aheadDays === 1 ? 'day' : 'days'} after today show only the plan, pale.` : '';
+      return { lead: `${yr}, as lived.`, rest, sub: `Each stripe is a day's lived time, coloured by life area; 00–06 is drawn at a quarter of its height.${ahead}` };
+    }
+    case 'busy': {
+      let best = -1;
+      y.days.forEach((d, ix) => { if (d.planMin && (best < 0 || d.planMin > y.days[best]!.planMin)) best = ix; });
+      const b = best >= 0 ? y.days[best]! : null;
+      return { lead: `${yr}, by busyness.`, rest: 'Planned hours per day, in five shades of ink.', sub: b ? `Darker stripes had more planned. The busiest day is ${fmtSpan(b.date, b.date)}, with ${fmtH(b.planMin)} planned.` : 'Nothing with a time is planned this year yet.' };
+    }
+    case 'spend': {
+      const total = upTo.reduce((s, d) => s + d.spendMinor, 0), n = upTo.filter((d) => d.spendMinor > 0).length;
+      return { lead: `${yr}, by spending.`, rest: 'What was spent each day, in five shades of the money colour.', sub: total ? `${money(total)} spent on ${n} ${n === 1 ? 'day' : 'days'}, from Life OS Money. Days ahead stay blank.` : 'No expenses are recorded in Life OS Money this year.' };
+    }
+    case 'habits': {
+      const rows = y.habitRows.map((r) => r.label);
+      return { lead: `${yr}, by habits.`, rest: 'One row per habit, a tick on each day it happened.', sub: rows.length ? `Rows, top to bottom: ${rows.join(', ')}.` : 'No habits to show yet.' };
+    }
+    case 'mood': {
+      const n = upTo.filter((d) => d.mood).length;
+      return { lead: `${yr}, by mood.`, rest: 'Mood from Close and Life OS wellness, from light to dark.', sub: n ? `${n} ${n === 1 ? 'day has' : 'days have'} a mood recorded; the rest stay blank.` : 'No mood is recorded yet. Close a day in Review, or log wellness in Life OS.' };
+    }
+    case 'accuracy': {
+      const ks = y.days.filter((d) => d.keptPct !== null).map((d) => d.keptPct!);
+      const avg = ks.length ? Math.round(ks.reduce((s, v) => s + v, 0) / ks.length) : null;
+      return { lead: `${yr}, by plan accuracy.`, rest: "How much of each day's plan was kept, from pale to deep magenta.", sub: avg !== null ? `${ks.length} ${ks.length === 1 ? 'day' : 'days'} measured against the plan; ${avg}% kept on average.` : 'No day has a plan to measure yet. Press P to set the plan in the morning.' };
+    }
+  }
+}
+
+export type StripId = 'spend' | 'accuracy' | 'mood' | 'habits';
+export const STRIPS: { id: StripId; label: string }[] = [
+  { id: 'spend', label: 'Spending' }, { id: 'accuracy', label: 'Plan kept' }, { id: 'mood', label: 'Mood' }, { id: 'habits', label: 'Habits' },
+];
+
+/** Bar heights 0–1 for the Spending and Habits strips (spending against the 95th percentile, so one big day doesn't
+ *  flatten the rest; habits as the share of habit rows ticked). */
+export function stripBars(y: YearModel, id: 'spend' | 'habits'): number[] {
+  if (id === 'habits') {
+    const n = y.habitRows.length;
+    return y.dates.map((_, ix) => (n ? y.habitRows.filter((r) => r.days[ix]).length / n : 0));
+  }
+  const vals = y.days.map((d) => d.spendMinor).filter((v) => v > 0).sort((a, b) => a - b);
+  const top = vals.length ? vals[Math.min(vals.length - 1, Math.floor(vals.length * 0.95))]! : 1;
+  return y.days.map((d) => (d.spendMinor > 0 ? Math.min(1, d.spendMinor / top) : 0));
+}
+
+/** The life-status rows for the stats band: Active total first, then each non-active run (latest first). */
+export function statusRows(y: YearModel, max = 3): { label: string; days: number }[] {
+  const rows = [{ label: 'Active', days: y.statusDays.active }];
+  for (const r of [...y.statusRuns].reverse().slice(0, max)) {
+    const a = y.dates[r.from]!, b = y.dates[r.to]!;
+    rows.push({ label: `${STATUS_LABEL[r.status]} · ${r.open ? `since ${fmtSpan(a, a)}` : fmtSpan(a, b)}`, days: r.to - r.from + 1 });
+  }
+  return rows;
 }

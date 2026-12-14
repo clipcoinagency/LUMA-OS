@@ -59,11 +59,9 @@
     e.preventDefault(); e.stopPropagation();
     moveTo(to);
   }
-  // page keys: J/K and ←/→ step a month when the grid doesn't have focus (the grid's own arrows move the day)
+  // page keys: ←/→ step a month (J/K are LinePage's) when the grid doesn't have focus (the grid's own arrows move the day)
   const step = (dir: -1 | 1) => meridian.setAnchor(periodShift(3, anchor, dir));
   $effect(() => labsKeys.register([
-    { key: 'j', label: 'Previous month', run: () => step(-1) },
-    { key: 'k', label: 'Next month', run: () => step(1) },
     { key: 'ArrowLeft', run: () => step(-1) },
     { key: 'ArrowRight', run: () => step(1) },
   ]));

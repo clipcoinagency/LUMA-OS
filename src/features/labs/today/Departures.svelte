@@ -98,7 +98,7 @@
             <td class="lb-c-time">{hm(sched)}</td>
             <td class="lb-c-act">{actual !== null ? hm(actual) : ''}</td>
             <td class="lb-c-line"><span class="lb-sq" class:lb-sq-buf={b.item.area === 'buffer'} aria-hidden="true">{AREA_LETTER[b.item.area]}</span></td>
-            <td class="lb-c-dest"><span class="lb-t">{b.item.title}</span>{#if b.item.context}<span class="lb-ctx"> · {b.item.context}</span>{/if}{#if b.added}<span class="lb-ctx"> · added</span>{/if}</td>
+            <td class="lb-c-dest"><span class="lb-t">{b.item.title}</span>{#if b.item.context}<span class="lb-ctx"> · {b.item.context}</span>{/if}{#if b.added && b.state !== 'buffer'}<span class="lb-ctx"> · added</span>{/if}</td>
             <td class="lb-c-dur">{fmtDur((b.item.end ?? b.end) - (b.item.start ?? b.start))}</td>
             <td class="lb-c-st">
               {#if st.kind === 'next'}<span class="lb-boards">{st.text}</span>
@@ -108,7 +108,9 @@
               {#if st.kind === 'service'}<i class="lb-pr" style="width:{Math.round(b.progress * 100)}%" aria-hidden="true"></i>{/if}
             </td>
             <td class="lb-c-done">
-              {#if canTick(b)}
+              {#if b.lived && b.item.sourceKind !== 'task' && !b.item.done}
+                <span class="lb-tickb lb-on lb-static" role="img" aria-label="Lived: {b.item.title} (timed)" title="Lived (from a timer)"></span>
+              {:else if canTick(b)}
                 <button type="button" class="lb-tickb" class:lb-on={!!b.item.done} aria-pressed={!!b.item.done} aria-label="{b.item.done ? 'Mark not done' : 'Mark done'}: {b.item.title}{b.item.sourceKind === 'task' ? ' (writes to Life OS Tasks)' : ''}" title={b.item.sourceKind === 'task' ? 'Ticks the task in Life OS' : 'Marks it lived in Meridian'} onclick={() => tick(b)}></button>
               {/if}
             </td>
@@ -161,6 +163,8 @@
   .lb-tickb { width: 16px; height: 16px; margin: 0; padding: 0; border: 1px solid var(--lb-ink-2); border-radius: 0; background: var(--lb-sheet); box-shadow: none; cursor: pointer; vertical-align: middle; position: relative; }
   .lb-tickb::after { content: ''; position: absolute; inset: -5px; }
   .lb-tickb:hover { background: var(--lb-page-2); }
+  .lb-static { display: inline-block; box-sizing: border-box; cursor: default; opacity: .55; }
+  .lb-static:hover { background: var(--lb-ink); }
   .lb-tickb.lb-on { background: var(--lb-ink); border-color: var(--lb-ink); box-shadow: inset 0 0 0 3px var(--lb-sheet); }
 
   .lb-foot { margin: 6px 0 0; font: 400 12px/1.3 var(--lb-f-ui); }

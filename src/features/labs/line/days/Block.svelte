@@ -58,6 +58,17 @@
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     grabMin = Math.max(0, Math.round((e.clientY - r.top) / pxPerMin));
   }
+  /** Draggable only when the block can move: a disabled draggable still sets touch-action: none, which would stop the
+   *  phone grid from scrolling under a finger. */
+  function dragIf(node: HTMLElement, on: boolean) {
+    let h: ReturnType<typeof draggable> | null = null;
+    const set = (v: boolean) => {
+      if (v && !h) h = draggable(node, { payload });
+      else if (!v && h) { h.destroy(); h = null; node.style.touchAction = ''; }
+    };
+    set(on);
+    return { update: set, destroy: () => h?.destroy() };
+  }
 </script>
 
 <button
@@ -75,11 +86,12 @@
   class:lb-grab={canDrag}
   {style}
   data-id={it.id}
+  data-item-id={it.id}
   aria-label={blockAria(b, nowMin)}
   aria-pressed={selected}
   onpointerdown={down}
   onclick={() => onselect(it.id)}
-  use:draggable={{ payload, disabled: !canDrag }}
+  use:dragIf={canDrag}
 >
   {#if b.state === 'running'}<i class="lb-fill" style="height:{livedPx}px" aria-hidden="true"></i>{/if}
   <span class="lb-bt">

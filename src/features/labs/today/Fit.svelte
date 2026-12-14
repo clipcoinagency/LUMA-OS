@@ -53,7 +53,7 @@
   {#if actions}
     <span class="lb-acts" bind:this={host}>
       <LbButton variant="quiet" key="P" onclick={onplan} title="Freeze the plan (P)">Plan</LbButton>
-      <span data-reflow><LbButton variant="quiet" key="R" disabled={!canReflow} onclick={onreflow} title={canReflow ? 'Preview a reflow after now (R)' : 'Nothing flexible lies after now'}>Reflow</LbButton></span>
+      <span data-reflow><LbButton variant="quiet" key="R" disabled={!canReflow} onclick={onreflow} title={canReflow ? 'Preview a reflow after now (R)' : 'Nothing needs to move: the rest of the day still fits'}>Reflow</LbButton></span>
     </span>
   {/if}
 </div>

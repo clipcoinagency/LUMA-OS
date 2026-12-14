@@ -148,7 +148,7 @@ export interface Landing {
 }
 
 /** A landing as a day column draws it (plus the lifted card's words and grab offset). */
-export interface ColumnLanding extends Landing { title: string; area: MItem['area']; dur: number; grabPx: number; from: 'shelf' | 'item' }
+export interface ColumnLanding extends Landing { title: string; area: MItem['area']; dur: number; /** the lifted card's top inside the column (px); null = at the landing (keyboard placement) */ cardY: number | null; from: 'shelf' | 'item' }
 
 /** Where a card lands: clamp to the grid, prefer a higher-energy start inside the same free stretch (a gentle
  *  magnet, never across a fixed block), and push past a fixed block it would overlap. */
@@ -241,3 +241,64 @@ export function becomes(plannedMin: number, capacityMin: number): { text: string
 
 /** Energy level words for the Inspector. */
 export const ENERGY_WORD = ['', 'Dip', 'Low', 'Steady', 'High', 'Peak'] as const;
+
+// ---------------------------------------------------------------- points, gaps, phone, scrolling
+
+/** Reminders and other things with a start but no end are drawn as pins at their start (§5.12). They are not
+ *  planned work (no capacity), so they come from the day's `untimed` list. */
+export function pointBlocks(untimed: MItem[], nowMin: number, when: { isToday: boolean; isPast: boolean; closed: boolean }): DayBlock[] {
+  return untimed.filter((it) => !it.allDay && it.start !== null && (it.end === null || it.end <= it.start)).map((it) => {
+    const start = it.start!;
+    const passed = when.isPast || (when.isToday && start <= nowMin);
+    const state: BlockState = it.done || passed ? 'lived' : 'ahead-fixed';
+    return { item: it, state, start, end: start + 5, lived: null, progress: state === 'lived' ? 1 : 0, drift: null, overrun: null, bracket: null, added: false, pressed: when.closed && state === 'lived', assumed: passed && !it.done };
+  });
+}
+
+/** Things on the day with no time at all (all-day events, tasks due with no time). Money items show in the header. */
+export const untimedStrip = (untimed: MItem[]): MItem[] => untimed.filter((it) => it.area !== 'money' && (it.allDay || it.start === null));
+
+/** "45 min free" under an hour, "1h 30m free" above (§5.10). */
+export const gapLabel = (min: number): string => (min < 60 ? `${Math.round(min)} min free` : `${fmtDur(min)} free`);
+
+/** The date the phone shows (one column): the anchor at Day zoom; at Days zoom today if it is in the range. */
+export function phoneDate(zoom: Zoom, anchor: DateKey, today: DateKey, n: number): DateKey {
+  if (zoom === 1) return anchor;
+  return inView(today, anchor, n) ? today : anchor;
+}
+
+/** Auto-scroll while dragging near the grid's top or bottom edge (§8.9): px per second, negative = up. */
+export function edgeScrollSpeed(y: number, top: number, bottom: number, edge = 48, max = 600): number {
+  if (y < top + edge) return -max * clamp((top + edge - y) / edge, 0, 1);
+  if (y > bottom - edge) return max * clamp((y - (bottom - edge)) / edge, 0, 1);
+  return 0;
+}
+
+/** A horizontal swipe on the day grid (§8.9): −1 previous day, +1 next day, 0 not a swipe. */
+export function swipeDir(dx: number, dy: number, min = 56): -1 | 0 | 1 {
+  if (Math.abs(dx) < min || Math.abs(dx) < Math.abs(dy) * 1.6) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
+/** Monday-first weeks covering the month of `d` (the Day zoom's mini calendar). */
+export function monthGrid(d: DateKey): DateKey[][] {
+  const first = `${d.slice(0, 7)}-01` as DateKey;
+  const rows: DateKey[][] = [];
+  for (let w = startOfWeek(first, 1); w.slice(0, 7) <= d.slice(0, 7); w = addDays(w, 7)) rows.push(Array.from({ length: 7 }, (_, k) => addDays(w, k)));
+  return rows;
+}
+
+/** Where the grid should scroll on first show: now a third of the way down (today in view), else the first block. */
+export function initialScrollMin(opts: { todayInView: boolean; nowMin: number; firstStart: number | null; from: number; to: number; viewMin: number }): number {
+  const { from, to, viewMin } = opts;
+  const target = opts.todayInView ? opts.nowMin - viewMin / 3 : (opts.firstStart ?? from) - 30;
+  return clamp(target, from, Math.max(from, to - viewMin));
+}
+
+/** Projected minutes for a day header while dragging: the target day gains the landing, the source day loses the
+ *  dragged block. Null when the day is not involved. */
+export function headerProjection(date: DateKey, spans: { id: string; start: number; end: number }[], drag: { itemId: string | null; fromDate: DateKey | null; to: { date: DateKey; start: number; end: number } | null }): number | null {
+  const isTarget = drag.to?.date === date, isSource = drag.fromDate === date && !!drag.itemId;
+  if (!isTarget && !isSource) return null;
+  return projectedPlanned(spans, isSource ? drag.itemId : null, isTarget ? { start: drag.to!.start, end: drag.to!.end } : null);
+}

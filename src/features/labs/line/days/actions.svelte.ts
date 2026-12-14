@@ -19,6 +19,10 @@ export const lineLive = $state({
   tabletDays: null as number | null,
   /** phone / tablet: the Inspector sheet or drawer is open */
   inspectorOpen: false,
+  /** the Reflow preview being shown from the Line (R, a header link): LinePage mounts ui/LbReflow for it */
+  reflow: null as null | { date: DateKey; el: HTMLElement | null },
+  /** tablet: the Shelf / Inspector drawer is open */
+  drawerOpen: false,
 });
 
 /** How many columns the Days zoom shows on this screen. */
@@ -67,42 +71,12 @@ export function cycleLens(): void {
 
 // ---------------------------------------------------------------- placing and moving
 
-type Entry = ReturnType<typeof meridian.shelfAll>[number];
-
-/** A Shelf entry as something `meridian.place` understands: a Meridian Shelf item, or a Life OS task candidate. */
-function placeTarget(e: Entry): { target: MItem | ShelfItem; itemId: string } | null {
-  if (e.shelf) return { target: e.shelf, itemId: `shelf:${e.shelf.id}` };
-  const id = e.taskItemId;
-  if (!id?.startsWith('task:')) return null;
-  const target: MItem = {
-    id, sourceKind: 'task', sourceId: id.slice(5), title: e.title, area: e.area, date: meridian.today, start: null, end: null,
-    allDay: false, flexible: true, movable: true, priority: e.priority,
-  };
-  return { target, itemId: id };
-}
-
-/** Find a Shelf entry by the id a drag payload carries (`sh_…` for Meridian items, `task:…` for task candidates). */
-export function shelfEntry(id: string): Entry | undefined {
-  return meridian.shelfAll().find((e) => e.id === id);
-}
-
 /** After a write: if the day went over, say so (the plan is never silently over, §5.13). */
 function overNote(date: DateKey): string {
   const c = meridian.day(date).capacity;
   return c.over ? ` ${weekdayShort(date)} is over by ${fmtDur(c.overMin)} · R Reflow.` : '';
 }
 
-/** Place a Shelf entry on the Line, with a "Z Undo" toast. Returns the new Line item id (or null). */
-export async function placeEntry(e: Entry, date: DateKey, start: number, end: number): Promise<string | null> {
-  const t = placeTarget(e);
-  if (!t) return null;
-  const ok = await meridian.place(t.target, date, start, end);
-  if (!ok) return null;
-  lbToast.show(`Placed ${e.title} · ${weekdayShort(date)} ${hm(start)}.${overNote(date)}`, {
-    label: 'Undo', run: async () => { const it = meridian.item(t.itemId); if (it) await meridian.unschedule(it); },
-  });
-  return t.itemId;
-}
 
 /** Move / resize a Line item with Undo. Life OS events stay where Life OS put them. */
 export async function moveItem(it: MItem, date: DateKey, start: number, end: number, verb = 'Moved'): Promise<boolean> {

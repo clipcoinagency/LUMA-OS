@@ -53,11 +53,15 @@ export const goalShelfId = (goalId: string, milestoneId: string): string => `sh_
 export function buildShelfRows(s: ShelfSource): ShelfRow[] {
   const placed = new Set(s.placements.filter((p) => p.sourceKind === 'shelf').map((p) => p.sourceId));
   const rows: ShelfRow[] = [];
+  // a goal step filed into the Meridian Shelf (dragged, or placed and taken back) keeps saying which goal it serves
+  const stepOf = new Map<string, { goalId: string; milestoneId: string; goalTitle: string }>();
+  for (const g of s.goals) for (const m of g.milestones) stepOf.set(goalShelfId(g.id, m.id), { goalId: g.id, milestoneId: m.id, goalTitle: g.title });
   for (const x of s.mine) {
     if (x.dropped || x.taskId || placed.has(x.id)) continue;
+    const goal = x.group === 'goal' ? stepOf.get(x.id) : undefined;
     rows.push({
       id: x.id, kind: 'mine', origin: x.group, title: x.title, area: x.area, durationMin: x.durationMin, priority: x.priority,
-      since: isoDay(x.createdAt), carriedDays: null, sample: !!x.sample, raw: x.raw || x.title, shelf: x,
+      since: isoDay(x.createdAt), carriedDays: null, sample: !!x.sample, raw: x.raw || x.title, shelf: x, ...(goal ? { goal } : {}),
     });
   }
   for (const t of s.tasks) {
@@ -165,6 +169,18 @@ export function packIntoGap<T extends { id: string; dur: number }>(gap: { start:
     else left.push(it);
   }
   return { placed, left };
+}
+
+/** A brain dump: one Shelf line per non-empty line, list bullets ("- ", "* ", "• ", "1. ", "[ ] ") removed. */
+export function splitDump(text: string): string[] {
+  return text.split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:[-*•–]\s+|\d+[.)]\s+|\[[ xX]?\]\s*)/, '').trim())
+    .filter((l) => l.length > 0);
+}
+
+/** Phone / peek sub-line: "fits 17:00 gap · Home" when it fits today, else the usual sub in lower case. */
+export function rowSubShort(r: ShelfRow, fit: Gap | null, today: DateKey): string {
+  return fit ? `fits ${hm(fit.start)} gap · ${AREA_LABEL[r.area]}` : rowSub(r, today).replace(/^./, (c) => c.toLowerCase());
 }
 
 /** Gap slots a single item can take (one per gap that fits), for the "Place in a gap" list. */

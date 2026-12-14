@@ -91,6 +91,15 @@ export function landingSlot(item: { start: number | null; end: number | null }, 
   return { start: s, end: s + durMin };
 }
 
+/** "2 to Wed, 1 to the Shelf, 1 dropped" */
+export function carrySummary(n: { tomorrow: number; shelf: number; drop: number }, targetLabel: string): string {
+  const parts: string[] = [];
+  if (n.tomorrow) parts.push(`${n.tomorrow} to ${targetLabel}`);
+  if (n.shelf) parts.push(`${n.shelf} to the Shelf`);
+  if (n.drop) parts.push(`${n.drop} dropped`);
+  return parts.join(', ');
+}
+
 // ---------------------------------------------------------------- the printed stripe (mini ribbon)
 
 /** Runs of equal cells in one day's 96 quarter-hours (for drawing a stripe with few rects). Empty cells are skipped. */

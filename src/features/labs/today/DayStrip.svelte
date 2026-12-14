@@ -89,7 +89,7 @@
   const blocks = $derived(dm.blocks.filter((b) => b.end > from));
   const labels = $derived.by(() => {
     void fontsReady;
-    const cands = blocks.filter((b) => b.state !== 'buffer' && px(b) >= 24).map((b) => {
+    const cands = blocks.filter((b) => b.state !== 'buffer' && px(b) >= (phone ? 14 : 24)).map((b) => {
       const t = b.item.title.length > 30 ? `${b.item.title.slice(0, 29)}…` : b.item.title;
       return { id: b.item.id, x: s.x(b.start), w: tw(t, G.font) + 8, t };
     });
@@ -126,7 +126,7 @@
 <div class="lb-strip" class:lb-phone={phone} bind:clientWidth={w} style="height:{G.H}px" role="img" aria-label={summary}>
   {#if !phone}
     <p class="lb-rl" style="top:{G.rT + 4}px">Energy<br /><span class="lb-rl-r">{learned ? 'learned' : 'default'}</span></p>
-    <p class="lb-rl" style="top:{G.cT}px">Plan<br />{#if planAt}<span class="lb-rl-c">set {planAt}</span>{:else}<span>not set · P</span>{/if}</p>
+    <p class="lb-rl" style="top:{G.cT}px">Plan<br />{#if planAt}<span class="lb-rl-c">set {planAt}</span>{:else}<span>not set{dm.isPast ? '' : ' · P'}</span>{/if}</p>
     <p class="lb-rl" style="top:{G.lT + 12}px"><span class="lb-rl-2">Lived</span><br /><span class="lb-rl-2">&amp; ahead</span></p>
   {/if}
   {#if w > 0}
@@ -204,7 +204,7 @@
             {#if b.state === 'ahead-fixed'}<rect class="lb-b-edge" x={x + 0.5} y={G.lT + 0.5} width={Math.min(3, bw)} height={G.lH - 1} />{/if}
             {#if b.state === 'skipped' && bw > 10}<line class="lb-b-strike" x1={x + 3} x2={x + bw - 3} y1={G.lT + G.lH / 2} y2={G.lT + G.lH / 2} />{/if}
           {/if}
-          {#if b.added}<rect class="lb-course" x={x} y={G.lT - 3} width="6" height="2" />{/if}
+          {#if b.added && b.state !== 'buffer'}<rect class="lb-course" x={x} y={G.lT - 3} width="6" height="2" />{/if}
           {#if (b.drift !== null || b.overrun !== null) && bw >= 30 && !phone}
             {@const chip = b.overrun !== null ? fmtDrift(b.overrun) : fmtDrift(b.drift!)}
             <rect class="lb-knock" x={x + bw - tw(chip, 11, 600) - 8} y={G.lT + 3} width={tw(chip, 11, 600) + 6} height="14" />

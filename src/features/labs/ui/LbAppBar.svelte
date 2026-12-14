@@ -37,11 +37,11 @@
     {/each}
   </nav>
   <span class="lb-flex"></span>
-  <button type="button" class="lb-cmd" onclick={() => meridian.openCommand('any')}>
+  <button type="button" class="lb-cmd" aria-label="Search, add or go to a date (Ctrl K)" onclick={() => meridian.openCommand('any')}>
     <span class="lb-ph">Search, add or go to a date…</span><LbKey keys={['Ctrl', 'K']} />
   </button>
   <TimerPill variant="bar" />
-  <button type="button" class="lb-exit" onclick={exitLabs} title="Ctrl Shift L">← Exit to Life OS</button>
+  <button type="button" class="lb-exit" onclick={exitLabs} title="Ctrl Shift L" aria-label="Exit to Life OS">← Exit<span class="lb-exit-long"> to Life OS</span></button>
 </header>
 
 <header class="lb-top">
@@ -97,6 +97,13 @@
   .lb-top, .lb-bottom { display: none; }
 
   @media (max-width: 1199px) { .lb-bar { padding: 0 16px; } .lb-cmd { width: 220px; } .lb-tab { padding: 0 12px; } }
+  /* tablet portrait: the command field folds to its key caps and Exit shortens, so the bar never runs off the edge */
+  @media (max-width: 1023px) {
+    .lb-brand { padding-right: 12px; }
+    .lb-tab { padding: 0 9px; }
+    .lb-cmd { width: auto; flex: none; }
+    .lb-ph, .lb-exit-long { display: none; }
+  }
   @media (max-width: 767px) {
     .lb-bar { display: none; }
     .lb-top {

@@ -63,6 +63,8 @@ jobs:
         run: node tests/e2e/braindump.mjs --only=${{ matrix.channel }}
       - name: e2e — widgets (Today window, shortcuts, share target)
         run: node tests/e2e/widgets.mjs --only=${{ matrix.channel }}
+      - name: e2e — Meridian preview (isolation in 7 looks, entry points, flows)
+        run: node tests/e2e/labs.mjs --only=${{ matrix.channel }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

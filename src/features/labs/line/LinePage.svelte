@@ -26,7 +26,7 @@
   import QuarterZoom from './zoom/QuarterZoom.svelte';
   import YearRibbon from './zoom/YearRibbon.svelte';
   import ZoomStage from './zoom/ZoomStage.svelte';
-  import { anchorForZoom } from './zoom/period';
+  import { anchorForZoom, inMonth, quarterOf } from './zoom/period';
 
   let { zoom, anchor }: { zoom: Zoom; anchor: DateKey } = $props();
   const pick = (d: DateKey) => { meridian.setAnchor(anchorForZoom(meridian.zoom, 2, d, d)); meridian.setZoom(2); };
@@ -65,6 +65,12 @@
       const sel = meridian.selection ? meridian.item(meridian.selection) : undefined;
       if (pz === 2 && z === 1) {
         const d = sel && inView(sel.date, pa, pn) ? sel.date : inView(meridian.today, pa, pn) ? meridian.today : pa;
+        if (d !== a) meridian.setAnchor(d);
+      } else if (pz >= 3 && z === 1) {
+        // Month / Quarter / Year → Day by key or wheel: the day in focus is today when the period holds it (the anchor
+        // kept from Days is the Monday the range started on, not a day the user chose)
+        const same = (d: DateKey) => pz === 3 ? inMonth(d, pa) : pz === 4 ? quarterOf(d).from === quarterOf(pa).from : d.slice(0, 4) === pa.slice(0, 4);
+        const d = sel && same(sel.date) ? sel.date : same(meridian.today) ? meridian.today : pa;
         if (d !== a) meridian.setAnchor(d);
       } else if (pz === 1 && z === 2) {
         const f = firstForDays(sel?.date ?? a, n);

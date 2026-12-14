@@ -530,6 +530,8 @@ export class MeridianStore {
       { store: 'snapshots', put: s.snapshots },
       { store: 'meta', put: [{ key: 'sampleLoaded', value: true }] },
     ]));
+    // the sample is the first thing timed today: freeze the plan now, as the next open after 04:00 would (marked sample)
+    await this.autoCommit();
   }
   async clearSample(): Promise<void> {
     await this.commit(dbClearSample());

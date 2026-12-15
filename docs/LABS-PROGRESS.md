@@ -88,3 +88,5 @@ Also pending from the Glass push: CI on main d1abee3 (fixed two flaky e2e checks
 - Fonts: "Meridian UI" = Inter opsz (the file Life OS already bundles) → Barlow Semi Condensed + Source Serif 4 removed from fonts.ts and package.json; bundle 3088 → 2920 KB. check-singlefile verifies the font is inlined exactly once.
 - `tests/unit/labs-css.test.ts` rewritten to the glass contract (isolation guards kept; colours/blur/radius/shadow/durations via tokens; no per-item blur; reduced-transparency/motion fallbacks). `tests/e2e/labs.mjs` sky colours updated. All green.
 - NEXT: folder restylers (today/, line/days, line/zoom, shelf+command+timer, review+rhythm+dial) apply GLASS.md §6 and §9.7.
+
+- 15 Dec: user saw first glass pass (dark, flat) → 'make it more transparent, lighter and creative'. Inserted a glass-retune step (light airy pastel-aurora default, very transparent panels, animated backdrop, iridescent edges, glowing creative visuals) before the restylers. Relaunched wf_99491616-a7e (task wfron600r). WIP 3799155. Don't push.

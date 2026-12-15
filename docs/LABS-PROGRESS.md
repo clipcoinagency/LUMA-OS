@@ -79,3 +79,5 @@ Also pending from the Glass push: CI on main d1abee3 (fixed two flaky e2e checks
 1. User reviews Meridian (run `npm run build`, open `dist/index.html` → Settings → Meridian · preview, or `#/labs`).
 2. On approval: merge `labs` into `main`, push, watch CI. Etsy files are only updated after the user approves (per standing rule).
 3. Optional: a second art-direction polish round; trim the bundle size.
+## 15 Dec — USER FEEDBACK: look rejected (features/structure OK). Restyling to full GLASS + smooth UI.
+- Workflow wf_99491616-a7e (task wvaj1l93u): glass foundation (docs/labs/GLASS.md, tokens, backdrop, primitives) → 5 parallel restylers → art-director critique → fix → verify. If interrupted: commit WIP (src tests docs), resume with resumeFromRunId. Don't push.

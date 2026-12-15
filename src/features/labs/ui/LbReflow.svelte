@@ -82,14 +82,14 @@
 </LbPopover>
 
 <style>
-  .lb-rf { padding: 4px 16px 8px; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-rf-t { font: 600 15px/1.25 var(--lb-f-ui); margin-bottom: 6px; }
-  .lb-rf-row { display: flex; justify-content: space-between; gap: 12px; min-height: 24px; align-items: center; border-bottom: 1px solid var(--lb-rule-2); color: var(--lb-ink-2); }
+  .lb-rf { padding: 6px 16px 10px; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-rf-t { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); margin-bottom: 8px; }
+  .lb-rf-row { display: flex; justify-content: space-between; gap: 12px; min-height: 28px; align-items: center; border-bottom: 1px solid var(--lb-rule-2); color: var(--lb-ink-2); }
   .lb-rf-row b { color: var(--lb-ink); font-weight: 600; }
-  .lb-rf-list { list-style: none; margin: 0; padding: 0 0 0 12px; }
+  .lb-rf-list { list-style: none; margin: 4px 0; padding: 4px 8px; border-radius: var(--lb-r-sm); background: var(--lb-fill-1); }
   .lb-rf-list li { display: flex; justify-content: space-between; gap: 12px; min-height: 22px; align-items: center; color: var(--lb-ink-2); font-size: 12px; }
-  .lb-rf-note { margin: 0 0 4px; color: var(--lb-ink-2); line-height: 1.35; }
+  .lb-rf-note { margin: 0 0 4px; color: var(--lb-ink-2); line-height: 1.45; }
   .lb-rf-c { color: var(--lb-course); font-weight: 600; }
-  .lb-rf-over { margin-top: 6px; color: var(--lb-course); font-weight: 600; }
-  .lb-rf-acts { display: flex; gap: 8px; margin-top: 10px; }
+  .lb-rf-over { margin-top: 8px; padding: 6px 10px; border-radius: var(--lb-r-sm); background: var(--lb-course-t); color: var(--lb-course); font-weight: 600; }
+  .lb-rf-acts { display: flex; gap: 8px; margin-top: 12px; }
 </style>

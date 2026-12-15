@@ -1,13 +1,15 @@
 <script lang="ts" generics="T extends string | number">
-  // Segmented control (DESIGN §5.31): a radiogroup with roving focus (←/→). Active segment = ink fill.
+  // Segmented control (GLASS.md §9.2): a radiogroup with roving focus (←/→) in a pill well; a white glass thumb glides
+  // to the active segment (ui/glide.ts).
   import LbKey from './LbKey.svelte';
+  import { glide } from './glide';
   let { options, value, onchange, label, size = 'md' }: {
     options: { value: T; label: string; key?: string; disabled?: boolean }[];
     value: T;
     onchange: (v: T) => void;
     /** aria-label of the group */
     label: string;
-    /** md 24 · lg 26 · touch 32 */
+    /** md 28 · lg 30 · touch 36 */
     size?: 'md' | 'lg' | 'touch';
   } = $props();
   let host: HTMLDivElement | undefined = $state();
@@ -23,25 +25,36 @@
   }
 </script>
 
-<div class="lb-seg lb-{size}" role="radiogroup" aria-label={label} bind:this={host} tabindex="-1" onkeydown={key}>
+<div class="lb-seg lb-{size}" role="radiogroup" aria-label={label} bind:this={host} tabindex="-1" onkeydown={key} use:glide={{ sel: '[aria-checked="true"]', key: value }}>
+  <i class="lb-thumb" aria-hidden="true"></i>
   {#each options as o (o.value)}
     <button type="button" role="radio" aria-checked={o.value === value} tabindex={o.value === value ? 0 : -1} aria-disabled={o.disabled || undefined}
       onclick={() => { if (!o.disabled) onchange(o.value); }}>
-      {#if o.key}<LbKey keys={o.key} onInk={o.value === value} />{/if}{o.label}
+      {#if o.key}<LbKey keys={o.key} />{/if}{o.label}
     </button>
   {/each}
 </div>
 
 <style>
-  .lb-seg { display: inline-flex; border: 1px solid var(--lb-rule); background: var(--lb-sheet); }
-  .lb-seg button {
-    display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 10px; margin: 0; border: 0; border-radius: 0; box-shadow: none;
-    background: transparent; color: var(--lb-ink-2); font: 400 12px/1 var(--lb-f-ui); cursor: pointer;
+  .lb-seg {
+    position: relative; display: inline-flex; align-items: stretch; height: 28px; padding: 2px; gap: 2px; box-sizing: border-box;
+    border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
   }
-  .lb-seg button + button { border-left: 1px solid var(--lb-rule); }
-  .lb-lg button { height: 24px; }
-  .lb-touch button { height: 30px; padding: 0 12px; font-size: 13px; }
-  .lb-seg button:hover { background: var(--lb-page-2); }
-  .lb-seg button[aria-checked='true'] { background: var(--lb-ink); color: var(--lb-on-ink); font-weight: 600; }
-  .lb-seg button[aria-disabled='true'] { color: var(--lb-ink-4); cursor: default; }
+  .lb-thumb {
+    position: absolute; left: 0; top: 2px; bottom: 2px; width: var(--gw, 0px); transform: translateX(var(--gx, 0px)); opacity: var(--go, 0);
+    border-radius: var(--lb-r-pill); background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); pointer-events: none;
+    transition: transform var(--lb-d-panel) var(--lb-ease-spring), width var(--lb-d-panel) var(--lb-ease-spring), opacity var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-seg button {
+    position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; padding: 0 11px; margin: 0; border: 0; border-radius: var(--lb-r-pill); box-shadow: none;
+    background: transparent; color: var(--lb-ink-2); font: 500 12px/1 var(--lb-f-ui); white-space: nowrap; cursor: pointer;
+    transition: color var(--lb-d-hover) var(--lb-ease), background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-lg { height: 30px; }
+  .lb-touch { height: 36px; }
+  .lb-touch button { padding: 0 13px; font-size: 13.5px; }
+  .lb-seg button:not([aria-checked='true']):hover { color: var(--lb-ink); background: var(--lb-fill-1); }
+  .lb-seg button:active { transform: scale(var(--lb-press)); }
+  .lb-seg button[aria-checked='true'] { color: var(--lb-ink); font-weight: 600; }
+  .lb-seg button[aria-disabled='true'] { color: var(--lb-ink-4); cursor: default; background: transparent; }
 </style>

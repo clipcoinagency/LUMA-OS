@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Phone bottom sheet and tablet drawer (DESIGN §5.14 Shelf, §5.16 Inspector, §6.2, §6.3). Rendered in #lb-layer
+  // Phone bottom sheet and tablet drawer (GLASS.md §9.3; DESIGN §5.14 Shelf, §5.16 Inspector, §6.2, §6.3). Rendered in #lb-layer
   // (inside .lb-root, so it has the tokens).
   //  side="bottom": a sheet above the phone bottom nav with a 36×3 grab handle and three detents — peek (196 px:
   //    head + 2 items), half (50%), full (92%). Drag the handle (or use ↑/↓ / Enter on it) to change detent; the
   //    height follows the pointer and snaps to the nearest detent on release. A peeking sheet is not modal.
-  //  side="right": the tablet overlay drawer (304 wide, page fill, left ink rule, float shadow).
-  // Opening/closing slides with transform only (--lb-d-panel; 0 under reduced motion). `onclose` enables Esc and
+  //  side="right": the tablet overlay drawer (304 wide, L3 glass, floating 8px inside the window).
+  // Opening slides with transform only (--lb-d-sheet, ease-out; 0 under reduced motion); detent changes glide on a spring. `onclose` enables Esc and
   // (when modal) the scrim; omit it for a sheet that can't be dismissed (the phone Shelf peek).
   import type { Snippet } from 'svelte';
   import { labsKeys } from '../keys.svelte';
@@ -127,30 +127,45 @@
 
 <style>
   .lb-bs-layer { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
-  .lb-bs-scrim { position: absolute; inset: 0; background: var(--lb-page); opacity: .78; pointer-events: auto; }
+  /* the scrim: a light veil with a soft blur (one blurred layer; GLASS.md §11) that fades in */
+  .lb-bs-scrim {
+    position: absolute; inset: 0; background: var(--lb-scrim); -webkit-backdrop-filter: var(--lb-blur-scrim); backdrop-filter: var(--lb-blur-scrim);
+    pointer-events: auto; animation: lb-bs-fade var(--lb-d-panel) var(--lb-ease) both;
+  }
   .lb-bs {
-    position: absolute; display: flex; flex-direction: column; pointer-events: auto; background: var(--lb-sheet); color: var(--lb-ink);
-    font: 400 13px/1.35 var(--lb-f-ui);
+    position: absolute; display: flex; flex-direction: column; pointer-events: auto; color: var(--lb-ink); font: 400 13px/1.4 var(--lb-f-ui);
+    background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
   }
+  /* the phone sheet: rounded top corners, slides up on a gentle spring; the height follows the finger while dragging */
   .lb-bs-bottom {
-    left: 0; right: 0; bottom: 0; border-top: 1px solid var(--lb-ink);
-    animation: lb-bs-up var(--lb-d-panel) var(--lb-ease);
+    left: 6px; right: 6px; bottom: 0; border-radius: var(--lb-r-2xl) var(--lb-r-2xl) 0 0;
+    animation: lb-bs-up var(--lb-d-sheet) var(--lb-ease-out) both;
+    transition: height var(--lb-d-panel) var(--lb-ease-spring);
   }
-  .lb-bs-bottom.lb-bs-nav { bottom: calc(62px + env(safe-area-inset-bottom)); }
-  /* the tablet drawer sits under the app bar (Exit, tabs and the timer stay in reach) and the notice strips */
-  .lb-bs-veil { position: absolute; left: 0; right: 304px; top: calc(48px + var(--lb-banner-h, 0px)); bottom: 0; z-index: 12; background: var(--lb-page); opacity: .35; pointer-events: none; }
+  .lb-bs-bottom.lb-bs-drag { transition: none; }
+  .lb-bs-bottom.lb-bs-nav { bottom: calc(62px + env(safe-area-inset-bottom)); border-radius: var(--lb-r-2xl); }
+  /* the tablet drawer floats 8px inside the window, under the app bar and the notice strips (Exit, tabs and the timer
+     stay in reach) */
+  .lb-bs-veil {
+    position: absolute; left: 0; right: 312px; top: calc(48px + var(--lb-banner-h, 0px)); bottom: 0; z-index: 12; background: var(--lb-scrim); opacity: .35; pointer-events: none;
+    animation: lb-bs-fade var(--lb-d-panel) var(--lb-ease) both;
+  }
   .lb-bs-right {
-    top: calc(48px + var(--lb-banner-h, 0px)); right: 0; bottom: 0; width: 304px; max-width: 100vw; background: var(--lb-page); border-left: 1px solid var(--lb-ink);
-    box-shadow: var(--lb-shadow-float-l); animation: lb-bs-in var(--lb-d-panel) var(--lb-ease);
+    top: calc(48px + var(--lb-banner-h, 0px) + 8px); right: 8px; bottom: 8px; width: 304px; max-width: calc(100vw - 16px); border-radius: var(--lb-r-xl); overflow: hidden;
+    animation: lb-bs-in var(--lb-d-sheet) var(--lb-ease-out) both;
   }
   .lb-bs-handle {
-    display: grid; place-items: center; flex: none; width: 100%; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 0;
+    display: grid; place-items: center; flex: none; width: 100%; height: 24px; margin: 0; padding: 0; border: 0; border-radius: var(--lb-r-2xl) var(--lb-r-2xl) 0 0;
     background: none; box-shadow: none; cursor: grab; touch-action: none;
   }
-  .lb-bs-handle i { display: block; width: 36px; height: 3px; background: var(--lb-ink-3); }
+  .lb-bs-handle i { display: block; width: 38px; height: 5px; border-radius: var(--lb-r-pill); background: var(--lb-fill-3); transition: background-color var(--lb-d-hover) var(--lb-ease), width var(--lb-d-snap) var(--lb-ease); }
+  .lb-bs-handle:hover i { background: var(--lb-ink-4); }
   .lb-bs-drag .lb-bs-handle { cursor: grabbing; }
-  .lb-bs-head { flex: none; border-bottom: 1px solid var(--lb-ink); }
+  .lb-bs-drag .lb-bs-handle i { width: 46px; background: var(--lb-ink-4); }
+  .lb-bs-head { flex: none; box-shadow: inset 0 -1px 0 var(--lb-rule-2); }
   .lb-bs-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-  @keyframes lb-bs-up { from { transform: translateY(100%); } to { transform: none; } }
-  @keyframes lb-bs-in { from { transform: translateX(100%); } to { transform: none; } }
+  @keyframes lb-bs-up { from { transform: translateY(105%); } to { transform: none; } }
+  @keyframes lb-bs-in { from { transform: translateX(calc(100% + 16px)); opacity: .6; } to { transform: none; opacity: 1; } }
+  @keyframes lb-bs-fade { from { opacity: 0; } }
 </style>

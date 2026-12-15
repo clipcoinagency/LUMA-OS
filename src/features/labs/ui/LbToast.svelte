@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Toast (DESIGN §5.32): bottom-left, sheet fill, 1px ink, no shadow, one at a time. "Z Undo" when it has an action.
+  // Toast (GLASS.md §9.6; DESIGN §5.32): bottom-left, an L3 glass capsule, one at a time. "Z Undo" when it has an action.
   // No close button: every toast expires (5 s, 8 s with Undo). It sits 16px above whatever is at the bottom of the
   // window (the page footer, a sheet's collar, the Line status bar), so it never covers them.
   import { lbToast } from './toast.svelte';
@@ -42,14 +42,22 @@
 
 <style>
   .lb-toast-host { position: fixed; left: 24px; bottom: calc(42px + env(safe-area-inset-bottom)); z-index: 60; pointer-events: none; }
+  /* L3 glass capsule that springs up from below */
   .lb-toast {
-    display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100vw - 32px)); min-height: 36px; padding: 6px 12px;
-    background: var(--lb-sheet); color: var(--lb-ink); border: 1px solid var(--lb-ink); font: 400 13px/1.3 var(--lb-f-ui); pointer-events: auto;
-    animation: lb-toast-in var(--lb-d-step) var(--lb-ease);
+    display: flex; align-items: center; gap: 12px; max-width: min(440px, calc(100vw - 32px)); min-height: 42px; padding: 6px 6px 6px 16px; box-sizing: border-box;
+    border-radius: var(--lb-r-lg); background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    color: var(--lb-ink); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+    font: 500 13px/1.35 var(--lb-f-ui); pointer-events: auto;
+    animation: lb-toast-in var(--lb-d-panel) var(--lb-ease-spring) both;
   }
   .lb-txt { flex: 1; min-width: 0; }
-  .lb-act { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0 6px; height: 24px; border: 0; border-radius: 0; background: none; color: var(--lb-ink); font: 600 12.5px/1 var(--lb-f-ui); cursor: pointer; box-shadow: none; }
-  .lb-act:hover { background: var(--lb-page-2); }
-  @keyframes lb-toast-in { from { transform: translateY(6px); } to { transform: none; } }
-  @media (max-width: 767px) { .lb-toast-host { left: 16px; right: 16px; bottom: calc(62px + 16px + env(safe-area-inset-bottom)); } }
+  .lb-act {
+    display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0 10px 0 6px; height: 30px; border: 0; border-radius: var(--lb-r-md);
+    background: var(--lb-accent-t); color: var(--lb-accent-ink); font: 600 12.5px/1 var(--lb-f-ui); cursor: pointer; box-shadow: none;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-act:hover { background: var(--lb-accent-p); }
+  .lb-act:active { transform: scale(var(--lb-press)); }
+  @keyframes lb-toast-in { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+  @media (max-width: 767px) { .lb-toast-host { left: 12px; right: 12px; bottom: calc(62px + 14px + env(safe-area-inset-bottom)); } }
 </style>

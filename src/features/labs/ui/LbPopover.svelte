@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Popover / menu (DESIGN §5.32): sheet fill, 1px ink, float shadow, max 320 wide. Opens below its anchor and flips
+  // Popover / menu (GLASS.md §9.3): L3 glass, max 320 wide. Opens below its anchor (scale-and-fade from that side) and flips
   // above when cramped. Esc and a press outside close it and return focus to the anchor. Rendered in #lb-layer.
-  // Menu rows: give buttons the class "lb-row" (28 high, 44 on phone) and put an LbKey at the end.
+  // Menu rows: give buttons the class "lb-row" (30 high, 44 on phone) and put an LbKey at the end.
   import type { Snippet } from 'svelte';
   import { labsKeys } from '../keys.svelte';
   import { portal } from './portal';
@@ -16,7 +16,7 @@
     children: Snippet;
   } = $props();
   let el: HTMLDivElement | undefined = $state();
-  let pos = $state({ top: 0, left: 0 });
+  let pos = $state({ top: 0, left: 0, above: false });
 
   function place() {
     if (!anchor || !el) return;
@@ -28,7 +28,8 @@
     const top = a.bottom + 4 + h <= bottomLimit ? a.bottom + 4 : a.top - 4 - h >= 8 ? a.top - 4 - h : Math.max(8, bottomLimit - h);
     const left = align === 'end' ? a.right - w : a.left;
     // an anchor below the fold (a page footer) still opens the popover inside the window
-    pos = { top: Math.max(8, Math.min(top, bottomLimit - h)), left: Math.max(8, Math.min(left, window.innerWidth - w - 8)) };
+    const t = Math.max(8, Math.min(top, bottomLimit - h));
+    pos = { top: t, left: Math.max(8, Math.min(left, window.innerWidth - w - 8)), above: t + h <= a.top };
   }
 
   $effect(() => {
@@ -56,24 +57,32 @@
 </script>
 
 {#if open}
-  <div class="lb-pop" use:portal bind:this={el} {role} aria-label={label} style="top:{pos.top}px;left:{pos.left}px;width:{width}px">
+  <div class="lb-pop" use:portal bind:this={el} {role} aria-label={label} style="top:{pos.top}px;left:{pos.left}px;width:{width}px;--lb-pop-origin:{pos.above ? 'bottom' : 'top'} {align === 'end' ? 'right' : 'left'};--lb-pop-dy:{pos.above ? 4 : -4}px">
     {@render children()}
   </div>
 {/if}
 
 <style>
+  /* L3 glass (GLASS.md §3, §9.3): glass-3 fill + blur-3, the light rim, sh-3. Opens with a short scale-and-fade from
+     the side of its anchor (--lb-d-panel, spring); closes instantly. */
   .lb-pop {
     position: fixed; z-index: 30; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 24px); overflow: auto; box-sizing: border-box; padding: 8px 0;
-    background: var(--lb-sheet); color: var(--lb-ink); border: 1px solid var(--lb-ink); box-shadow: var(--lb-shadow-float);
-    font: 400 12.5px/1.3 var(--lb-f-ui);
+    background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    color: var(--lb-ink); border-radius: var(--lb-r-xl); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+    font: 400 12.5px/1.35 var(--lb-f-ui); transform-origin: var(--lb-pop-origin, top left);
+    animation: lb-pop-in var(--lb-d-panel) var(--lb-ease-spring) both;
   }
+  @keyframes lb-pop-in { from { opacity: 0; transform: translateY(var(--lb-pop-dy, -4px)) scale(.96); } to { opacity: 1; transform: none; } }
+  /* menu rows: inset, rounded, a soft fill on hover */
   .lb-pop :global(.lb-row) {
-    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 12px; margin: 0; border: 0; border-radius: 0;
-    background: none; color: var(--lb-ink); font: 400 12.5px/1.2 var(--lb-f-ui); text-align: left; cursor: pointer; box-shadow: none;
+    display: flex; align-items: center; gap: 8px; width: calc(100% - 12px); min-height: 30px; padding: 0 10px; margin: 0 6px; box-sizing: border-box; border: 0;
+    border-radius: var(--lb-r-sm); background: none; color: var(--lb-ink); font: 400 12.5px/1.2 var(--lb-f-ui); text-align: left; cursor: pointer; box-shadow: none;
+    transition: background-color var(--lb-d-hover) var(--lb-ease);
   }
   .lb-pop :global(.lb-row > .lb-keys) { margin-left: auto; }
-  .lb-pop :global(.lb-row:hover) { background: var(--lb-page-2); }
+  .lb-pop :global(.lb-row:hover) { background: var(--lb-fill-2); }
+  .lb-pop :global(.lb-row:active) { background: var(--lb-fill-3); }
   .lb-pop :global(.lb-row[aria-disabled='true']) { color: var(--lb-ink-4); cursor: default; background: none; }
-  .lb-pop :global(.lb-sep) { height: 0; margin: 6px 0; border-top: 1px solid var(--lb-rule-2); }
-  @media (max-width: 767px) { .lb-pop :global(.lb-row) { min-height: 44px; font-size: 14px; } }
+  .lb-pop :global(.lb-sep) { height: 0; margin: 6px 14px; border-top: 1px solid var(--lb-rule-2); }
+  @media (max-width: 767px) { .lb-pop { border-radius: var(--lb-r-2xl); } .lb-pop :global(.lb-row) { min-height: 44px; font-size: 14px; border-radius: var(--lb-r-md); } }
 </style>

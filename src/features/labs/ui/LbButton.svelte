@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Buttons (DESIGN §5.31). primary = ink fill · outline = 1px ink · quiet = 1px rule · link = underlined text.
+  // Buttons (GLASS.md §9.2): primary · outline (white glass) · quiet (neutral fill) · link (accent text).
   // A button with a key shows its key cap first ("P Plan"). Disabled uses aria-disabled (stays focusable, no action).
   import type { Snippet } from 'svelte';
   import LbKey from './LbKey.svelte';
@@ -7,7 +7,7 @@
     variant = 'outline', size = 'md', key, disabled = false, href, type = 'button', title, label, pressed, onclick, children,
   }: {
     variant?: 'primary' | 'outline' | 'quiet' | 'link';
-    /** sm 24 · md 28 · lg 36 (Close) · touch 44 (phone) */
+    /** sm 26 · md 30 · lg 38 (Close) · touch 44 (phone) */
     size?: 'sm' | 'md' | 'lg' | 'touch';
     key?: string;
     disabled?: boolean;
@@ -35,23 +35,43 @@
 {/if}
 
 <style>
+  /* Glass buttons (GLASS.md §9.2). primary = accent gradient pill-rect with a specular top edge and an accent glow ·
+     outline = white glass (L2 fill, rim, sh-1) · quiet = translucent neutral fill · link = accent text.
+     Hover lifts 1px; press scales to --lb-press. All motion runs on --lb-d-* (0 under reduced motion). */
   .lb-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; margin: 0;
-    font: 400 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); background: var(--lb-sheet); border: 1px solid var(--lb-ink);
-    border-radius: 0; box-shadow: none; text-decoration: none; cursor: pointer; white-space: nowrap;
-    transition: background-color var(--lb-d-step) var(--lb-ease);
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 13px; margin: 0; box-sizing: border-box;
+    font: 500 12.5px/1 var(--lb-f-ui); letter-spacing: -.005em; color: var(--lb-ink); text-decoration: none; white-space: nowrap; cursor: pointer;
+    background: var(--lb-glass-2); border: 0; border-radius: var(--lb-r-md);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease), filter var(--lb-d-hover) var(--lb-ease);
   }
-  .lb-sm { height: 24px; padding: 0 8px; }
-  .lb-lg { height: 36px; padding: 0 16px; }
-  .lb-touch { height: 44px; padding: 0 16px; font-size: 14px; }
-  .lb-primary { background: var(--lb-ink); color: var(--lb-on-ink); font-weight: 600; }
-  .lb-primary:hover { background: var(--lb-ink-hover); }
-  .lb-outline:hover, .lb-quiet:hover { background: var(--lb-page-2); }
-  .lb-quiet { border-color: var(--lb-rule); }
-  .lb-link { height: auto; padding: 0; border: 0; background: none; text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
-  .lb-link:hover { text-decoration-color: var(--lb-ink); }
-  .lb-btn[aria-disabled='true'] { color: var(--lb-ink-4); border-color: var(--lb-rule-2); background: var(--lb-sheet); cursor: default; }
-  .lb-btn[aria-pressed='true'] { background: var(--lb-ink); color: var(--lb-on-ink); }
+  .lb-btn:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
+  .lb-btn:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-sm { height: 26px; padding: 0 10px; font-size: 12px; border-radius: var(--lb-r-sm); }
+  .lb-lg { height: 38px; padding: 0 18px; font-size: 13.5px; border-radius: var(--lb-r-md); }
+  .lb-touch { height: 44px; padding: 0 18px; font-size: 15px; border-radius: var(--lb-r-lg); }
+  .lb-primary {
+    color: var(--lb-on-accent); font-weight: 600; background: var(--lb-accent-fill);
+    box-shadow: inset 0 1px 0 var(--lb-spec), inset 0 0 0 1px var(--lb-accent-glow), 0 6px 16px -6px var(--lb-accent-glow);
+  }
+  .lb-primary:hover { background: var(--lb-accent-fill); filter: brightness(1.06) saturate(1.05); box-shadow: inset 0 1px 0 var(--lb-spec), inset 0 0 0 1px var(--lb-accent-glow), 0 10px 22px -8px var(--lb-accent-glow); }
+  .lb-primary:active { box-shadow: inset 0 1px 0 var(--lb-spec-2), inset 0 0 0 1px var(--lb-accent-glow), 0 3px 8px -4px var(--lb-accent-glow); }
+  .lb-quiet { background: var(--lb-fill-1); box-shadow: none; color: var(--lb-ink-2); }
+  .lb-quiet:hover { background: var(--lb-fill-2); color: var(--lb-ink); box-shadow: none; transform: none; }
+  .lb-quiet:active { background: var(--lb-fill-3); box-shadow: none; }
+  .lb-link {
+    height: auto; padding: 0; border-radius: var(--lb-r-xs); background: none; box-shadow: none; color: var(--lb-accent-ink); font-weight: 500;
+    text-decoration: underline 1px transparent; text-underline-offset: 3px;
+  }
+  .lb-link:hover { background: none; box-shadow: none; transform: none; text-decoration-color: currentColor; }
+  .lb-link:active { box-shadow: none; }
+  .lb-btn[aria-disabled='true'], .lb-btn[aria-disabled='true']:hover, .lb-btn[aria-disabled='true']:active {
+    color: var(--lb-ink-4); background: var(--lb-fill-1); box-shadow: none; transform: none; filter: none; cursor: default;
+  }
+  .lb-link[aria-disabled='true'] { background: none; }
+  .lb-btn[aria-pressed='true'], .lb-btn[aria-pressed='true']:hover {
+    background: var(--lb-accent-t); color: var(--lb-accent-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--lb-accent-p);
+  }
   /* phone: no keyboard, so no key caps on buttons */
   @media (max-width: 767px) { .lb-btn > :global(.lb-keys) { display: none; } }
 </style>

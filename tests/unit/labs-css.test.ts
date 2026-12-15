@@ -1,5 +1,7 @@
-// Guards for Meridian's isolation (docs/labs/architecture.md §2, DESIGN §2 and §10): Meridian must never restyle
-// or reconfigure the rest of Life OS. Static checks over src/features/labs/**.
+// Guards for Meridian's isolation (docs/labs/architecture.md §2) and its glass design contract (docs/labs/GLASS.md):
+// Meridian must never restyle or reconfigure the rest of Life OS, and every colour, blur, radius, shadow and duration
+// comes from the --lb-* tokens on .lb-root (so night, reduced motion and reduced transparency work everywhere).
+// Static checks over src/features/labs/**.
 // @ts-ignore node built-ins are available to vitest (the app tsconfig has no node types)
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -106,14 +108,10 @@ describe('Meridian isolation guards', () => {
     expect(bad).toEqual([]);
   });
 
-  it('follows the drawing rules: no radius but 0/50%, no blur, no Lucide icons, no <dialog>', () => {
+  it('uses no Lucide icons, no <dialog> and no global key handler', () => {
     const bad: string[] = [];
     for (const f of svelte) {
       const src = read(f);
-      for (const css of styles(src)) {
-        for (const m of css.matchAll(/border-radius\s*:\s*([^;}]+)/g)) if (!/^(0|50%)$/.test(m[1]!.trim())) bad.push(`${rel(f)}: border-radius ${m[1]}`);
-        if (/backdrop-filter|filter\s*:\s*blur/.test(css)) bad.push(`${rel(f)}: blur`);
-      }
       if (/lucide/.test(src)) bad.push(`${rel(f)}: Lucide icon`);
       if (/<dialog\b/.test(src)) bad.push(`${rel(f)}: <dialog> (use a div role="dialog")`);
       if (/<svelte:(window|document|body)[^>]*onkey/.test(src)) bad.push(`${rel(f)}: global key handler (use labsKeys.register)`);
@@ -121,24 +119,73 @@ describe('Meridian isolation guards', () => {
     expect(bad).toEqual([]);
   });
 
-  it('uses colours only from the token block, the two print shadows, and patterns (no decorative gradients)', () => {
+  it('takes every colour from the token block (no hex, rgb(), hsl() or named colours outside LabsApp)', () => {
     const bad: string[] = [];
+    const fn = /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/;
+    const named = /(^|[\s,(])(white|black|red|green|blue|gray|grey|silver|yellow|orange|pink|purple|navy|teal)(?=$|[\s,);])/i;
     for (const f of svelte) {
-      const tokenFile = rel(f) === 'LabsApp.svelte';
+      if (rel(f) === 'LabsApp.svelte') continue;
       for (const css of styles(read(f))) {
-        if (!tokenFile) for (const m of css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) bad.push(`${rel(f)}: hex colour ${m[0]} outside the token block`);
-        for (const m of css.matchAll(/box-shadow\s*:\s*([^;}]+)/g)) {
-          for (const part of splitTop(m[1]!)) {
-            if (!/^(none|var\(--lb-shadow-(lift|float|float-l)\)|inset\b.*)$/.test(part)) bad.push(`${rel(f)}: box-shadow ${part}`);
-          }
-        }
-        for (const m of css.matchAll(/(?<!repeating-)linear-gradient\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)) {
-          const stops = splitTop(m[1]!);
-          if (stops.length !== 2 || stops[0] !== stops[1]) bad.push(`${rel(f)}: decorative linear-gradient(${m[1]})`);
+        for (const m of css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) bad.push(`${rel(f)}: hex colour ${m[0]}`);
+        for (const m of css.matchAll(/([a-z-]+)\s*:\s*([^;{}]+)/g)) {
+          if (m[1]!.startsWith('--lb-') === false && fn.test(m[2]!)) bad.push(`${rel(f)}: literal colour in ${m[1]}: ${m[2]!.trim()}`);
+          if (named.test(m[2]!) && !/^(content|font|font-family|grid-template-areas|animation|animation-name)$/.test(m[1]!)) bad.push(`${rel(f)}: named colour in ${m[1]}: ${m[2]!.trim()}`);
         }
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('draws glass with the recipe tokens: blur, radius and shadow come from --lb-blur-*, --lb-r-* and --lb-sh-*', () => {
+    const bad: string[] = [];
+    for (const f of svelte) {
+      for (const css of styles(read(f))) {
+        const decls = [...css.replace(/@supports[^{]*/g, '').matchAll(/([a-z-]+)\s*:\s*([^;{}]+)/g)].map((m) => [m[1]!, m[2]!.trim()] as const);
+        for (const [prop, val] of decls) {
+          if (prop.startsWith('--')) continue;
+          if (/^(-webkit-)?backdrop-filter$/.test(prop) && !/^(none|var\(--lb-blur-[\w-]+\))$/.test(val)) bad.push(`${rel(f)}: ${prop}: ${val} (use var(--lb-blur-1|2|3|scrim))`);
+          if (prop === 'filter' && /blur\(/.test(val)) bad.push(`${rel(f)}: filter blur (use a backdrop-filter token on chrome only)`);
+          if (prop === 'border-radius' || /^border-(top|bottom)-(left|right)-radius$/.test(prop)) {
+            for (const part of val.split(/\s+(?![^(]*\))/)) if (!/^(0|0px|50%|inherit|var\(--lb-r-[\w-]+\))$/.test(part) && part !== '/') bad.push(`${rel(f)}: ${prop}: ${val} (use var(--lb-r-xs|sm|md|lg|xl|2xl|pill))`);
+          }
+          if (prop === 'box-shadow') {
+            for (const part of splitTop(val)) {
+              const ok = /^(none|var\(--lb-[\w-]+\))$/.test(part) || part.startsWith('inset') || part.startsWith('0 0 0 ') || /var\(--(ag|ae|lb-[\w-]*glow|lb-a-\w+-g)\b/.test(part);
+              if (!ok) bad.push(`${rel(f)}: box-shadow ${part} (use var(--lb-sh-1|2|3|lift), an inset edge, a 0 0 0 ring or an area/accent glow)`);
+            }
+          }
+          if (/^(transition|animation)(-duration|-delay)?$/.test(prop) && /(^|[\s,])\d*\.?\d+m?s\b/.test(val)) bad.push(`${rel(f)}: ${prop}: ${val} (durations must be var(--lb-d-*), 0 under reduced motion)`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('never blurs per item: blocks, cards, chips, keys, buttons and the drag ghost are tinted glass without backdrop-filter', () => {
+    const perItem = ['line/days/Block.svelte', 'line/days/DayColumn.svelte', 'line/zoom/DayBar.svelte', 'ui/LbButton.svelte', 'ui/LbChip.svelte', 'ui/LbKey.svelte', 'ui/LbSegmented.svelte', 'ui/LbDragGhost.svelte', 'ui/LbLegend.svelte', 'ui/LbMark.svelte'];
+    const bad = svelte.filter((f) => perItem.includes(rel(f)) && styles(read(f)).some((css) => /backdrop-filter/.test(css))).map(rel);
+    expect(bad).toEqual([]);
+  });
+
+  it('defines the glass, motion and fallback tokens on .lb-root: every blur is off under reduced transparency, every duration 0 under reduced motion', () => {
+    const app = svelte.find((f) => rel(f) === 'LabsApp.svelte')!;
+    const css = styles(read(app)).join('\n');
+    const rootBlock = css.slice(css.indexOf('.lb-root {'), css.indexOf('@media (prefers-color-scheme: dark)'));
+    const blurs = [...new Set([...rootBlock.matchAll(/(--lb-blur-[\w-]+)\s*:/g)].map((m) => m[1]!))];
+    const durs = [...new Set([...rootBlock.matchAll(/(--lb-d-[\w-]+)\s*:/g)].map((m) => m[1]!))];
+    expect(blurs.length).toBeGreaterThanOrEqual(3);
+    expect(durs.length).toBeGreaterThanOrEqual(6);
+    for (const t of ['--lb-glass-1', '--lb-glass-2', '--lb-glass-3', '--lb-sh-1', '--lb-sh-2', '--lb-sh-3', '--lb-r-md', '--lb-r-xl', '--lb-ease', '--lb-accent', '--lb-course', '--lb-focus']) expect(rootBlock).toContain(`${t}:`);
+    const block = (head: string) => { const i = css.indexOf(head); expect(i, head).toBeGreaterThan(-1); return css.slice(i, css.indexOf('}', css.indexOf('{', css.indexOf('{', i) + 1)) + 1); };
+    const rt = block('@media (prefers-reduced-transparency: reduce) {');
+    for (const b of blurs) expect(rt, `${b} under reduced transparency`).toMatch(new RegExp(`${b}\\s*:\\s*none`));
+    expect(css).toMatch(/@supports not \(\(backdrop-filter/);
+    const rm = block('@media (prefers-reduced-motion: reduce) {');
+    const rm2 = css.slice(css.indexOf("[data-reduce-motion='true']"), css.indexOf('}', css.indexOf("[data-reduce-motion='true']")));
+    for (const d of durs) {
+      expect(rm, `${d} under prefers-reduced-motion`).toMatch(new RegExp(`${d}\\s*:\\s*0m?s`));
+      expect(rm2, `${d} under data-reduce-motion`).toMatch(new RegExp(`${d}\\s*:\\s*0m?s`));
+    }
   });
 
   it('keeps every Meridian layer below the app overlays (z-index < 100)', () => {
@@ -147,13 +194,16 @@ describe('Meridian isolation guards', () => {
     expect(bad).toEqual([]);
   });
 
-  it('keeps the embedded Meridian fonts inside the 140 KB (inlined) budget', () => {
-    const pkg = new URL('../../node_modules/@fontsource/', import.meta.url);
-    const parts = LABS_FONT_FILES;
-    // every face fonts.ts installs is in the measured list
+  it('embeds no font bytes of its own: Meridian UI reuses a file Life OS already bundles, inside the 140 KB budget', () => {
+    const nm = new URL('../../node_modules/', import.meta.url);
     const src = readFileSync(new URL('../../src/features/labs/fonts.ts', import.meta.url), 'utf8') as string;
-    for (const m of src.matchAll(/from '@fontsource\/([^']+)\?url'/g)) expect(parts).toContain(m[1]);
-    const raw = parts.reduce((n, p) => n + (statSync(new URL(p, pkg)) as { size: number }).size, 0);
+    const global = readFileSync(new URL('../../src/styles/fonts.ts', import.meta.url), 'utf8') as string;
+    const parts = LABS_FONT_FILES as readonly string[];
+    expect(parts.length).toBeGreaterThan(0);
+    // every face fonts.ts installs is in the measured list, and Life OS's own installFonts() imports the same file
+    for (const m of src.matchAll(/from '([^']+)\?url'/g)) expect(parts).toContain(m[1]);
+    for (const p of parts) expect(global, `${p} is bundled by Life OS`).toContain(`'${p}?url'`);
+    const raw = parts.reduce((n, p) => n + (statSync(new URL(p, nm)) as { size: number }).size, 0);
     expect(Math.ceil(raw / 3) * 4).toBeLessThanOrEqual(140 * 1024);
   });
 });

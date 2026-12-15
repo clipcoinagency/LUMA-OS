@@ -1,7 +1,8 @@
 # Meridian — contracts for builders
 
-Meridian is the preview section at `#/labs`. The look comes from `docs/labs/DESIGN.md` and the mounting and isolation rules from
-`docs/labs/architecture.md`. This file lists what the foundation provides, who owns which file, and the rules every file
+Meridian is the preview section at `#/labs`. The look comes from **`docs/labs/GLASS.md`** (complete glass; it replaces the
+Survey look of `docs/labs/DESIGN.md`, whose features, structure and interactions still apply) and the mounting and isolation
+rules from `docs/labs/architecture.md`. This file lists what the foundation provides, who owns which file, and the rules every file
 follows. If this file and the code disagree, the code is right; tell the foundation owner.
 
 ---
@@ -12,9 +13,11 @@ follows. If this file and the code disagree, the code is right; tell the foundat
 |---|---|
 | All code lives in `src/features/labs/**`. Tests go in `tests/unit/labs-*.test.ts` and `tests/e2e/labs.mjs`. | review |
 | Every class starts with `lb-`. Never use these global names: `btn card chip pill seg sheet toast press ico label input field row meta muted nav sidebar topbar title kbd`. | `labs-css.test.ts` |
-| Tokens are `--lb-*` and are defined only on `.lb-root` (in `LabsApp.svelte`). Don't use hex colours outside the token block. Box shadows may only be `none`, `inset …`, `var(--lb-shadow-lift)` or `var(--lb-shadow-float)`. Don't use decorative gradients (`repeating-linear-gradient` patterns and single-colour hairline gradients are fine). | `labs-css.test.ts` |
+| Design tokens are `--lb-*` and are defined on `.lb-root` (in `LabsApp.svelte`). No hex, `rgb()`, `hsl()`, `oklch()` or named colours outside the token block: every colour is a token (gradients built from tokens are fine). | `labs-css.test.ts` |
+| Glass recipes come from tokens: `backdrop-filter` only `var(--lb-blur-1\|2\|3\|scrim)` (always with `-webkit-`); `border-radius` only `var(--lb-r-*)`, 0, 50% or inherit; `box-shadow` parts only a `--lb-*` token (`--lb-hi`, `--lb-sh-1/2/3/lift`, `--lb-ring`…), `inset …`, a `0 0 0 …` ring, or a glow in `var(--ag)` / `var(--lb-*-glow)`; transition and animation durations only `var(--lb-d-*)`. | `labs-css.test.ts` |
+| Never blur per item: blocks, day columns, day bars, buttons, chips, keys, segmented controls, the legend, the mark and the drag ghost have no backdrop-filter. Blur only chrome, L1 panels and L3 floating layers (≈ 10 on screen max, GLASS.md §11). | `labs-css.test.ts` |
 | Don't add global CSS. If you must, use `:global(...)` and start the selector with `:root[data-labs]` (or `:where(:root[data-labs])`). | `labs-css.test.ts` |
-| Corners are square: `border-radius: 0` everywhere. Don't use Lucide or Life OS icons. Draw in SVG or use type. | review |
+| Corners are round, from the `--lb-r-*` scale (GLASS.md §3). Don't use Lucide or Life OS icons. Draw in SVG or use type. | `labs-css.test.ts` |
 | Every `z-index` stays below 100 (Life OS overlays use 100 and up). Don't use `<dialog>`. Popovers, sheets and the command bar use `use:portal` to move into `#lb-layer`. | `labs-css.test.ts` |
 | Never import from `src/lib/ui/*`, `src/features/shell/*` or the `idb.ts` writers. Life OS data is read through the store only. | review |
 | Only two writes ever reach Life OS: `meridian.toggleDone(task)` (sets done or undone) and `meridian.addTask(parse)` / `meridian.makeTask(shelf)` (creates a task). Every other write goes to `lifeos-labs`. | `labs-data.test.ts`, `labs-store.test.ts` |
@@ -129,10 +132,10 @@ they go through the store.
 
 | Component | Props |
 |---|---|
-| `LbButton` | `variant 'primary'\|'outline'\|'quiet'\|'link'`, `size 'sm'\|'md'\|'lg'\|'touch'`, `key?` (shows a key cap), `disabled`, `href`, `type`, `title`, `label` (aria), `pressed`, `onclick`, children |
+| `LbButton` | glass (GLASS.md §9.2): primary = accent gradient, outline = white glass, quiet = neutral fill, link = accent text. `variant 'primary'\|'outline'\|'quiet'\|'link'`, `size 'sm'\|'md'\|'lg'\|'touch'` (26 · 30 · 38 · 44), `key?` (shows a key cap), `disabled`, `href`, `type`, `title`, `label` (aria), `pressed`, `onclick`, children |
 | `LbChip` | `muted`, `onclick`, `title`, `haspopup`, children |
 | `LbInput` | `bind:value`, `label` (required, visible), `placeholder`, `type 'text'\|'search'\|'time'\|'number'`, `id`, `mono`, `oninput(v)`, `onkeydown`, `bind:inputEl` |
-| `LbSegmented<T>` | `options [{ value, label, key?, disabled? }]`, `value`, `onchange(v)`, `label` (aria), `size 'md'\|'lg'\|'touch'` (radiogroup that moves with the arrow keys) |
+| `LbSegmented<T>` | `options [{ value, label, key?, disabled? }]`, `value`, `onchange(v)`, `label` (aria), `size 'md'\|'lg'\|'touch'` (28 · 30 · 36; a pill well whose white thumb glides to the value; radiogroup that moves with the arrow keys) |
 | `LbKey` | `keys: string \| string[]`, `onInk` |
 | `LbPopover` | `open`, `anchor`, `onclose`, `label`, `role 'dialog'\|'menu'`, `width = 280`, `align 'start'\|'end'`. It moves into `#lb-layer`, Esc closes it, focus returns to the anchor, and it closes when you click outside. |
 | `LbBottomSheet` | `open`, `label`, `side 'bottom'\|'right'` (right gives the tablet drawer), `bind:detent 'peek'\|'half'\|'full'`, `detents`, `peek = 196` px, `modal?` (default: modal unless peeking), `aboveNav = true`, `onclose?` (Esc), `head?` snippet, children. Use it for the phone Inspector and Shelf and the tablet drawer. |
@@ -145,9 +148,10 @@ they go through the store.
 | `LbDragGhost` | No props. LabsApp mounts it once. It draws the lifted card while a drag is outside a day column. |
 | `LbToast` + `lbToast.show(text, action?, ms?)` | Use one toast at a time; Undo actions go through `lbToast` (Z runs the action). |
 | `LbAppBar`, `LbAbout` | Shell parts that LabsApp mounts. |
+| `use:glide` (`ui/glide.ts`) | `{ sel, key }`: writes the selected child's offset/width as `--gx`/`--gw`/`--go` on a pill track, so a `.lb-thumb` child glides to it (tabs, dock, LbSegmented). |
 | `use:portal` (`ui/portal.ts`) | Moves an element into `#lb-layer` (inside `.lb-root`, so the tokens apply). |
 
-Area colour: put the class `lb-a-<area>` on any element and it sets `--a` (ink), `--at` (tint) and `--ap` (pressed) for that element and its children.
+Area colour: put the class `lb-a-<area>` on any element and it sets `--a` (text-safe accent), `--at` (light tint), `--ap` (lived tint), `--ag` (glow) and `--ae` (edge) for that element and its children. Block states follow GLASS.md §6.
 
 ---
 
@@ -173,14 +177,19 @@ $effect(() => labsKeys.register([
 - `minuteAtY(y, rect, origin, pxPerMin, grabOffsetMin)` returns a minute snapped to 15.
 - During a drag, `labsDnd.active`, `.pointer`, `.hint` and `.overId` are reactive. Esc cancels. Run `meridian.place()` / `move()` inside `drop`.
 
-## 7. Type and tokens (defined on `.lb-root` in `LabsApp.svelte`)
+## 7. Type and tokens (defined on `.lb-root` in `LabsApp.svelte`; full spec: `docs/labs/GLASS.md`)
 
-- Faces: `--lb-f-ui` is "Meridian UI" (Barlow Semi Condensed 300/400/600, tabular). `--lb-f-voice` is "Meridian Serif" (Source Serif 4 400). Used **only** for the date, the headline, the masthead and echoes.
-- The fonts are subset to stay within the 140 KB inline budget. Serif 600 is **not embedded**: bold serif is synthesized, or set the headline lead at 400 with `--lb-ink`. `labs-css.test.ts` and `scripts/check-singlefile.mjs` enforce the budget.
-- Colours: `--lb-page/-2/-3`, `--lb-sheet`, `--lb-ink/-2/-3/-4`, `--lb-rule/-2`, `--lb-on-ink`, `--lb-course` (magenta: over capacity and drift only), `--lb-relief-1..5/-edge/-ink`, `--lb-a-<area>[-t|-p]`, `--lb-sleep` and `--lb-shadow-lift/-float`. Night values switch automatically with `prefers-color-scheme`.
-- Motion: `--lb-d-snap/step/needle/panel/flap/print` with `--lb-ease`. All of them are 0 under reduced motion, so always animate with them.
-- Type scale: `--lb-t-date`, `-fig-l`, `-fig-m`, `-voice`, `-echo`, `-title`, `-h`, `-body`, `-row` and `-meta`. Use them as `font: 400 var(--lb-t-row) var(--lb-f-ui)`.
-- Hooks on the guarded reset: `--lb-h-color`, `--lb-h-weight` and `--lb-h-track` for headings, and `--lb-u-thick` and `--lb-u-offset` for link underlines. Links inherit ink.
+- Face: `--lb-f-ui` = "Meridian UI", which is Inter (opsz + wght axes, the file Life OS already bundles for Glass, so 0 extra bytes). `--lb-f-voice` is the same family (use weight 500–650 for voice). `--lb-f-key` is Almanac Mono (key caps). Figures are tabular.
+- Sky: `--lb-bg`, `--lb-sky-1..4` (drawn once by LabsApp's `.lb-sky`; never paint a page colour of your own).
+- Ink: `--lb-ink/-2/-3` (text), `--lb-ink-4` (decoration only), `--lb-on-accent`, `--lb-spec/-2` (white speculars).
+- Glass: `--lb-glass-1` (L1 panels), `--lb-glass-2` (L2 cards/rows), `--lb-glass-3` (L3 popovers/sheets), `--lb-glass-bar`, `--lb-glass-thumb`, `--lb-glass-solid`; `--lb-fill-1/2/3` (wells, hover, pressed); `--lb-edge/-2/-3`, `--lb-hi`, `--lb-hi-soft`; `--lb-scrim`; `--lb-blur-1/2/3/scrim`.
+- Depth and shape: `--lb-sh-1/2/3/lift`, `--lb-r-xs/sm/md/lg/xl/2xl/pill`, `--lb-s1..s7`, `--lb-gap`.
+- Colour: `--lb-accent`, `-ink`, `-2`, `-t`, `-p`, `-glow`, `-fill`; `--lb-course` (+ `-t`, `-p`, `-glow`) for over capacity and plan drift only; `--lb-good/-t`; `--lb-focus`, `--lb-ring`; `--lb-relief-1..5/-edge/-ink`, `--lb-sleep`; `--lb-a-<area>` + `-t/-p/-g/-e`.
+- Legacy names still work with glass values: `--lb-page` (nearly opaque frosted), `--lb-page-2/-3` (hover/pressed fills), `--lb-sheet` (white glass), `--lb-rule/-2` (translucent hairlines), `--lb-shadow-lift/-float/-float-l`. Prefer the new names in new code.
+- Motion: `--lb-d-flap/snap/hover/step/needle/zoom/panel/sheet/tween/print` with `--lb-ease`, `--lb-ease-out`, `--lb-ease-in`, `--lb-ease-spring` (= `--lb-ease-detent`), `--lb-press` (.97) and `--lb-lift` (−1px). All are 0 / neutral under reduced motion, so always animate with them.
+- Reduced transparency (`prefers-reduced-transparency`) and browsers without backdrop-filter get solid tints automatically.
+- Type scale: `--lb-t-date`, `-fig-l/m/s`, `-voice`, `-voice-s`, `-echo`, `-title`, `-h`, `-body`, `-row`, `-meta`, `-caps`, `-key`, with `--lb-track-display/-title/-caps`. Use them as `font: 600 var(--lb-t-title) var(--lb-f-ui)`.
+- Hooks on the guarded reset: `--lb-h-color`, `--lb-h-weight` and `--lb-h-track` for headings, and `--lb-u-thick` and `--lb-u-offset` for link underlines. Links inherit ink. Focus is a 2px `--lb-focus` outline that follows each control's radius.
 
 ## 8. Sample data and limits
 

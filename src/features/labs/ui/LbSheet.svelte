@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Sheet frame + collar (DESIGN §5.2): ink frame with a 3px neatline, content inset 16, a 30-high collar at the
+  // Sheet panel + collar (GLASS.md §9.4): an L1 glass panel, content inset 20/22, a quiet collar at the
   // bottom: caps title + meta (left), legend or anything (centre), status + key (right).
   import type { Snippet } from 'svelte';
   let { title = 'MERIDIAN', meta, centre, right, label, children }: {
@@ -25,14 +25,23 @@
 </section>
 
 <style>
-  .lb-sheet { position: relative; background: var(--lb-sheet); border: 1px solid var(--lb-ink); outline: 1px solid var(--lb-rule); outline-offset: -4px; }
-  .lb-body { padding: 16px; }
+  /* the Day Sheet panel: L1 glass (glass-1 + blur-1, light rim, sh-2) with a quiet footer collar */
+  .lb-sheet {
+    position: relative; border-radius: var(--lb-r-xl);
+    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+  }
+  .lb-body { padding: 20px 22px 18px; }
   .lb-collar {
-    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; min-height: 30px; margin: 0 16px; padding: 4px 0;
-    border-top: 1px solid var(--lb-ink); font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: .01em;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; min-height: 38px; margin: 0 22px; padding: 6px 0 8px;
+    border-top: 1px solid var(--lb-rule-2); font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3);
   }
   .lb-l { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
-  .lb-caps { font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-2); }
+  .lb-caps { font-weight: 650; text-transform: uppercase; letter-spacing: var(--lb-track-caps); font-size: 10.5px; color: var(--lb-ink-2); }
   .lb-r { justify-self: end; display: flex; gap: 8px; align-items: center; }
-  @media (max-width: 767px) { .lb-collar { grid-template-columns: 1fr; } .lb-c { display: none; } .lb-r { justify-self: start; } .lb-collar { font-size: 12px; } }
+  @media (max-width: 767px) {
+    .lb-sheet { border-radius: var(--lb-r-lg); }
+    .lb-body { padding: 14px; }
+    .lb-collar { grid-template-columns: 1fr; margin: 0 14px; font-size: 12px; } .lb-c { display: none; } .lb-r { justify-self: start; }
+  }
 </style>

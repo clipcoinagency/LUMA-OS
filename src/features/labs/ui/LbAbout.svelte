@@ -53,14 +53,15 @@
 </div>
 
 <style>
-  .lb-about { padding: 4px 16px 8px; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-t { font: 600 15px/1.25 var(--lb-f-ui); }
+  .lb-about { padding: 6px 16px 10px; font: 400 12.5px/1.45 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-t { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); }
   .lb-lead { margin-top: 4px; color: var(--lb-ink-2); }
-  section { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--lb-rule-2); }
-  .lb-g { display: flex; align-items: center; gap: 8px; font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-2); }
+  section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--lb-rule-2); }
+  .lb-g { display: flex; align-items: center; gap: 8px; font: 600 12px/1.2 var(--lb-f-ui); color: var(--lb-ink); }
   ul { margin: 6px 0 0; padding: 0 0 0 16px; color: var(--lb-ink-2); }
   li { margin: 2px 0; }
+  li::marker { color: var(--lb-ink-4); }
   .lb-note { margin-top: 6px; color: var(--lb-ink-2); }
-  .lb-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .lb-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lb-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .lb-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border-radius: var(--lb-r-md); background: var(--lb-course-t); }
 </style>

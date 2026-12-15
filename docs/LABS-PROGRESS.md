@@ -81,3 +81,10 @@ Also pending from the Glass push: CI on main d1abee3 (fixed two flaky e2e checks
 3. Optional: a second art-direction polish round; trim the bundle size.
 ## 15 Dec — USER FEEDBACK: look rejected (features/structure OK). Restyling to full GLASS + smooth UI.
 - Workflow wf_99491616-a7e (task wvaj1l93u): glass foundation (docs/labs/GLASS.md, tokens, backdrop, primitives) → 5 parallel restylers → art-director critique → fix → verify. If interrupted: commit WIP (src tests docs), resume with resumeFromRunId. Don't push.
+
+## 15 Dec 2026 — GLASS RESTYLE (user: "features, structure might be good but the look is not good at all … glassy look or complete glass and some smooth UI")
+- New visual spec: `docs/labs/GLASS.md` (replaces the Survey look; DESIGN.md features/structure still apply).
+- Foundation DONE: glass token set on `.lb-root` (sky, glass L1/L2/L3/bar/thumb, fills, edges, blur, radius, shadow, accent, course, areas with -t/-p/-g/-e, motion, reduced transparency + reduced motion), Meridian sky layer, all `ui/*` primitives restyled (gliding tab/segment thumbs via `ui/glide.ts`, floating phone dock, L3 popovers/sheets/toast), LabsApp chrome (sample notice, footer, cheat sheet, page fade-in).
+- Fonts: "Meridian UI" = Inter opsz (the file Life OS already bundles) → Barlow Semi Condensed + Source Serif 4 removed from fonts.ts and package.json; bundle 3088 → 2920 KB. check-singlefile verifies the font is inlined exactly once.
+- `tests/unit/labs-css.test.ts` rewritten to the glass contract (isolation guards kept; colours/blur/radius/shadow/durations via tokens; no per-item blur; reduced-transparency/motion fallbacks). `tests/e2e/labs.mjs` sky colours updated. All green.
+- NEXT: folder restylers (today/, line/days, line/zoom, shelf+command+timer, review+rhythm+dial) apply GLASS.md §6 and §9.7.

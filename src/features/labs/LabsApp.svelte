@@ -113,9 +113,9 @@
 </script>
 
 <main id="labs-main" class="lb-root" class:lb-timer-on={!!meridian.runningTimer} bind:this={root} tabindex="-1" aria-label="Meridian (preview)" style="--lb-banner-h:{bannerH}px">
-  <!-- Meridian's own sky (GLASS.md §2): a soft mesh of colour fields behind every glass surface. Static (never
-       animated) so it is free to sit under the backdrop-filters. -->
-  <div class="lb-sky" aria-hidden="true"></div>
+  <!-- Meridian's own sky (GLASS.md §2): a pastel aurora of slowly drifting colour blobs behind every glass surface
+       (transform-only animation, frozen under reduced motion). -->
+  <div class="lb-sky" aria-hidden="true"><i class="lb-blob lb-b1"></i><i class="lb-blob lb-b2"></i><i class="lb-blob lb-b3"></i><i class="lb-blob lb-b4"></i><i class="lb-blob lb-b5"></i></div>
   <LbAppBar />
   <div class="lb-notices" class:lb-notices-on={noticesOn} bind:clientHeight={bannerH}>
   {#if app.staleWindow}
@@ -189,55 +189,82 @@
 
 <style>
   /* ================================================================ tokens (docs/labs/GLASS.md) — on .lb-root only
-     Glass, day. Names from the first design are kept (so every component keeps working) with glass values; the new
-     material, radius, shadow, blur and motion tokens are listed in GLASS.md §3 and CONTRACTS.md §7. */
+     Light, airy, luminous glass is the primary look: a pastel aurora (peach, lilac, sky, mint, butter) drifting behind
+     clear frosted panels. Night (prefers-color-scheme: dark) is the same structure in deep indigo/teal glass. Names
+     from the first design are kept (so every component keeps working); the material, edge, iris, liquid, wave, radius,
+     shadow, blur and motion tokens are listed in GLASS.md §3 and CONTRACTS.md §7. */
   .lb-root {
-    /* -------- backdrop (the sky) */
-    --lb-bg:#E8ECF6;
-    --lb-sky-1:rgba(108,140,255,.62); --lb-sky-2:rgba(255,164,132,.56); --lb-sky-3:rgba(92,206,176,.48); --lb-sky-4:rgba(184,144,255,.50);
+    /* -------- backdrop (the sky, GLASS.md §2): a soft base gradient + five drifting colour blobs */
+    --lb-bg:#F4F1FB;
+    --lb-sky-base:linear-gradient(155deg, #FFE9E1 0%, #F4E9FF 34%, #E6EFFF 64%, #E2F8EF 100%);
+    --lb-sky-1:rgba(255,160,130,.86); --lb-sky-2:rgba(180,138,255,.80); --lb-sky-3:rgba(104,178,255,.74);
+    --lb-sky-4:rgba(92,220,180,.70); --lb-sky-5:rgba(255,206,110,.62);
+    --lb-sky-glint:rgba(255,255,255,.70); --lb-mask:#000;
 
-    /* -------- ink (text). ink-4 is decoration only (2.6:1) — never body text */
-    --lb-ink:#0F172A; --lb-ink-2:#334155; --lb-ink-3:#4E5A70; --lb-ink-4:#8994A8; --lb-ink-hover:#1E293B; --lb-on-ink:#FFFFFF;
-    --lb-on-accent:#FFFFFF; --lb-spec:rgba(255,255,255,.55); --lb-spec-2:rgba(255,255,255,.22);
+    /* -------- ink (text). ink-4 is decoration only — never body text */
+    --lb-ink:#14152E; --lb-ink-2:#32354F; --lb-ink-3:#4B4F6E; --lb-ink-4:#8E91AB; --lb-ink-hover:#1E2140; --lb-on-ink:#FFFFFF;
+    --lb-on-accent:#FFFFFF; --lb-spec:rgba(255,255,255,.78); --lb-spec-2:rgba(255,255,255,.30);
 
-    /* -------- glass materials (fills). L1 page panels · L2 cards/rows inside panels · L3 popovers/sheets/command bar */
-    --lb-glass-1:rgba(255,255,255,.52); --lb-glass-2:rgba(255,255,255,.58); --lb-glass-3:rgba(248,250,255,.80);
-    --lb-glass-bar:rgba(250,251,255,.64); --lb-glass-thumb:rgba(255,255,255,.94); --lb-glass-solid:#F7F8FC;
-    /* neutral translucent fills: wells, tracks, hover, pressed */
-    --lb-fill-1:rgba(15,23,42,.045); --lb-fill-2:rgba(15,23,42,.075); --lb-fill-3:rgba(15,23,42,.12);
-    /* edges: the light rim on glass, and a dark hairline where two glass layers meet */
-    --lb-edge:rgba(255,255,255,.78); --lb-edge-2:rgba(15,23,42,.09); --lb-edge-3:rgba(15,23,42,.16);
-    --lb-hi:inset 0 1px 0 rgba(255,255,255,.92), inset 0 0 0 1px rgba(255,255,255,.38);
-    --lb-hi-soft:inset 0 1px 0 rgba(255,255,255,.7);
-    --lb-scrim:rgba(17,24,46,.24);
-    /* backdrop-filter recipes (the ONLY values backdrop-filter may take; all become none under reduced transparency) */
-    --lb-blur-1:blur(26px) saturate(170%); --lb-blur-2:blur(20px) saturate(180%); --lb-blur-3:blur(34px) saturate(190%); --lb-blur-scrim:blur(6px);
+    /* -------- glass materials (fills). Clear by design: the sky must read through every panel.
+       L1 page panels · L2 cards/rows inside panels (no blur) · L3 popovers/sheets/command bar (they cover content, so
+       they carry more tint) · bar = sticky chrome · thumb = selected/hovered white glass */
+    --lb-glass-1:rgba(255,255,255,.22); --lb-glass-2:rgba(255,255,255,.28); --lb-glass-3:rgba(255,255,255,.62);
+    --lb-glass-bar:rgba(255,255,255,.34); --lb-glass-thumb:rgba(255,255,255,.86); --lb-glass-solid:#F9F7FE;
+    /* the light that catches the top-left of every glass surface: layer it over the fill —
+       background: var(--lb-gloss), var(--lb-glass-1) */
+    --lb-gloss:linear-gradient(162deg, rgba(255,255,255,.46) 0%, rgba(255,255,255,.10) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.16) 100%);
+    /* neutral translucent fills (indigo-tinted ink): wells, tracks, hover, pressed */
+    --lb-fill-1:rgba(48,40,110,.05); --lb-fill-2:rgba(48,40,110,.085); --lb-fill-3:rgba(48,40,110,.13);
+    /* edges: the bright rim on glass (edge, edge-2), a stronger outline for dashed/dotted (edge-3), a dark hairline
+       where one is really needed (edge-ink) */
+    --lb-edge:rgba(255,255,255,.92); --lb-edge-2:rgba(255,255,255,.62); --lb-edge-3:rgba(48,40,110,.20); --lb-edge-ink:rgba(48,40,110,.09);
+    /* the specular: a bright 1px top edge, a faint white ring, a bottom catch-light and a soft inner glow */
+    --lb-hi:inset 0 1px 0 rgba(255,255,255,.96), inset 0 0 0 1px rgba(255,255,255,.40), inset 0 -1px 0 rgba(255,255,255,.30), inset 0 0 24px rgba(255,255,255,.10);
+    --lb-hi-soft:inset 0 1px 0 rgba(255,255,255,.88);
+    --lb-scrim:rgba(70,56,150,.14);
+    /* backdrop-filter recipes (the ONLY values backdrop-filter may take; all become none under reduced transparency).
+       Strong blur + strong saturate: the aurora turns to luminous colour behind the glass. */
+    --lb-blur-1:blur(30px) saturate(190%); --lb-blur-2:blur(24px) saturate(200%); --lb-blur-3:blur(42px) saturate(200%); --lb-blur-scrim:blur(8px) saturate(140%);
 
     /* -------- legacy surface names, now glass (unrestyled components keep reading these) */
-    --lb-page:rgba(246,248,253,.84); --lb-page-2:rgba(15,23,42,.055); --lb-page-3:rgba(15,23,42,.10); --lb-sheet:rgba(255,255,255,.60);
-    --lb-rule:rgba(15,23,42,.13); --lb-rule-2:rgba(15,23,42,.075);
+    --lb-page:rgba(252,250,255,.86); --lb-page-2:rgba(48,40,110,.055); --lb-page-3:rgba(48,40,110,.10); --lb-sheet:rgba(255,255,255,.38);
+    --lb-rule:rgba(48,40,110,.12); --lb-rule-2:rgba(48,40,110,.07);
 
-    /* -------- accent (brand: Meridian indigo) and the one signal colour (course: over capacity and plan drift only) */
-    --lb-accent:#4351E8; --lb-accent-ink:#3B47D6; --lb-accent-2:#7B86FF;
-    --lb-accent-t:rgba(67,81,232,.12); --lb-accent-p:rgba(67,81,232,.20); --lb-accent-glow:rgba(67,81,232,.38);
-    --lb-accent-fill:linear-gradient(180deg, #6D78FF 0%, #4A57EE 55%, #3F4BE0 100%);
-    --lb-course:#BF1F5C; --lb-course-t:rgba(214,40,104,.12); --lb-course-p:rgba(214,40,104,.22); --lb-course-glow:rgba(214,40,104,.35);
-    --lb-good:#0A7353; --lb-good-t:rgba(16,150,110,.13);
-    --lb-focus:rgba(67,81,232,.62); --lb-ring:0 0 0 3px rgba(67,81,232,.22);
+    /* -------- accent (Meridian violet-indigo) and the one signal colour (course: over capacity and plan drift only) */
+    --lb-accent:#5B54F0; --lb-accent-ink:#4338D8; --lb-accent-2:#8F86FF;
+    --lb-accent-t:rgba(98,84,240,.12); --lb-accent-p:rgba(98,84,240,.22); --lb-accent-glow:rgba(98,84,240,.40);
+    --lb-accent-fill:linear-gradient(135deg, #7A5CF5 0%, #5B5CF2 50%, #4A6AF0 100%);
+    --lb-course:#C8195E; --lb-course-t:rgba(230,40,110,.12); --lb-course-p:rgba(230,40,110,.22); --lb-course-glow:rgba(230,40,110,.38);
+    --lb-good:#0A7A56; --lb-good-t:rgba(20,190,140,.15); --lb-good-glow:rgba(20,190,140,.40);
+    /* focus is a soft glow: an outline in --lb-focus plus, on wells, the --lb-ring halo */
+    --lb-focus:rgba(98,84,240,.62); --lb-ring:0 0 0 3px rgba(98,84,240,.20), 0 0 18px rgba(98,84,240,.28);
 
-    /* -------- energy relief (amber, translucent: 1 calm → 5 peak) and sleep */
-    --lb-relief-1:rgba(245,158,11,.07); --lb-relief-2:rgba(245,158,11,.13); --lb-relief-3:rgba(245,158,11,.20); --lb-relief-4:rgba(245,158,11,.28); --lb-relief-5:rgba(245,158,11,.37);
-    --lb-relief-edge:rgba(217,119,6,.55); --lb-relief-ink:#8F4E00;
-    --lb-sleep:rgba(71,85,135,.10);
+    /* -------- creative kit (GLASS.md §10): the prismatic edge, the sheen sweep, liquid meters and the energy wave */
+    --lb-iris:linear-gradient(115deg, #FF9EC8 0%, #B79CFF 25%, #7CC4FF 50%, #79E8C6 75%, #FFD27E 100%);
+    --lb-iris-conic:conic-gradient(from 210deg, #FF9EC8, #B79CFF, #7CC4FF, #79E8C6, #FFD27E, #FF9EC8);
+    --lb-iris-w:1.5px; --lb-iris-glow:rgba(160,140,255,.42);
+    --lb-sheen:linear-gradient(105deg, rgba(255,255,255,0) 32%, rgba(255,255,255,.62) 50%, rgba(255,255,255,0) 68%);
+    --lb-liquid-1:#8B7BFF; --lb-liquid-2:#6C8CFF; --lb-liquid-3:#49C9D6;
+    --lb-liquid:linear-gradient(90deg, var(--lb-liquid-1) 0%, var(--lb-liquid-2) 48%, var(--lb-liquid-3) 100%);
+    --lb-liquid-a:.5; --lb-liquid-hi:rgba(255,255,255,.62); --lb-liquid-glow:rgba(108,120,255,.46); --lb-liquid-plan:rgba(108,120,255,.20);
+    --lb-liquid-track:rgba(255,255,255,.34);
+    --lb-wave-1:rgba(255,170,96,.66); --lb-wave-2:rgba(255,140,176,.30); --lb-wave-3:rgba(255,196,160,0);
+    --lb-wave-line:#F0893A; --lb-wave-glow:rgba(255,150,70,.55);
 
-    /* -------- life areas: a (text-safe accent ink, ≥ 4.4:1 on glass), at (light tint), ap (lived tint), ag (glow), ae (edge) */
-    --lb-a-work:#2A5BDB;  --lb-a-work-t:rgba(42,91,219,.11);  --lb-a-work-p:rgba(42,91,219,.22);  --lb-a-work-g:rgba(42,91,219,.34);  --lb-a-work-e:rgba(42,91,219,.48);
-    --lb-a-body:#0A7353;  --lb-a-body-t:rgba(16,150,110,.12); --lb-a-body-p:rgba(16,150,110,.24); --lb-a-body-g:rgba(16,150,110,.34); --lb-a-body-e:rgba(10,115,83,.48);
-    --lb-a-money:#9A5800; --lb-a-money-t:rgba(232,140,20,.13); --lb-a-money-p:rgba(232,140,20,.26); --lb-a-money-g:rgba(232,140,20,.36); --lb-a-money-e:rgba(170,98,0,.50);
-    --lb-a-home:#BE3A2F;  --lb-a-home-t:rgba(228,80,64,.11);  --lb-a-home-p:rgba(228,80,64,.22);  --lb-a-home-g:rgba(228,80,64,.34);  --lb-a-home-e:rgba(190,58,47,.48);
-    --lb-a-mind:#6E45D6;  --lb-a-mind-t:rgba(124,82,232,.11); --lb-a-mind-p:rgba(124,82,232,.22); --lb-a-mind-g:rgba(124,82,232,.34); --lb-a-mind-e:rgba(110,69,214,.48);
-    --lb-a-buf:#5E6A80;   --lb-a-buf-t:rgba(94,106,128,.09);  --lb-a-buf-p:rgba(94,106,128,.17);  --lb-a-buf-g:rgba(94,106,128,.26);  --lb-a-buf-e:rgba(94,106,128,.40);
-    --lb-buf-lived:#5E6A80; --lb-buf-lived-bg:rgba(94,106,128,.20); --lb-key-on-ink:rgba(255,255,255,.42);
+    /* -------- energy relief (warm, translucent: 1 calm → 5 peak) and sleep */
+    --lb-relief-1:rgba(255,184,110,.10); --lb-relief-2:rgba(255,176,96,.17); --lb-relief-3:rgba(255,166,86,.25); --lb-relief-4:rgba(255,156,76,.34); --lb-relief-5:rgba(255,146,66,.44);
+    --lb-relief-edge:rgba(240,137,58,.62); --lb-relief-ink:#8A4700;
+    --lb-sleep:rgba(110,100,200,.10);
+
+    /* -------- life areas: luminous tints. a (text-safe accent ink, ≥ 4.4:1 on glass), at (light tint), ap (lived
+       tint), ag (glow, for coloured shadows), ae (edge, for outlined glass) */
+    --lb-a-work:#2F5BE0;  --lb-a-work-t:rgba(70,120,255,.14);  --lb-a-work-p:rgba(70,120,255,.28);  --lb-a-work-g:rgba(70,120,255,.44);  --lb-a-work-e:rgba(47,91,224,.50);
+    --lb-a-body:#08765A;  --lb-a-body-t:rgba(30,200,150,.15);  --lb-a-body-p:rgba(30,200,150,.30);  --lb-a-body-g:rgba(30,200,150,.44);  --lb-a-body-e:rgba(8,118,90,.48);
+    --lb-a-money:#985300; --lb-a-money-t:rgba(255,170,40,.18); --lb-a-money-p:rgba(255,170,40,.34); --lb-a-money-g:rgba(255,160,40,.48); --lb-a-money-e:rgba(170,98,0,.50);
+    --lb-a-home:#C23A30;  --lb-a-home-t:rgba(255,110,90,.15);  --lb-a-home-p:rgba(255,110,90,.30);  --lb-a-home-g:rgba(255,100,80,.44);  --lb-a-home-e:rgba(194,58,48,.48);
+    --lb-a-mind:#7040DC;  --lb-a-mind-t:rgba(150,100,255,.15); --lb-a-mind-p:rgba(150,100,255,.30); --lb-a-mind-g:rgba(150,100,255,.44); --lb-a-mind-e:rgba(112,64,220,.48);
+    --lb-a-buf:#5C6580;   --lb-a-buf-t:rgba(110,120,150,.10);  --lb-a-buf-p:rgba(110,120,150,.18);  --lb-a-buf-g:rgba(110,120,150,.28);  --lb-a-buf-e:rgba(92,101,128,.40);
+    --lb-buf-lived:#5C6580; --lb-buf-lived-bg:rgba(110,120,150,.20); --lb-key-on-ink:rgba(255,255,255,.42);
 
     /* -------- type (GLASS.md §4): one family, Inter with optical sizes. Figures are tabular everywhere */
     --lb-f-ui:"Meridian UI","Inter Glass","Inter Variable",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -250,23 +277,29 @@
     --lb-track-display:-.032em; --lb-track-title:-.012em; --lb-track-caps:.06em;
 
     /* -------- shape, space, depth */
-    --lb-r-xs:5px; --lb-r-sm:8px; --lb-r-md:12px; --lb-r-lg:16px; --lb-r-xl:22px; --lb-r-2xl:28px; --lb-r-pill:999px;
-    --lb-radius:12px;
+    --lb-r-xs:6px; --lb-r-sm:9px; --lb-r-md:13px; --lb-r-lg:18px; --lb-r-xl:24px; --lb-r-2xl:30px; --lb-r-pill:999px;
+    --lb-radius:13px;
     --lb-u:4px; --lb-s1:4px; --lb-s2:8px; --lb-s3:12px; --lb-s4:16px; --lb-s5:24px; --lb-s6:32px; --lb-s7:48px;
-    --lb-gap:14px;
-    --lb-sh-1:0 1px 2px rgba(15,23,42,.06), 0 3px 10px -4px rgba(15,23,42,.10);
-    --lb-sh-2:0 1px 2px rgba(15,23,42,.04), 0 14px 34px -14px rgba(30,41,80,.22);
-    --lb-sh-3:0 2px 8px rgba(15,23,42,.06), 0 28px 70px -18px rgba(30,41,80,.36);
-    --lb-sh-lift:0 2px 6px rgba(15,23,42,.08), 0 16px 34px -10px rgba(30,41,80,.32);
+    --lb-gap:16px;
+    /* soft, lilac-tinted shadows (never grey) */
+    --lb-sh-1:0 1px 2px rgba(70,56,150,.06), 0 4px 14px -6px rgba(70,56,150,.16);
+    --lb-sh-2:0 2px 6px rgba(70,56,150,.05), 0 20px 44px -18px rgba(80,60,170,.28);
+    --lb-sh-3:0 4px 14px rgba(70,56,150,.08), 0 34px 80px -24px rgba(80,60,170,.40);
+    --lb-sh-lift:0 4px 10px rgba(70,56,150,.10), 0 22px 44px -14px rgba(80,60,170,.38);
+    /* the full glass stacks (specular + rim + depth): box-shadow: var(--lb-sh-glass-1) */
+    --lb-sh-glass-1:var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    --lb-sh-glass-2:var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    --lb-sh-glass-3:var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
     /* legacy shadow names */
     --lb-shadow-lift:var(--lb-sh-lift); --lb-shadow-float:var(--lb-sh-3); --lb-shadow-float-l:var(--lb-sh-3);
 
     /* -------- motion (GLASS.md §8). Every duration is 0 under reduced motion: always animate with these */
-    --lb-ease:cubic-bezier(.2,.8,.2,1); --lb-ease-out:cubic-bezier(.16,1,.3,1); --lb-ease-in:cubic-bezier(.4,0,1,1);
-    --lb-ease-spring:cubic-bezier(.34,1.32,.64,1); --lb-ease-detent:cubic-bezier(.34,1.32,.64,1);
-    --lb-d-flap:90ms; --lb-d-snap:120ms; --lb-d-hover:160ms; --lb-d-step:180ms; --lb-d-needle:260ms; --lb-d-zoom:280ms;
-    --lb-d-panel:300ms; --lb-d-sheet:420ms; --lb-d-tween:520ms; --lb-d-print:600ms;
-    --lb-press:.97; --lb-lift:-1px;
+    --lb-ease:cubic-bezier(.2,.8,.2,1); --lb-ease-out:cubic-bezier(.16,1,.3,1); --lb-ease-in:cubic-bezier(.4,0,1,1); --lb-ease-inout:cubic-bezier(.45,0,.25,1);
+    --lb-ease-spring:cubic-bezier(.34,1.42,.64,1); --lb-ease-detent:cubic-bezier(.34,1.32,.64,1);
+    --lb-d-flap:90ms; --lb-d-snap:120ms; --lb-d-hover:180ms; --lb-d-step:200ms; --lb-d-needle:260ms; --lb-d-zoom:300ms;
+    --lb-d-panel:320ms; --lb-d-sheet:460ms; --lb-d-tween:600ms; --lb-d-print:700ms; --lb-d-sheen:760ms;
+    --lb-d-breathe:4800ms; --lb-d-wave:7000ms; --lb-d-drift:46s;
+    --lb-press:.97; --lb-lift:-2px;
 
     --lb-z-grid:1; --lb-z-block:2; --lb-z-rail:3; --lb-z-now:6; --lb-z-fix:7; --lb-z-select:8; --lb-z-sticky:10; --lb-z-panel:12;
     --lb-z-drag:20; --lb-z-pop:30; --lb-z-scrim:50; --lb-z-cmd:51; --lb-z-toast:60;
@@ -281,62 +314,75 @@
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
-    /* night: smoked glass over a deep sky — same structure, lighter inks, brighter area colours */
+    /* night: deep indigo/teal glass over a jewel-toned aurora — the same structure, never near-black */
     .lb-root {
-      --lb-bg:#070B16;
-      --lb-sky-1:rgba(64,84,230,.46); --lb-sky-2:rgba(190,60,150,.30); --lb-sky-3:rgba(16,140,150,.32); --lb-sky-4:rgba(112,72,220,.34);
-      --lb-ink:#EEF2FA; --lb-ink-2:#C2CADB; --lb-ink-3:#9AA4BA; --lb-ink-4:#626C82; --lb-ink-hover:#FFFFFF; --lb-on-ink:#0B1020;
-      --lb-glass-1:rgba(30,38,62,.56); --lb-glass-2:rgba(255,255,255,.06); --lb-glass-3:rgba(26,32,52,.80);
-      --lb-glass-bar:rgba(18,24,42,.62); --lb-glass-thumb:rgba(255,255,255,.17); --lb-glass-solid:#161C2E;
-      --lb-fill-1:rgba(255,255,255,.06); --lb-fill-2:rgba(255,255,255,.10); --lb-fill-3:rgba(255,255,255,.15);
-      --lb-edge:rgba(255,255,255,.13); --lb-edge-2:rgba(255,255,255,.08); --lb-edge-3:rgba(255,255,255,.18);
-      --lb-hi:inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.04);
-      --lb-hi-soft:inset 0 1px 0 rgba(255,255,255,.08);
-      --lb-scrim:rgba(2,4,12,.46);
-      --lb-page:rgba(20,26,44,.86); --lb-page-2:rgba(255,255,255,.07); --lb-page-3:rgba(255,255,255,.12); --lb-sheet:rgba(30,38,62,.58);
-      --lb-rule:rgba(255,255,255,.14); --lb-rule-2:rgba(255,255,255,.08);
-      --lb-accent:#7F8AFF; --lb-accent-ink:#A3ABFF; --lb-accent-2:#A9B1FF;
-      --lb-accent-t:rgba(127,138,255,.16); --lb-accent-p:rgba(127,138,255,.26); --lb-accent-glow:rgba(127,138,255,.42);
-      --lb-accent-fill:linear-gradient(180deg, #7C87FF 0%, #5A66F2 55%, #4C58E6 100%);
-      --lb-course:#FF6FA3; --lb-course-t:rgba(255,111,163,.15); --lb-course-p:rgba(255,111,163,.26); --lb-course-glow:rgba(255,111,163,.40);
-      --lb-good:#5BD8AE; --lb-good-t:rgba(91,216,174,.15);
-      --lb-focus:rgba(163,171,255,.72); --lb-ring:0 0 0 3px rgba(127,138,255,.28);
-      --lb-relief-1:rgba(251,191,36,.05); --lb-relief-2:rgba(251,191,36,.09); --lb-relief-3:rgba(251,191,36,.14); --lb-relief-4:rgba(251,191,36,.20); --lb-relief-5:rgba(251,191,36,.27);
-      --lb-relief-edge:rgba(251,191,36,.50); --lb-relief-ink:#F5C46A;
-      --lb-sleep:rgba(148,163,214,.08);
-      --lb-a-work:#86A9FF;  --lb-a-work-t:rgba(134,169,255,.13); --lb-a-work-p:rgba(134,169,255,.26); --lb-a-work-g:rgba(134,169,255,.36); --lb-a-work-e:rgba(134,169,255,.52);
-      --lb-a-body:#5BD8AE;  --lb-a-body-t:rgba(91,216,174,.12);  --lb-a-body-p:rgba(91,216,174,.24);  --lb-a-body-g:rgba(91,216,174,.32);  --lb-a-body-e:rgba(91,216,174,.50);
-      --lb-a-money:#FFBA55; --lb-a-money-t:rgba(255,186,85,.12); --lb-a-money-p:rgba(255,186,85,.24); --lb-a-money-g:rgba(255,186,85,.32); --lb-a-money-e:rgba(255,186,85,.50);
-      --lb-a-home:#FF9183;  --lb-a-home-t:rgba(255,145,131,.12); --lb-a-home-p:rgba(255,145,131,.24); --lb-a-home-g:rgba(255,145,131,.32); --lb-a-home-e:rgba(255,145,131,.50);
-      --lb-a-mind:#BBA4FF;  --lb-a-mind-t:rgba(187,164,255,.13); --lb-a-mind-p:rgba(187,164,255,.25); --lb-a-mind-g:rgba(187,164,255,.34); --lb-a-mind-e:rgba(187,164,255,.50);
-      --lb-a-buf:#A3ADBF;   --lb-a-buf-t:rgba(163,173,191,.08);  --lb-a-buf-p:rgba(163,173,191,.16);  --lb-a-buf-g:rgba(163,173,191,.22);  --lb-a-buf-e:rgba(163,173,191,.40);
-      --lb-buf-lived:#A3ADBF; --lb-buf-lived-bg:rgba(163,173,191,.18); --lb-key-on-ink:rgba(11,16,32,.35);
-      --lb-sh-1:0 1px 2px rgba(0,0,0,.30), 0 3px 10px -4px rgba(0,0,0,.40);
-      --lb-sh-2:0 1px 2px rgba(0,0,0,.25), 0 16px 38px -14px rgba(0,0,0,.60);
-      --lb-sh-3:0 2px 8px rgba(0,0,0,.30), 0 30px 80px -18px rgba(0,0,0,.72);
-      --lb-sh-lift:0 2px 6px rgba(0,0,0,.35), 0 18px 38px -10px rgba(0,0,0,.65);
+      --lb-bg:#171B44;
+      --lb-sky-base:linear-gradient(155deg, #221B55 0%, #1A2156 38%, #15305A 70%, #11384A 100%);
+      --lb-sky-1:rgba(240,106,170,.42); --lb-sky-2:rgba(140,100,255,.54); --lb-sky-3:rgba(70,130,255,.50);
+      --lb-sky-4:rgba(36,190,190,.40); --lb-sky-5:rgba(255,166,86,.22); --lb-sky-glint:rgba(170,160,255,.16);
+      --lb-ink:#F2F4FF; --lb-ink-2:#D0D5EE; --lb-ink-3:#B0B7D8; --lb-ink-4:#6E76A0; --lb-ink-hover:#FFFFFF; --lb-on-ink:#10123A;
+      --lb-spec:rgba(255,255,255,.40); --lb-spec-2:rgba(255,255,255,.18);
+      --lb-glass-1:rgba(30,34,88,.34); --lb-glass-2:rgba(255,255,255,.07); --lb-glass-3:rgba(30,34,86,.72);
+      --lb-glass-bar:rgba(26,30,78,.42); --lb-glass-thumb:rgba(255,255,255,.20); --lb-glass-solid:#1D2252;
+      --lb-gloss:linear-gradient(162deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.03) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.05) 100%);
+      --lb-fill-1:rgba(255,255,255,.07); --lb-fill-2:rgba(255,255,255,.11); --lb-fill-3:rgba(255,255,255,.16);
+      --lb-edge:rgba(255,255,255,.24); --lb-edge-2:rgba(255,255,255,.14); --lb-edge-3:rgba(255,255,255,.26); --lb-edge-ink:rgba(255,255,255,.10);
+      --lb-hi:inset 0 1px 0 rgba(255,255,255,.24), inset 0 0 0 1px rgba(255,255,255,.05), inset 0 -1px 0 rgba(255,255,255,.06), inset 0 0 26px rgba(170,160,255,.07);
+      --lb-hi-soft:inset 0 1px 0 rgba(255,255,255,.15);
+      --lb-scrim:rgba(8,8,32,.40);
+      --lb-page:rgba(28,32,82,.90); --lb-page-2:rgba(255,255,255,.08); --lb-page-3:rgba(255,255,255,.13); --lb-sheet:rgba(40,44,100,.42);
+      --lb-rule:rgba(255,255,255,.15); --lb-rule-2:rgba(255,255,255,.09);
+      --lb-accent:#9A8CFF; --lb-accent-ink:#BDB4FF; --lb-accent-2:#C6BDFF;
+      --lb-accent-t:rgba(154,140,255,.18); --lb-accent-p:rgba(154,140,255,.30); --lb-accent-glow:rgba(154,140,255,.50);
+      --lb-accent-fill:linear-gradient(135deg, #8A66FF 0%, #6660F5 50%, #4C70F0 100%);
+      --lb-course:#FF7AAE; --lb-course-t:rgba(255,122,174,.16); --lb-course-p:rgba(255,122,174,.28); --lb-course-glow:rgba(255,122,174,.46);
+      --lb-good:#6BE3BA; --lb-good-t:rgba(107,227,186,.16); --lb-good-glow:rgba(107,227,186,.42);
+      --lb-focus:rgba(190,180,255,.78); --lb-ring:0 0 0 3px rgba(154,140,255,.30), 0 0 20px rgba(154,140,255,.38);
+      --lb-iris:linear-gradient(115deg, #FF7EB6 0%, #A88BFF 25%, #63B6FF 50%, #4FE0C0 75%, #FFC86B 100%);
+      --lb-iris-conic:conic-gradient(from 210deg, #FF7EB6, #A88BFF, #63B6FF, #4FE0C0, #FFC86B, #FF7EB6);
+      --lb-iris-glow:rgba(150,130,255,.50);
+      --lb-sheen:linear-gradient(105deg, rgba(255,255,255,0) 32%, rgba(255,255,255,.20) 50%, rgba(255,255,255,0) 68%);
+      --lb-liquid-1:#A08CFF; --lb-liquid-2:#6E9BFF; --lb-liquid-3:#4FDCD0;
+      --lb-liquid-a:.58; --lb-liquid-hi:rgba(255,255,255,.36); --lb-liquid-glow:rgba(130,140,255,.58); --lb-liquid-plan:rgba(140,150,255,.22);
+      --lb-liquid-track:rgba(255,255,255,.08);
+      --lb-wave-1:rgba(255,178,100,.52); --lb-wave-2:rgba(255,120,176,.24); --lb-wave-3:rgba(255,150,150,0);
+      --lb-wave-line:#FFB86B; --lb-wave-glow:rgba(255,170,90,.62);
+      --lb-relief-1:rgba(255,190,100,.06); --lb-relief-2:rgba(255,186,96,.11); --lb-relief-3:rgba(255,180,90,.17); --lb-relief-4:rgba(255,174,84,.24); --lb-relief-5:rgba(255,168,78,.32);
+      --lb-relief-edge:rgba(255,184,100,.58); --lb-relief-ink:#FFCB7A;
+      --lb-sleep:rgba(160,170,255,.09);
+      --lb-a-work:#90B0FF;  --lb-a-work-t:rgba(120,160,255,.16); --lb-a-work-p:rgba(120,160,255,.30); --lb-a-work-g:rgba(120,160,255,.48); --lb-a-work-e:rgba(144,176,255,.56);
+      --lb-a-body:#66E3BA;  --lb-a-body-t:rgba(90,225,180,.14);  --lb-a-body-p:rgba(90,225,180,.27);  --lb-a-body-g:rgba(90,225,180,.44);  --lb-a-body-e:rgba(102,227,186,.54);
+      --lb-a-money:#FFC266; --lb-a-money-t:rgba(255,190,90,.14); --lb-a-money-p:rgba(255,190,90,.27); --lb-a-money-g:rgba(255,190,90,.44); --lb-a-money-e:rgba(255,194,102,.54);
+      --lb-a-home:#FF9C8E;  --lb-a-home-t:rgba(255,140,124,.15); --lb-a-home-p:rgba(255,140,124,.28); --lb-a-home-g:rgba(255,140,124,.44); --lb-a-home-e:rgba(255,156,142,.54);
+      --lb-a-mind:#C5AEFF;  --lb-a-mind-t:rgba(180,150,255,.16); --lb-a-mind-p:rgba(180,150,255,.30); --lb-a-mind-g:rgba(180,150,255,.46); --lb-a-mind-e:rgba(197,174,255,.54);
+      --lb-a-buf:#AEB6D2;   --lb-a-buf-t:rgba(174,182,210,.09);  --lb-a-buf-p:rgba(174,182,210,.17);  --lb-a-buf-g:rgba(174,182,210,.26);  --lb-a-buf-e:rgba(174,182,210,.42);
+      --lb-buf-lived:#AEB6D2; --lb-buf-lived-bg:rgba(174,182,210,.18); --lb-key-on-ink:rgba(16,18,58,.35);
+      --lb-sh-1:0 1px 2px rgba(6,6,30,.28), 0 4px 14px -6px rgba(6,6,30,.40);
+      --lb-sh-2:0 2px 6px rgba(6,6,30,.22), 0 22px 48px -18px rgba(6,6,34,.55);
+      --lb-sh-3:0 4px 14px rgba(6,6,30,.28), 0 34px 84px -22px rgba(6,6,34,.66);
+      --lb-sh-lift:0 4px 10px rgba(6,6,30,.32), 0 22px 44px -14px rgba(6,6,34,.60);
       color-scheme: dark;
     }
   }
-  /* reduced transparency: solid tints, no blur anywhere (GLASS.md §10). Same for browsers without backdrop-filter. */
+  /* reduced transparency: solid tints, no blur anywhere (GLASS.md §11). Same for browsers without backdrop-filter. */
   @media (prefers-reduced-transparency: reduce) {
     .lb-root {
       --lb-blur-1:none; --lb-blur-2:none; --lb-blur-3:none; --lb-blur-scrim:none;
-      --lb-glass-1:rgba(250,251,254,.97); --lb-glass-2:rgba(255,255,255,.97); --lb-glass-3:#FBFCFE; --lb-glass-bar:#F7F8FC;
-      --lb-page:#F4F6FB; --lb-sheet:#FBFCFE; --lb-scrim:rgba(17,24,46,.40);
+      --lb-glass-1:rgba(252,251,255,.96); --lb-glass-2:rgba(255,255,255,.97); --lb-glass-3:#FCFBFF; --lb-glass-bar:#F8F6FD;
+      --lb-page:#F6F4FC; --lb-sheet:#FCFBFF; --lb-scrim:rgba(40,32,90,.36);
     }
   }
   @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
-    .lb-root { --lb-glass-1:#151B2D; --lb-glass-2:#1B2236; --lb-glass-3:#1A2034; --lb-glass-bar:#121828; --lb-page:#121828; --lb-sheet:#151B2D; --lb-scrim:rgba(2,4,12,.62); }
+    .lb-root { --lb-glass-1:#1F2456; --lb-glass-2:#262B60; --lb-glass-3:#242A5E; --lb-glass-bar:#1B2050; --lb-page:#1B2050; --lb-sheet:#1F2456; --lb-scrim:rgba(6,6,26,.62); }
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .lb-root { --lb-glass-1:rgba(250,251,254,.95); --lb-glass-3:rgba(251,252,254,.98); --lb-glass-bar:rgba(247,248,252,.97); }
-    @media (prefers-color-scheme: dark) { .lb-root { --lb-glass-1:rgba(21,27,45,.96); --lb-glass-3:rgba(26,32,52,.98); --lb-glass-bar:rgba(18,24,40,.97); } }
+    .lb-root { --lb-glass-1:rgba(252,251,255,.92); --lb-glass-3:rgba(252,251,255,.98); --lb-glass-bar:rgba(248,246,253,.96); }
+    @media (prefers-color-scheme: dark) { .lb-root { --lb-glass-1:rgba(31,36,86,.95); --lb-glass-3:rgba(36,42,94,.98); --lb-glass-bar:rgba(27,32,80,.96); } }
   }
   @media (prefers-reduced-motion: reduce) {
-    .lb-root { --lb-d-flap:0ms; --lb-d-snap:0ms; --lb-d-hover:0ms; --lb-d-step:0ms; --lb-d-needle:0ms; --lb-d-zoom:0ms; --lb-d-panel:0ms; --lb-d-sheet:0ms; --lb-d-tween:0ms; --lb-d-print:0ms; --lb-press:1; --lb-lift:0px; }
+    .lb-root { --lb-d-flap:0ms; --lb-d-snap:0ms; --lb-d-hover:0ms; --lb-d-step:0ms; --lb-d-needle:0ms; --lb-d-zoom:0ms; --lb-d-panel:0ms; --lb-d-sheet:0ms; --lb-d-tween:0ms; --lb-d-print:0ms; --lb-d-sheen:0ms; --lb-d-breathe:0ms; --lb-d-wave:0ms; --lb-d-drift:0ms; --lb-press:1; --lb-lift:0px; }
   }
-  :global(:root[data-labs][data-reduce-motion='true']) .lb-root { --lb-d-flap:0ms; --lb-d-snap:0ms; --lb-d-hover:0ms; --lb-d-step:0ms; --lb-d-needle:0ms; --lb-d-zoom:0ms; --lb-d-panel:0ms; --lb-d-sheet:0ms; --lb-d-tween:0ms; --lb-d-print:0ms; --lb-press:1; --lb-lift:0px; }
+  :global(:root[data-labs][data-reduce-motion='true']) .lb-root { --lb-d-flap:0ms; --lb-d-snap:0ms; --lb-d-hover:0ms; --lb-d-step:0ms; --lb-d-needle:0ms; --lb-d-zoom:0ms; --lb-d-panel:0ms; --lb-d-sheet:0ms; --lb-d-tween:0ms; --lb-d-print:0ms; --lb-d-sheen:0ms; --lb-d-breathe:0ms; --lb-d-wave:0ms; --lb-d-drift:0ms; --lb-press:1; --lb-lift:0px; }
   @media (max-width: 767px) {
     .lb-root { --lb-t-date:34px/1.04; --lb-t-fig-l:28px/1.05; --lb-t-fig-m:22px/1.1; --lb-t-voice:17px/1.36; --lb-t-meta:12px/1.3; --lb-t-row:14px/1.35; --lb-t-body:14px/1.45; --lb-gap:10px; font-size: 14px; }
   }
@@ -356,10 +402,10 @@
      inputs 0,3,1; Glass focus ring 0,3,2; body::before/after 0,2,2) without !important.
      Values Meridian components need to change on these elements are exposed as --lb-h-* / --lb-u-* hooks. */
   :global(:root[data-labs][data-labs]) {
-    background: #E8ECF6; color-scheme: light; scrollbar-color: rgba(15,23,42,.22) transparent;
+    background: #F4F1FB; color-scheme: light; scrollbar-color: rgba(48,40,110,.22) transparent;
   }
   @media (prefers-color-scheme: dark) {
-    :global(:root[data-labs][data-labs]) { background: #070B16; color-scheme: dark; scrollbar-color: rgba(255,255,255,.22) transparent; }
+    :global(:root[data-labs][data-labs]) { background: #171B44; color-scheme: dark; scrollbar-color: rgba(255,255,255,.22) transparent; }
   }
   :global(:root[data-labs][data-labs] body::before), :global(:root[data-labs][data-labs] body::after) { display: none; content: none; }
   /* low specificity defaults (any scoped Meridian class beats these) */
@@ -392,21 +438,65 @@
   :global(:root[data-labs][data-labs] .lb-root.lb-root *) { scrollbar-color: var(--lb-fill-3) transparent; }
   :global(:root[data-labs][data-labs] .lb-root.lb-root ::selection) { background: var(--lb-accent-p); color: var(--lb-ink); }
 
-  /* ================================================================ the sky (GLASS.md §2) */
+  /* ================================================================ the sky (GLASS.md §2)
+     A pastel aurora: a soft base gradient with a top glint, and five colour blobs (radial gradients, no filter) that
+     drift and breathe on transform only — composited, slow (--lb-d-drift ≈ 46 s per leg) and frozen under reduced
+     motion. This is the only colour field: every glass surface reads it through its blur. */
   .lb-sky {
-    position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(48% 58% at 10% 4%, var(--lb-sky-1), transparent 72%),
-      radial-gradient(42% 52% at 92% 0%, var(--lb-sky-2), transparent 72%),
-      radial-gradient(52% 56% at 86% 96%, var(--lb-sky-3), transparent 72%),
-      radial-gradient(46% 54% at 4% 100%, var(--lb-sky-4), transparent 72%),
-      var(--lb-bg);
+    position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+    background: radial-gradient(70% 42% at 50% -6%, var(--lb-sky-glint), transparent 70%), var(--lb-sky-base), var(--lb-bg);
   }
+  .lb-blob {
+    position: absolute; width: var(--sz); height: var(--sz); border-radius: 50%;
+    background: radial-gradient(closest-side, var(--c) 0%, var(--c) 26%, transparent 100%);
+    will-change: transform; transform: translate3d(0, 0, 0);
+    animation: var(--k) var(--lb-d-drift) var(--lb-ease-inout) infinite alternate;
+  }
+  .lb-b1 { --c: var(--lb-sky-1); --sz: 66vmax; --k: lb-sky-drift-a; left: -22vmax; top: -30vmax; }
+  .lb-b2 { --c: var(--lb-sky-2); --sz: 62vmax; --k: lb-sky-drift-b; right: -22vmax; top: -26vmax; animation-duration: calc(var(--lb-d-drift) * 1.24); }
+  .lb-b3 { --c: var(--lb-sky-3); --sz: 58vmax; --k: lb-sky-drift-c; left: 22vw; top: 14vh; animation-duration: calc(var(--lb-d-drift) * 1.12); }
+  .lb-b4 { --c: var(--lb-sky-4); --sz: 64vmax; --k: lb-sky-drift-b; right: -24vmax; bottom: -32vmax; animation-duration: calc(var(--lb-d-drift) * .92); animation-direction: alternate-reverse; }
+  .lb-b5 { --c: var(--lb-sky-5); --sz: 44vmax; --k: lb-sky-drift-a; left: -14vmax; bottom: -20vmax; animation-duration: calc(var(--lb-d-drift) * 1.36); animation-direction: alternate-reverse; }
+  @keyframes -global-lb-sky-drift-a { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(9vmax, 6vmax, 0) scale(1.12); } 100% { transform: translate3d(4vmax, 13vmax, 0) scale(.94); } }
+  @keyframes -global-lb-sky-drift-b { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(-10vmax, 7vmax, 0) scale(.92); } 100% { transform: translate3d(-5vmax, 14vmax, 0) scale(1.1); } }
+  @keyframes -global-lb-sky-drift-c { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(-12vmax, -6vmax, 0) scale(1.14); } 100% { transform: translate3d(10vmax, -3vmax, 0) scale(.96); } }
+  @media (prefers-reduced-motion: reduce) { .lb-blob { animation: none; } }
+  :global(:root[data-labs][data-reduce-motion='true']) .lb-blob { animation: none; }
+
+  /* ================================================================ the creative kit (GLASS.md §10)
+     Opt-in classes any Meridian component can put on an element. They paint with ::before (lb-iris) and ::after
+     (lb-sheen), so the host must be positioned (relative / absolute / sticky / fixed), carry its own border-radius,
+     and not use that pseudo-element itself. Never on per-item elements in long lists (blocks, rows). */
+  /* lb-iris — a prismatic 1.5 px rim (a mask cut-out of --lb-iris). For key surfaces only: the Fit meter, the now
+     pill, the active tab thumb, a hero panel. --lb-iris-o sets the strength (default .9). */
+  .lb-root :global(.lb-iris::before) {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: var(--lb-iris-w); box-sizing: border-box; pointer-events: none;
+    background: var(--lb-iris); opacity: var(--lb-iris-o, .9);
+    -webkit-mask: linear-gradient(var(--lb-mask) 0 0) content-box, linear-gradient(var(--lb-mask) 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(var(--lb-mask) 0 0) content-box, linear-gradient(var(--lb-mask) 0 0); mask-composite: exclude;
+  }
+  /* lb-sheen — a band of light sweeps across on hover (in only; it never sweeps back). Instant and invisible under
+     reduced motion. Buttons, chips, cards that open something. */
+  .lb-root :global(.lb-sheen::after) {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: var(--lb-sheen) no-repeat; background-size: 240% 100%; background-position: 170% 0; opacity: 0;
+  }
+  .lb-root :global(.lb-sheen:hover::after) {
+    background-position: -70% 0; opacity: 1;
+    transition: background-position var(--lb-d-sheen) var(--lb-ease-out), opacity var(--lb-d-hover) var(--lb-ease);
+  }
+  /* lb-breathe — a slow opacity pulse (.55 ↔ 1) for glows and live dots (running timer, now dot, lived halo).
+     Static at full strength under reduced motion. */
+  .lb-root :global(.lb-breathe) { animation: lb-breathe var(--lb-d-breathe) var(--lb-ease-inout) infinite alternate; }
+  @keyframes -global-lb-breathe { from { opacity: 1; } to { opacity: .55; } }
+  /* lb-float — a gentle 3 px bob for one hero element at a time (the now pill, an empty-state orb) */
+  .lb-root :global(.lb-float) { animation: lb-float var(--lb-d-breathe) var(--lb-ease-inout) infinite alternate; }
+  @keyframes -global-lb-float { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 
   /* ================================================================ shell layout */
   .lb-page { min-height: calc(100dvh - 48px - 34px - var(--lb-banner-h, 0px)); }
   .lb-view { animation: lb-view-in var(--lb-d-panel) var(--lb-ease-out) both; }
-  @keyframes lb-view-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes lb-view-in { from { opacity: 0; transform: translateY(10px) scale(.996); } to { opacity: 1; transform: none; } }
   .lb-notices-on { padding: 10px 24px 0; }
   .lb-error {
     margin: 12px 24px 0; padding: 10px 14px; color: var(--lb-ink); border-radius: var(--lb-r-md);

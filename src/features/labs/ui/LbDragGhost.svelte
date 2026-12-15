@@ -19,11 +19,11 @@
 {/if}
 
 <style>
-  /* a lifted glass card (no blur: it moves every frame) with the area's left accent and a coloured lift shadow */
+  /* a lifted white glass card (no blur: it moves every frame) with the area's left accent and a coloured lift glow */
   .lb-ghost {
     position: fixed; z-index: 20; pointer-events: none; display: grid; gap: 2px; width: 210px; padding: 7px 10px 8px 13px; box-sizing: border-box;
-    border-radius: var(--lb-r-md); background: var(--lb-glass-3); color: var(--lb-ink);
-    box-shadow: var(--lb-hi), inset 3px 0 0 var(--a, var(--lb-accent)), inset 0 0 0 1px var(--ae, var(--lb-edge-2)), var(--lb-sh-lift), 0 10px 24px -10px var(--ag, var(--lb-accent-glow));
+    border-radius: var(--lb-r-md); background: var(--lb-gloss), var(--lb-glass-thumb); color: var(--lb-ink);
+    box-shadow: var(--lb-hi), inset 3px 0 0 var(--a, var(--lb-accent)), inset 0 0 0 1px var(--ae, var(--lb-edge-2)), var(--lb-sh-lift), 0 12px 28px -10px var(--ag, var(--lb-accent-glow));
     transform: rotate(-1.5deg) scale(1.02);
     animation: lb-ghost-in var(--lb-d-step) var(--lb-ease-spring) both;
   }

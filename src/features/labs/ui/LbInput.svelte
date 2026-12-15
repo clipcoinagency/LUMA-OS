@@ -27,7 +27,7 @@
   /* the well: a translucent neutral fill cut into the glass; on focus it turns white glass with a soft accent ring */
   .lb-box {
     display: flex; align-items: center; height: 32px; padding: 0 11px; box-sizing: border-box; border-radius: var(--lb-r-md);
-    background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); font: 400 13px/1 var(--lb-f-ui); color: var(--lb-ink);
+    background: var(--lb-fill-1); box-shadow: inset 0 1px 2px var(--lb-fill-1), inset 0 0 0 1px var(--lb-edge-2); font: 400 13px/1 var(--lb-f-ui); color: var(--lb-ink);
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
   }
   .lb-box:hover { background: var(--lb-fill-2); }

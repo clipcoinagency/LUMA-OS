@@ -144,6 +144,9 @@ they go through the store.
 | `LbNotice` | `kind 'sample'\|'stale'`, children, `action?` snippet |
 | `LbBoundary` | `text = 'Not in this preview'`, `reason?` (the only allowed way to show a feature that isn't built) |
 | `LbLegend` | `planAt?`, `relief` (the glossary row) |
+| `LbGlow` | `tone = 'accent' \| 'course' \| 'good' \| 'iris' \| 'area'`, `breathe?`, `spread = 1`, children: a soft halo behind hero content (GLASS.md §10.2) |
+| `LbLiquid` | `value` (0..1), `plan?`, `kind = 'bar' \| 'ring'`, `size = 92` (ring), `thick = 10` (bar), `over?`, `label?` (adds role=meter), children (ring centre): liquid meters (§10.3) |
+| `LbWave` | `points: [x, y][]` (0..1, y = 1 peak), `height?`, `line = true`, `label?`: the glowing energy wave (§10.4) |
 | `LbMark` | `size = 22` (the dial mark) |
 | `LbDragGhost` | No props. LabsApp mounts it once. It draws the lifted card while a drag is outside a day column. |
 | `LbToast` + `lbToast.show(text, action?, ms?)` | Use one toast at a time; Undo actions go through `lbToast` (Z runs the action). |
@@ -180,13 +183,14 @@ $effect(() => labsKeys.register([
 ## 7. Type and tokens (defined on `.lb-root` in `LabsApp.svelte`; full spec: `docs/labs/GLASS.md`)
 
 - Face: `--lb-f-ui` = "Meridian UI", which is Inter (opsz + wght axes, the file Life OS already bundles for Glass, so 0 extra bytes). `--lb-f-voice` is the same family (use weight 500–650 for voice). `--lb-f-key` is Almanac Mono (key caps). Figures are tabular.
-- Sky: `--lb-bg`, `--lb-sky-1..4` (drawn once by LabsApp's `.lb-sky`; never paint a page colour of your own).
+- Sky: `--lb-bg`, `--lb-sky-base`, `--lb-sky-glint`, `--lb-sky-1..5` (drawn once by LabsApp's `.lb-sky`: a pastel aurora of five slowly drifting blobs, frozen under reduced motion; never paint a page colour of your own, and never animate it).
 - Ink: `--lb-ink/-2/-3` (text), `--lb-ink-4` (decoration only), `--lb-on-accent`, `--lb-spec/-2` (white speculars).
-- Glass: `--lb-glass-1` (L1 panels), `--lb-glass-2` (L2 cards/rows), `--lb-glass-3` (L3 popovers/sheets), `--lb-glass-bar`, `--lb-glass-thumb`, `--lb-glass-solid`; `--lb-fill-1/2/3` (wells, hover, pressed); `--lb-edge/-2/-3`, `--lb-hi`, `--lb-hi-soft`; `--lb-scrim`; `--lb-blur-1/2/3/scrim`.
+- Glass (clear by design, GLASS.md §3): `--lb-glass-1` (L1 panels), `--lb-glass-2` (L2 cards/rows), `--lb-glass-3` (L3 popovers/sheets), `--lb-glass-bar`, `--lb-glass-thumb`, `--lb-glass-solid`; `--lb-gloss` (layer it first: `background: var(--lb-gloss), var(--lb-glass-1)`); `--lb-fill-1/2/3` (wells, hover, pressed); `--lb-edge/-2/-3/-ink`, `--lb-hi`, `--lb-hi-soft`; the stacks `--lb-sh-glass-1/2/3`; `--lb-scrim`; `--lb-blur-1/2/3/scrim`.
+- Creative kit (GLASS.md §10): classes `lb-iris` (prismatic rim), `lb-sheen` (hover sweep), `lb-breathe`, `lb-float`; components `ui/LbGlow`, `ui/LbLiquid` (bar/ring meters), `ui/LbWave` (energy wave); tokens `--lb-iris/-conic/-glow/-w`, `--lb-sheen`, `--lb-liquid-1/2/3`, `--lb-liquid/-a/-hi/-glow/-plan/-track`, `--lb-wave-1/2/3/-line/-glow`, `--lb-good-glow`.
 - Depth and shape: `--lb-sh-1/2/3/lift`, `--lb-r-xs/sm/md/lg/xl/2xl/pill`, `--lb-s1..s7`, `--lb-gap`.
 - Colour: `--lb-accent`, `-ink`, `-2`, `-t`, `-p`, `-glow`, `-fill`; `--lb-course` (+ `-t`, `-p`, `-glow`) for over capacity and plan drift only; `--lb-good/-t`; `--lb-focus`, `--lb-ring`; `--lb-relief-1..5/-edge/-ink`, `--lb-sleep`; `--lb-a-<area>` + `-t/-p/-g/-e`.
 - Legacy names still work with glass values: `--lb-page` (nearly opaque frosted), `--lb-page-2/-3` (hover/pressed fills), `--lb-sheet` (white glass), `--lb-rule/-2` (translucent hairlines), `--lb-shadow-lift/-float/-float-l`. Prefer the new names in new code.
-- Motion: `--lb-d-flap/snap/hover/step/needle/zoom/panel/sheet/tween/print` with `--lb-ease`, `--lb-ease-out`, `--lb-ease-in`, `--lb-ease-spring` (= `--lb-ease-detent`), `--lb-press` (.97) and `--lb-lift` (−1px). All are 0 / neutral under reduced motion, so always animate with them.
+- Motion: `--lb-d-flap/snap/hover/step/needle/zoom/panel/sheet/tween/print/sheen/breathe/wave/drift` with `--lb-ease`, `--lb-ease-out`, `--lb-ease-in`, `--lb-ease-inout`, `--lb-ease-spring` (a small overshoot) and `--lb-ease-detent`, `--lb-press` (.97) and `--lb-lift` (−2px). All are 0 / neutral under reduced motion, so always animate with them.
 - Reduced transparency (`prefers-reduced-transparency`) and browsers without backdrop-filter get solid tints automatically.
 - Type scale: `--lb-t-date`, `-fig-l/m/s`, `-voice`, `-voice-s`, `-echo`, `-title`, `-h`, `-body`, `-row`, `-meta`, `-caps`, `-key`, with `--lb-track-display/-title/-caps`. Use them as `font: 600 var(--lb-t-title) var(--lb-f-ui)`.
 - Hooks on the guarded reset: `--lb-h-color`, `--lb-h-weight` and `--lb-h-track` for headings, and `--lb-u-thick` and `--lb-u-offset` for link underlines. Links inherit ink. Focus is a 2px `--lb-focus` outline that follows each control's radius.

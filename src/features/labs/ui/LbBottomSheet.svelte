@@ -134,13 +134,14 @@
   }
   .lb-bs {
     position: absolute; display: flex; flex-direction: column; pointer-events: auto; color: var(--lb-ink); font: 400 13px/1.4 var(--lb-f-ui);
-    background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+    background: var(--lb-gloss), var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    box-shadow: var(--lb-sh-glass-3);
   }
-  /* the phone sheet: rounded top corners, slides up on a gentle spring; the height follows the finger while dragging */
+  /* the phone sheet: rounded top corners, springs up (a small overshoot on --lb-ease-spring); the height follows the
+     finger while dragging */
   .lb-bs-bottom {
     left: 6px; right: 6px; bottom: 0; border-radius: var(--lb-r-2xl) var(--lb-r-2xl) 0 0;
-    animation: lb-bs-up var(--lb-d-sheet) var(--lb-ease-out) both;
+    animation: lb-bs-up var(--lb-d-sheet) var(--lb-ease-spring) both;
     transition: height var(--lb-d-panel) var(--lb-ease-spring);
   }
   .lb-bs-bottom.lb-bs-drag { transition: none; }
@@ -153,13 +154,13 @@
   }
   .lb-bs-right {
     top: calc(48px + var(--lb-banner-h, 0px) + 8px); right: 8px; bottom: 8px; width: 304px; max-width: calc(100vw - 16px); border-radius: var(--lb-r-xl); overflow: hidden;
-    animation: lb-bs-in var(--lb-d-sheet) var(--lb-ease-out) both;
+    animation: lb-bs-in var(--lb-d-sheet) var(--lb-ease-spring) both;
   }
   .lb-bs-handle {
     display: grid; place-items: center; flex: none; width: 100%; height: 24px; margin: 0; padding: 0; border: 0; border-radius: var(--lb-r-2xl) var(--lb-r-2xl) 0 0;
     background: none; box-shadow: none; cursor: grab; touch-action: none;
   }
-  .lb-bs-handle i { display: block; width: 38px; height: 5px; border-radius: var(--lb-r-pill); background: var(--lb-fill-3); transition: background-color var(--lb-d-hover) var(--lb-ease), width var(--lb-d-snap) var(--lb-ease); }
+  .lb-bs-handle i { display: block; width: 38px; height: 5px; border-radius: var(--lb-r-pill); background: var(--lb-fill-3); box-shadow: var(--lb-hi-soft); transition: background-color var(--lb-d-hover) var(--lb-ease), width var(--lb-d-snap) var(--lb-ease); }
   .lb-bs-handle:hover i { background: var(--lb-ink-4); }
   .lb-bs-drag .lb-bs-handle { cursor: grabbing; }
   .lb-bs-drag .lb-bs-handle i { width: 46px; background: var(--lb-ink-4); }

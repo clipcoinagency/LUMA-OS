@@ -38,11 +38,11 @@
 <style>
   .lb-seg {
     position: relative; display: inline-flex; align-items: stretch; height: 28px; padding: 2px; gap: 2px; box-sizing: border-box;
-    border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 1px 2px var(--lb-fill-1), inset 0 0 0 1px var(--lb-edge-2);
   }
   .lb-thumb {
     position: absolute; left: 0; top: 2px; bottom: 2px; width: var(--gw, 0px); transform: translateX(var(--gx, 0px)); opacity: var(--go, 0);
-    border-radius: var(--lb-r-pill); background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); pointer-events: none;
+    border-radius: var(--lb-r-pill); background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1), 0 3px 12px -4px var(--lb-iris-glow); pointer-events: none;
     transition: transform var(--lb-d-panel) var(--lb-ease-spring), width var(--lb-d-panel) var(--lb-ease-spring), opacity var(--lb-d-hover) var(--lb-ease);
   }
   .lb-seg button {

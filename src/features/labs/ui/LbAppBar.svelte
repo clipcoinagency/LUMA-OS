@@ -1,8 +1,9 @@
 <script lang="ts">
-  // App bar + navigation (GLASS.md §9.1). Desktop/tablet: a 48-high frosted bar (bar glass + blur-2) with the mark,
-  // the four tabs in a pill track whose white thumb glides to the current tab, the command field, the timer pill and
-  // Exit. Phone (< 768): a 44-high frosted top bar (title, Search, Exit) and a floating glass capsule nav (in a 62 +
-  // safe-area band) whose thumb glides the same way.
+  // App bar + navigation (GLASS.md §9.1). Desktop/tablet: a 48-high clear frosted bar (gloss + bar glass + blur-2)
+  // holding floating glass capsules: the iris mark, the four tabs in a capsule whose white thumb (with a prismatic
+  // rim) glides to the current tab, the command capsule, the timer pill and Exit. Phone (< 768): a 44-high frosted top
+  // bar (title, Search, Exit) and a floating clear capsule dock (in a 62 + safe-area band) whose iris thumb glides the
+  // same way.
   import { meridian } from '../data/store.svelte';
   import { exitLabs } from '../entry.svelte';
   import type { LabsPage } from '../types';
@@ -35,7 +36,7 @@
     <button type="button" class="lb-tag" bind:this={previewBtn} aria-haspopup="dialog" aria-expanded={meridian.aboutOpen} onclick={() => (meridian.aboutOpen = !meridian.aboutOpen)}>Preview</button>
   </div>
   <nav class="lb-tabs" aria-label="Meridian" use:glide={{ sel: '[aria-current="page"]', key: meridian.page }}>
-    <i class="lb-thumb" aria-hidden="true"></i>
+    <i class="lb-thumb lb-iris" aria-hidden="true"></i>
     {#each tabs as t (t.id)}
       <a class="lb-tab" href={href(t.id)} aria-current={meridian.page === t.id ? 'page' : undefined} title="G then {t.key}">
         {t.label}{#if t.sub}<span class="lb-sub" class:lb-due={t.id === 'review' && closeDue}>{t.sub}</span>{/if}
@@ -43,12 +44,12 @@
     {/each}
   </nav>
   <span class="lb-flex"></span>
-  <button type="button" class="lb-cmd" aria-label="Search, add or go to a date (Ctrl K)" onclick={() => meridian.openCommand('any')}>
+  <button type="button" class="lb-cmd lb-sheen" aria-label="Search, add or go to a date (Ctrl K)" onclick={() => meridian.openCommand('any')}>
     <svg class="lb-glass-ico" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M9.5 9.5 13 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
     <span class="lb-ph">Search, add or go to a date…</span><LbKey keys={['Ctrl', 'K']} />
   </button>
   <TimerPill variant="bar" />
-  <button type="button" class="lb-exit" onclick={exitLabs} title="Ctrl Shift L" aria-label="Exit to Life OS"><span class="lb-arrow" aria-hidden="true">←</span> Exit<span class="lb-exit-long">{' '}to Life OS</span></button>
+  <button type="button" class="lb-exit lb-sheen" onclick={exitLabs} title="Ctrl Shift L" aria-label="Exit to Life OS"><span class="lb-arrow" aria-hidden="true">←</span> Exit<span class="lb-exit-long">{' '}to Life OS</span></button>
 </header>
 
 <header class="lb-top">
@@ -65,7 +66,7 @@
 
 <nav class="lb-bottom" aria-label="Meridian">
   <div class="lb-dock" use:glide={{ sel: '[aria-current="page"]', key: meridian.page }}>
-    <i class="lb-thumb" aria-hidden="true"></i>
+    <i class="lb-thumb lb-iris" aria-hidden="true"></i>
     {#each tabs as t (t.id)}
       <a class="lb-cell" href={href(t.id)} aria-current={meridian.page === t.id ? 'page' : undefined}>
         <span class="lb-l">{t.label}</span><span class="lb-s" class:lb-due={t.id === 'review' && closeDue}>{t.phoneSub}</span>
@@ -82,13 +83,13 @@
   .lb-bar {
     display: flex; align-items: center; height: 48px; box-sizing: border-box; padding: 0 20px 0 18px; gap: 14px;
     position: sticky; top: 0; z-index: 10;
-    background: var(--lb-glass-bar); -webkit-backdrop-filter: var(--lb-blur-2); backdrop-filter: var(--lb-blur-2);
+    background: var(--lb-gloss), var(--lb-glass-bar); -webkit-backdrop-filter: var(--lb-blur-2); backdrop-filter: var(--lb-blur-2);
     box-shadow: var(--lb-hi-soft), inset 0 -1px 0 var(--lb-edge-2), var(--lb-sh-1);
   }
   .lb-brand { display: flex; align-items: center; gap: 9px; padding-right: 6px; }
   .lb-name { font: 650 15px/1 var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
   .lb-tag {
-    margin: 0; height: 20px; padding: 0 8px; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-accent-t); color: var(--lb-accent-ink);
+    margin: 0; height: 20px; padding: 0 9px; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-accent-t); color: var(--lb-accent-ink);
     font: 600 10.5px/1 var(--lb-f-ui); letter-spacing: .02em; cursor: pointer; box-shadow: none;
     transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
@@ -100,24 +101,26 @@
     .lb-tag::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
   }
 
-  /* the tab track: a pill well with a white glass thumb that glides to the current tab (ui/glide.ts sets --gx/--gw) */
+  /* the tab capsule: clear glass with a white thumb (prismatic rim, soft iris glow) that glides to the current tab
+     on a spring (ui/glide.ts sets --gx/--gw) */
   .lb-tabs {
-    position: relative; display: flex; align-items: center; height: 34px; padding: 3px; box-sizing: border-box; gap: 2px;
-    background: var(--lb-fill-1); border-radius: var(--lb-r-pill); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    position: relative; display: flex; align-items: center; height: 36px; padding: 3px; box-sizing: border-box; gap: 2px;
+    background: var(--lb-glass-2); border-radius: var(--lb-r-pill); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
   }
   .lb-thumb {
     position: absolute; left: 0; top: 3px; bottom: 3px; width: var(--gw, 0px); transform: translateX(var(--gx, 0px)); border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); opacity: var(--go, 0);
+    background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1), 0 4px 16px -4px var(--lb-iris-glow); opacity: var(--go, 0);
     transition: transform var(--lb-d-panel) var(--lb-ease-spring), width var(--lb-d-panel) var(--lb-ease-spring), opacity var(--lb-d-hover) var(--lb-ease);
     pointer-events: none;
   }
   .lb-tab {
     position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 14px; border-radius: var(--lb-r-pill);
     color: var(--lb-ink-2); font: 500 13.5px/1 var(--lb-f-ui); letter-spacing: -.005em; text-decoration: none;
-    transition: color var(--lb-d-hover) var(--lb-ease), background-color var(--lb-d-hover) var(--lb-ease);
+    transition: color var(--lb-d-hover) var(--lb-ease), background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
   .lb-tab:hover { color: var(--lb-ink); }
-  .lb-tab:not([aria-current='page']):hover { background: var(--lb-fill-1); }
+  .lb-tab:not([aria-current='page']):hover { background: var(--lb-glass-2); }
+  .lb-tab:active { transform: scale(var(--lb-press)); }
   .lb-tab[aria-current='page'] { color: var(--lb-ink); font-weight: 600; }
   .lb-sub { font-size: 11px; font-weight: 500; color: var(--lb-ink-3); }
   .lb-due { color: var(--lb-course); font-weight: 650; }
@@ -125,22 +128,23 @@
   .lb-glass-ico { display: block; flex: none; color: var(--lb-ink-3); }
 
   .lb-cmd {
-    display: flex; align-items: center; gap: 8px; width: 340px; height: 32px; margin: 0; padding: 0 5px 0 12px; box-sizing: border-box;
-    background: var(--lb-fill-1); border: 0; border-radius: var(--lb-r-pill); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    position: relative; display: flex; align-items: center; gap: 8px; width: 340px; height: 34px; margin: 0; padding: 0 5px 0 13px; box-sizing: border-box;
+    background: var(--lb-glass-2); border: 0; border-radius: var(--lb-r-pill); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
     color: var(--lb-ink-3); font: 400 13px/1 var(--lb-f-ui); cursor: text;
-    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-cmd:hover { background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-cmd:hover { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); transform: translateY(var(--lb-lift)); }
+  .lb-cmd:active { transform: scale(var(--lb-press)); }
   .lb-cmd > :global(.lb-keys) { margin-left: auto; }
   .lb-ph { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .lb-exit {
-    display: inline-flex; align-items: center; gap: 5px; height: 32px; margin: 0; padding: 0 14px; border: 0; border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-2); color: var(--lb-ink); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; margin: 0; padding: 0 15px; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-gloss), var(--lb-glass-2); color: var(--lb-ink); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
     font: 600 13px/1 var(--lb-f-ui); cursor: pointer; white-space: nowrap;
     transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
   }
-  .lb-exit:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
+  .lb-exit:hover { background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
   .lb-exit:active { transform: scale(var(--lb-press)); }
   .lb-arrow { color: var(--lb-ink-3); }
   .lb-top, .lb-bottom { display: none; }
@@ -158,29 +162,29 @@
     .lb-top {
       display: flex; align-items: center; gap: 8px; height: calc(44px + env(safe-area-inset-top)); box-sizing: border-box; padding: env(safe-area-inset-top) 12px 0 14px;
       position: sticky; top: 0; z-index: 10;
-      background: var(--lb-glass-bar); -webkit-backdrop-filter: var(--lb-blur-2); backdrop-filter: var(--lb-blur-2);
+      background: var(--lb-gloss), var(--lb-glass-bar); -webkit-backdrop-filter: var(--lb-blur-2); backdrop-filter: var(--lb-blur-2);
       box-shadow: var(--lb-hi-soft), inset 0 -1px 0 var(--lb-edge-2);
     }
     .lb-top .lb-name { font-size: 16px; }
     .lb-ctl, .lb-top .lb-exit { height: 36px; min-width: 44px; padding: 0 12px; position: relative; }
     .lb-ctl::after, .lb-top .lb-exit::after { content: ''; position: absolute; inset: -4px 0; }
     .lb-ctl {
-      display: inline-flex; align-items: center; gap: 6px; margin: 0; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-fill-1);
-      box-shadow: inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink); font: 500 14px/1 var(--lb-f-ui);
+      display: inline-flex; align-items: center; gap: 6px; margin: 0; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-glass-2);
+      box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink); font: 500 14px/1 var(--lb-f-ui);
     }
     .lb-top .lb-exit { font-size: 14px; }
 
-    /* the floating capsule dock: glass-3 + blur-3, 8 px off the sides and bottom, inside the reserved 62 px band */
+    /* the floating capsule dock: clear bar glass + gloss + blur-3, 10 px off the sides, inside the reserved 62 px band */
     .lb-bottom {
       display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; height: calc(62px + env(safe-area-inset-bottom));
       padding: 0 10px calc(6px + env(safe-area-inset-bottom)); box-sizing: border-box; pointer-events: none;
     }
     .lb-dock {
       position: relative; display: grid; grid-template-columns: repeat(4, 1fr); height: 56px; padding: 4px; box-sizing: border-box; pointer-events: auto;
-      border-radius: var(--lb-r-pill); background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
-      box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+      border-radius: var(--lb-r-pill); background: var(--lb-gloss), var(--lb-glass-bar); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+      box-shadow: var(--lb-sh-glass-3);
     }
-    .lb-dock .lb-thumb { top: 4px; bottom: 4px; background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-t); }
+    .lb-dock .lb-thumb { top: 4px; bottom: 4px; }
     .lb-cell {
       position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: var(--lb-r-pill);
       color: var(--lb-ink-2); text-decoration: none; transition: color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);

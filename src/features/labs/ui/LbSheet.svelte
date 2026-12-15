@@ -25,11 +25,11 @@
 </section>
 
 <style>
-  /* the Day Sheet panel: L1 glass (glass-1 + blur-1, light rim, sh-2) with a quiet footer collar */
+  /* the Day Sheet panel: L1 clear glass (gloss + glass-1 + blur-1, bright rim, inner glow, sh-2) with a quiet collar */
   .lb-sheet {
     position: relative; border-radius: var(--lb-r-xl);
-    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    background: var(--lb-gloss), var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-sh-glass-1);
   }
   .lb-body { padding: 20px 22px 18px; }
   .lb-collar {

@@ -120,7 +120,7 @@ try {
     { const after = await lookState(); check(JSON.stringify(after) === JSON.stringify(before), `${look}: the look is the same after leaving Meridian`, JSON.stringify(after) === JSON.stringify(before) ? "" : `${JSON.stringify(before)} → ${JSON.stringify(after)}`); }
     check(page.url().endsWith('#/settings'), `${look}: "Exit to Life OS" returns to the page you came from`, page.url().split('#')[1]);
   }
-  check(first && /^rgb\(232, 236, 246\)/.test(first.htmlBg), 'Day sky base colour is #E8ECF6 (glass, GLASS.md §2)', first?.htmlBg);
+  check(first && /^rgb\(244, 241, 251\)/.test(first.htmlBg), 'Day sky base colour is #F4F1FB (light pastel glass, GLASS.md §2)', first?.htmlBg);
   check(first && /Meridian UI/.test(first.root), 'Meridian UI is the root face', first?.root);
 
   // ---------------------------------------------------------------- 2. keyboard isolation
@@ -178,7 +178,7 @@ try {
 
   // night sheet + reduced motion follow the system
   await page.emulateMedia({ colorScheme: 'dark' });
-  check(/^rgb\(7, 11, 22\)/.test(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)), 'Night sky when the system is dark (#070B16)');
+  check(/^rgb\(23, 27, 68\)/.test(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)), 'Night sky when the system is dark (#171B44, deep indigo)');
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   const dStep = await page.evaluate(() => getComputedStyle(document.getElementById('labs-main')).getPropertyValue('--lb-d-step').trim());
   check(/^0m?s$/.test(dStep), 'Reduced motion zeroes Meridian durations', dStep);

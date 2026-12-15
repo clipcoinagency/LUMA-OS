@@ -63,24 +63,25 @@
 {/if}
 
 <style>
-  /* L3 glass (GLASS.md §3, §9.3): glass-3 fill + blur-3, the light rim, sh-3. Opens with a short scale-and-fade from
-     the side of its anchor (--lb-d-panel, spring); closes instantly. */
+  /* L3 glass (GLASS.md §3, §9.3): gloss + glass-3 fill + blur-3, the bright rim, sh-3. Opens with a springy
+     scale-and-fade from the side of its anchor (--lb-d-panel, --lb-ease-spring); closes instantly. */
   .lb-pop {
     position: fixed; z-index: 30; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 24px); overflow: auto; box-sizing: border-box; padding: 8px 0;
-    background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
-    color: var(--lb-ink); border-radius: var(--lb-r-xl); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+    background: var(--lb-gloss), var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    color: var(--lb-ink); border-radius: var(--lb-r-xl); box-shadow: var(--lb-sh-glass-3);
     font: 400 12.5px/1.35 var(--lb-f-ui); transform-origin: var(--lb-pop-origin, top left);
     animation: lb-pop-in var(--lb-d-panel) var(--lb-ease-spring) both;
   }
-  @keyframes lb-pop-in { from { opacity: 0; transform: translateY(var(--lb-pop-dy, -4px)) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes lb-pop-in { from { opacity: 0; transform: translateY(var(--lb-pop-dy, -6px)) scale(.94); } to { opacity: 1; transform: none; } }
   /* menu rows: inset, rounded, a soft fill on hover */
   .lb-pop :global(.lb-row) {
     display: flex; align-items: center; gap: 8px; width: calc(100% - 12px); min-height: 30px; padding: 0 10px; margin: 0 6px; box-sizing: border-box; border: 0;
     border-radius: var(--lb-r-sm); background: none; color: var(--lb-ink); font: 400 12.5px/1.2 var(--lb-f-ui); text-align: left; cursor: pointer; box-shadow: none;
-    transition: background-color var(--lb-d-hover) var(--lb-ease);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
+  .lb-pop :global(.lb-row:active) { transform: scale(.985); }
   .lb-pop :global(.lb-row > .lb-keys) { margin-left: auto; }
-  .lb-pop :global(.lb-row:hover) { background: var(--lb-fill-2); }
+  .lb-pop :global(.lb-row:hover) { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); }
   .lb-pop :global(.lb-row:active) { background: var(--lb-fill-3); }
   .lb-pop :global(.lb-row[aria-disabled='true']) { color: var(--lb-ink-4); cursor: default; background: none; }
   .lb-pop :global(.lb-sep) { height: 0; margin: 6px 14px; border-top: 1px solid var(--lb-rule-2); }

@@ -162,7 +162,7 @@ describe('Meridian isolation guards', () => {
   });
 
   it('never blurs per item: blocks, cards, chips, keys, buttons and the drag ghost are tinted glass without backdrop-filter', () => {
-    const perItem = ['line/days/Block.svelte', 'line/days/DayColumn.svelte', 'line/zoom/DayBar.svelte', 'ui/LbButton.svelte', 'ui/LbChip.svelte', 'ui/LbKey.svelte', 'ui/LbSegmented.svelte', 'ui/LbDragGhost.svelte', 'ui/LbLegend.svelte', 'ui/LbMark.svelte'];
+    const perItem = ['line/days/Block.svelte', 'line/days/DayColumn.svelte', 'line/zoom/DayBar.svelte', 'ui/LbButton.svelte', 'ui/LbChip.svelte', 'ui/LbKey.svelte', 'ui/LbSegmented.svelte', 'ui/LbDragGhost.svelte', 'ui/LbLegend.svelte', 'ui/LbMark.svelte', 'ui/LbLiquid.svelte', 'ui/LbWave.svelte', 'ui/LbGlow.svelte'];
     const bad = svelte.filter((f) => perItem.includes(rel(f)) && styles(read(f)).some((css) => /backdrop-filter/.test(css))).map(rel);
     expect(bad).toEqual([]);
   });
@@ -176,6 +176,8 @@ describe('Meridian isolation guards', () => {
     expect(blurs.length).toBeGreaterThanOrEqual(3);
     expect(durs.length).toBeGreaterThanOrEqual(6);
     for (const t of ['--lb-glass-1', '--lb-glass-2', '--lb-glass-3', '--lb-sh-1', '--lb-sh-2', '--lb-sh-3', '--lb-r-md', '--lb-r-xl', '--lb-ease', '--lb-accent', '--lb-course', '--lb-focus']) expect(rootBlock).toContain(`${t}:`);
+    // the light-glass kit (GLASS.md §2, §10): sky blobs, gloss, glass stacks, iris, sheen, liquid and wave
+    for (const t of ['--lb-sky-base', '--lb-sky-1', '--lb-sky-5', '--lb-gloss', '--lb-sh-glass-1', '--lb-sh-glass-3', '--lb-iris', '--lb-iris-conic', '--lb-sheen', '--lb-liquid', '--lb-liquid-glow', '--lb-wave-1', '--lb-wave-line', '--lb-d-drift', '--lb-d-breathe', '--lb-d-wave', '--lb-d-sheen']) expect(rootBlock).toContain(`${t}:`);
     const block = (head: string) => { const i = css.indexOf(head); expect(i, head).toBeGreaterThan(-1); return css.slice(i, css.indexOf('}', css.indexOf('{', css.indexOf('{', i) + 1)) + 1); };
     const rt = block('@media (prefers-reduced-transparency: reduce) {');
     for (const b of blurs) expect(rt, `${b} under reduced transparency`).toMatch(new RegExp(`${b}\\s*:\\s*none`));
@@ -186,6 +188,16 @@ describe('Meridian isolation guards', () => {
       expect(rm, `${d} under prefers-reduced-motion`).toMatch(new RegExp(`${d}\\s*:\\s*0m?s`));
       expect(rm2, `${d} under data-reduce-motion`).toMatch(new RegExp(`${d}\\s*:\\s*0m?s`));
     }
+  });
+
+  it('the drifting sky is frozen under both reduced-motion switches and only animates transform', () => {
+    const app = svelte.find((f) => rel(f) === 'LabsApp.svelte')!;
+    const css = styles(read(app)).join('\n');
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.lb-blob \{ animation: none; \} \}/);
+    expect(css).toMatch(/\[data-reduce-motion='true'\]\) \.lb-blob \{ animation: none; \}/);
+    for (const m of css.matchAll(/@keyframes -global-lb-sky-drift-\w+ \{([^\n]*)\}/g)) expect(m[1]!.replace(/transform:[^;]*;/g, '')).not.toMatch(/[a-z-]+\s*:/);
+    const markup = read(app).replace(/<style[\s\S]*?<\/style>/g, '');
+    expect((markup.match(/class="lb-blob /g) ?? []).length).toBeLessThanOrEqual(6);
   });
 
   it('keeps every Meridian layer below the app overlays (z-index < 100)', () => {

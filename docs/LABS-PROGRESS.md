@@ -38,3 +38,44 @@ Also pending from the Glass push: CI on main d1abee3 (fixed two flaky e2e checks
 - Isolation: own full-screen route outside AppShell, html[data-labs] + .lb-root tokens (--lb-*), lb- class prefix, separate IndexedDB "lifeos-labs", reads real data via domain readers, only writes: task done/new task via existing writers. Entry points: More sheet row, command palette item, Settings card (+ optional sidebar link). See docs/labs/architecture.md.
 
 - 15 Dec: builders + integration DONE (29694d0, 4794d32). Polish round 1 interrupted; WIP 31a220e. To finish sooner, polish cut to ONE round. Resumed workflow wf_e5ba2cc1-1ce (task wib5fvs2u): fix:1 → Verify (isolation proof vs main) → commit. Then show user. Don't push.
+
+## STATUS 15 Dec 2026 — BUILD COMPLETE (branch `labs`, NOT pushed, NOT merged)
+
+### Features implemented
+- Meridian at `#/labs`, mounted outside AppShell. Own tokens (`--lb-*`), fonts (Barlow Semi Condensed + Source Serif 4, embedded), and IndexedDB `lifeos-labs`.
+- Today Day Sheet:
+  - template headline (not AI), Fit %, Day Strip with energy relief, plan line and now-needle;
+  - departures table, Time/Money/Body columns, Carried, Proof habits, Goal, Echoes;
+  - P = set plan, R = Reflow preview with spill and undo.
+- The Line:
+  - Day and Days (3–14) zoom with drag-to-schedule, Inspector and lenses (Time/Money/Body/Focus);
+  - Month, Quarter and Year Ribbon with the loupe;
+  - capacity rule and Reflow.
+- Shelf (panel, page, phone bottom sheet), Ctrl/⌘K command bar with natural-language parse, and the timer pill.
+- Review: Close day, weekly review, compare strips, ledger. Rhythm/Life status and the Day Dial.
+- Sample week with one-click clear. Night sheet, reduced motion, 1440/1024/768/390 layouts.
+- Writes to Life OS are limited to ticking a task done/undone and adding a task, both through the existing writers.
+- Integration boundaries are labelled "Not in this preview" (e.g. Google sync).
+
+### Files modified outside `src/features/labs/`
+- `src/lib/router.svelte.ts`, `src/App.svelte`
+- `src/features/shell/AppShell.svelte` (sidebar link OFF by default, plus a More-sheet row), `src/features/shell/CommandPalette.svelte`, `src/features/settings/Settings.svelte`
+- `package.json`, `package-lock.json` (2 OFL font packages), `scripts/check-singlefile.mjs`, `.github/workflows/app-e2e.yml` (labs step)
+- Tests: `tests/unit/labs-*`, `tests/e2e/labs.mjs`
+
+### Isolation proof (Verify phase)
+- 245 screenshots × 2 builds (main vs labs): 7 looks × 16 pages at 1440/390, plus the palette and the More sheet.
+- The only real differences are the agreed entry points (Settings card, More-sheet row). With those removed, everything is byte-identical to `main`; the remaining differences were timing noise and passed on re-check.
+- check: 0 errors. vitest: 814/814. e2e: 21 suites pass (pickers and study are flaky, pass on re-run).
+
+### Known issues
+- `dist/index.html` grows 2180 KB → 3016 KB because Meridian is bundled; no lazy loading in the single-file build.
+- Year ribbon is mostly empty until days are closed.
+- Phone About popover isn't anchored to its tag.
+- Phone drag and the phone timer menu are not covered by automated screenshots.
+- Sample week has no Proof-habit data.
+
+### Remaining tasks / exact next steps
+1. User reviews Meridian (run `npm run build`, open `dist/index.html` → Settings → Meridian · preview, or `#/labs`).
+2. On approval: merge `labs` into `main`, push, watch CI. Etsy files are only updated after the user approves (per standing rule).
+3. Optional: a second art-direction polish round; trim the bundle size.

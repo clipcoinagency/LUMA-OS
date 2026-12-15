@@ -1,11 +1,13 @@
 <script lang="ts">
   // Carried decisions (DESIGN §5.26 right column, item 4; week "Carry into next week"): every unfinished planned item
   // with a 3-way control Tomorrow | Shelf | Drop. The default (Tomorrow while it fits tomorrow's capacity, otherwise
-  // Shelf) is marked with a 1px ink underline. Keys T, S, D act on the focused row; ←/→ move inside a row.
+  // Shelf) is marked with a small accent dash. Keys T, S, D act on the focused row; ←/→ move inside a row.
+  // Glass: each control is a pill well with a white thumb that glides to the choice (ui/glide.ts).
   // Nothing is written until the parent applies the choices (Close the day / Carry decisions).
   import type { CarryChoice, CarryRow } from './close';
   import { fmtDur, hm } from '../logic/time';
   import { labsKeys } from '../keys.svelte';
+  import { glide } from '../ui/glide';
 
   let { rows, choices, defaults, target, onchoose, touch = false }: {
     rows: CarryRow[];
@@ -57,7 +59,9 @@
       <span class="lb-cy-sq lb-a-{r.item.area}" aria-hidden="true"></span>
       <span class="lb-cy-txt"><span class="lb-cy-t">{r.item.title}</span><span class="lb-cy-s">{sub(r)}</span></span>
       <span class="lb-cy-d">{fmtDur(r.durMin)}</span>
-      <span class="lb-cy-seg" role="radiogroup" aria-label="Carry {r.item.title}" tabindex="-1" onkeydown={(e) => arrows(e, r.item.id)}>
+      <span class="lb-cy-seg" role="radiogroup" aria-label="Carry {r.item.title}" tabindex="-1" onkeydown={(e) => arrows(e, r.item.id)}
+        use:glide={{ sel: '[aria-checked="true"]', key: choices[r.item.id] }}>
+        <i class="lb-thumb" aria-hidden="true"></i>
         {#each OPTS as o (o.v)}
           <button type="button" role="radio" aria-checked={choices[r.item.id] === o.v} tabindex={choices[r.item.id] === o.v ? 0 : -1}
             class:lb-cy-def={defaults.get(r.item.id) === o.v} title={o.v === 'drop' ? dropTitle(r) : `${label(o.v)} · ${o.key}`}
@@ -72,31 +76,46 @@
   .lb-cy { list-style: none; margin: 0; padding: 0; container-type: inline-size; }
   /* a wide column (tablet, Week review on one column): the control sits on the item's line */
   @container (min-width: 600px) {
-    .lb-cy-row { grid-template-columns: 9px minmax(0, 1fr) auto 320px; grid-template-areas: 'sq txt dur seg'; column-gap: 16px; }
+    .lb-cy-row { grid-template-columns: 10px minmax(0, 1fr) auto 320px; grid-template-areas: 'sq txt dur seg'; column-gap: 16px; }
     .lb-cy-d { align-self: center; margin-top: 0; }
+    .lb-cy-sq { align-self: center; margin-top: 0; }
   }
   .lb-cy-row {
-    display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; grid-template-areas: 'sq txt dur' '. seg seg'; column-gap: 8px; row-gap: 6px;
-    align-items: center; padding: 8px 0; border-bottom: 1px solid var(--lb-rule-2);
+    display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; grid-template-areas: 'sq txt dur' '. seg seg'; column-gap: 10px; row-gap: 8px;
+    align-items: center; padding: 10px 0; border-bottom: 1px solid var(--lb-rule-2);
   }
-  .lb-cy-row:first-child { border-top: 1px solid var(--lb-rule); }
-  .lb-cy-sq { grid-area: sq; width: 9px; height: 9px; box-sizing: border-box; border: 1px solid var(--a); background: var(--at); align-self: start; margin-top: 4px; }
-  .lb-cy-txt { grid-area: txt; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .lb-cy-t { font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-cy-s { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-cy-d { grid-area: dur; font: 400 12.5px/1 var(--lb-f-ui); color: var(--lb-ink-2); align-self: start; margin-top: 2px; }
-  .lb-cy-seg { grid-area: seg; display: inline-grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--lb-rule); background: var(--lb-sheet); }
+  .lb-cy-row:first-child { padding-top: 4px; }
+  .lb-cy-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .lb-cy-sq { grid-area: sq; width: 8px; height: 8px; margin: 5px 0 0 1px; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 0 0 3px var(--at); align-self: start; }
+  .lb-cy-txt { grid-area: txt; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .lb-cy-t { font: 500 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-cy-s { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-cy-d { grid-area: dur; font: 500 12.5px/1 var(--lb-f-ui); color: var(--lb-ink-2); align-self: start; margin-top: 3px; }
+  /* the 3-way control: a pill well with a gliding white thumb (GLASS.md §9.2, LbSegmented's recipe) */
+  .lb-cy-seg {
+    grid-area: seg; position: relative; display: inline-grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px;
+    border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+  }
+  .lb-cy-seg .lb-thumb {
+    position: absolute; left: 0; top: 2px; bottom: 2px; width: var(--gw, 0px); transform: translateX(var(--gx, 0px)); opacity: var(--go, 0);
+    border-radius: var(--lb-r-pill); background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); pointer-events: none;
+    transition: transform var(--lb-d-panel) var(--lb-ease-spring), width var(--lb-d-panel) var(--lb-ease-spring), opacity var(--lb-d-hover) var(--lb-ease);
+  }
   .lb-cy-seg button {
-    position: relative; height: 26px; padding: 0 8px; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; cursor: pointer;
-    color: var(--lb-ink-2); font: 400 12px/1 var(--lb-f-ui); transition: background-color var(--lb-d-step) var(--lb-ease);
+    position: relative; z-index: 1; height: 28px; padding: 0 10px; margin: 0; border: 0; border-radius: var(--lb-r-pill); box-shadow: none; background: transparent; cursor: pointer;
+    color: var(--lb-ink-2); font: 500 12px/1 var(--lb-f-ui);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-cy-seg button + button { border-left: 1px solid var(--lb-rule); }
-  .lb-cy-seg button:hover { background: var(--lb-page-2); }
-  /* the default choice: a 1px ink underline (§5.26) */
-  .lb-cy-seg button.lb-cy-def::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 4px; border-bottom: 1px solid var(--lb-ink); }
-  .lb-cy-seg button[aria-checked='true'] { background: var(--lb-ink); color: var(--lb-on-ink); font-weight: 600; }
-  .lb-cy-seg button[aria-checked='true'].lb-cy-def::after { border-color: var(--lb-on-ink); }
-  .lb-cy-touch .lb-cy-seg button { height: 44px; font-size: 14px; }
-  .lb-cy-touch .lb-cy-t { font-size: 13.5px; }
+  .lb-cy-seg button:not([aria-checked='true']):hover { background: var(--lb-fill-1); color: var(--lb-ink); }
+  .lb-cy-seg button:active { transform: scale(var(--lb-press)); }
+  /* the default choice: a short accent dash under the label (§5.26) */
+  .lb-cy-seg button.lb-cy-def::after {
+    content: ''; position: absolute; left: 50%; bottom: 3px; width: 12px; height: 2px; margin-left: -6px; border-radius: var(--lb-r-pill); background: var(--lb-accent);
+    opacity: .7;
+  }
+  .lb-cy-seg button[aria-checked='true'] { color: var(--lb-ink); font-weight: 600; }
+  .lb-cy-touch .lb-cy-seg button { height: 40px; font-size: 14px; }
+  .lb-cy-touch .lb-cy-seg { padding: 2px; }
+  .lb-cy-touch .lb-cy-t { font-size: 14px; }
   .lb-cy-touch .lb-cy-s { font-size: 12px; }
 </style>

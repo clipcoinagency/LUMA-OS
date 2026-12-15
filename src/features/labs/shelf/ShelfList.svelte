@@ -3,7 +3,7 @@
   // head ("Shelf · 11 unplaced · 4h 05m" + the four sorts), grouped rows and the add line.
   //  - Rows are drag sources (desktop: `draggable`, phone/tablet touch: a 350 ms long-press), roving focus with ↑/↓.
   //  - Enter on a row starts keyboard placement on the Line (§8.7); Del drops it; a click opens "Place in a gap".
-  //  - While a row is lifted it stays as a held-hatch placeholder ("Lifted · placing on Tue 17:00").
+  //  - While a row is lifted it stays as an empty dashed slot ("Lifted · placing on Tue 17:00").
   //  - The add line uses the command-bar parser with live token underlines; Enter files to the Shelf (or places it,
   //    when the text has a time).
   import { meridian } from '../data/store.svelte';
@@ -189,8 +189,9 @@
   </div>
 
   <form class="lb-sl-add" onsubmit={(e) => { e.preventDefault(); void submitAdd(); }}>
-    {#if variant === 'panel'}<LbKey keys="N" />{/if}
+    <svg class="lb-sl-plus" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
     <TokenField bind:value={addText} bind:inputEl={addEl} today={meridian.today} label="Add to the Shelf" placeholder={'Type to add · "call Mum sat 6pm 20m"'} onkeydown={addKey} />
+    {#if variant === 'panel'}<LbKey keys="N" />{/if}
   </form>
   <p class="lb-sr" aria-live="polite">{said}</p>
 </div>
@@ -223,80 +224,119 @@
 </LbPopover>
 
 <style>
-  .lb-sl { display: flex; flex-direction: column; min-height: 0; height: 100%; background: var(--lb-page); color: var(--lb-ink); }
-  .lb-sl-phone { height: auto; background: var(--lb-sheet); }
-  .lb-sl-over { outline: 2px dashed var(--lb-ink); outline-offset: -6px; }
+  /* glass (GLASS.md §9.7): the list sits on whatever glass holds it (the docked L1 panel, the tablet drawer or the phone
+     sheet) and draws no page colour of its own. Rows are L2 cards with no blur; the add line is an input well. */
+  .lb-sl {
+    display: flex; flex-direction: column; min-height: 0; height: 100%; color: var(--lb-ink); border-radius: inherit;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-sl-phone { height: auto; }
+  /* a block held over the Shelf: the whole list lights up in the accent tint */
+  .lb-sl-over { background: var(--lb-accent-t); box-shadow: inset 0 0 0 2px var(--lb-accent-glow); }
 
-  .lb-sl-head { flex: none; padding: 12px 16px 10px; border-bottom: 1px solid var(--lb-ink); }
-  .lb-sl-title { display: flex; align-items: baseline; gap: 10px; }
-  .lb-sl-h { font: 600 15px/1.25 var(--lb-f-ui); }
-  .lb-sl-sum { margin-left: auto; font: 400 12px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; }
-  .lb-sl-hide { align-self: center; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; cursor: pointer; }
-  .lb-sl-sort { margin-top: 10px; }
+  .lb-sl-head { flex: none; padding: 16px 16px 12px; }
+  .lb-sl-title { display: flex; align-items: center; gap: 10px; min-height: 26px; }
+  .lb-sl-h { font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-sl-sum { margin-left: auto; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
+  .lb-sl-hide {
+    flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -2px -4px -2px 0; padding: 0; border: 0; border-radius: var(--lb-r-pill);
+    background: none; box-shadow: none; cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-sl-hide:hover { background: var(--lb-fill-2); }
+  .lb-sl-hide:active { transform: scale(var(--lb-press)); }
+  .lb-sl-sort { margin-top: 12px; }
   .lb-sl-close { align-self: center; margin: -8px -8px -8px 4px; }
-  .lb-sl-sort-pad { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--lb-rule-2); }
+  .lb-sl-sort-pad { margin: 0; padding: 2px 14px 10px; }
   .lb-sl-sort :global(.lb-seg) { display: flex; width: 100%; }
   .lb-sl-sort :global(.lb-seg button) { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding: 0 6px; }
 
+  /* keyboard placement in progress: an accent-tint card that slides in under the head */
   .lb-sl-placing {
-    flex: none; display: grid; gap: 4px; padding: 8px 16px; border-bottom: 1px solid var(--lb-rule); background: var(--lb-sheet);
-    font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2);
+    flex: none; display: grid; gap: 6px; margin: 0 10px 8px; padding: 10px 12px; border-radius: var(--lb-r-md);
+    background: var(--lb-accent-t); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-accent-p);
+    font: 400 12px/1.35 var(--lb-f-ui); color: var(--lb-ink-2);
+    animation: lb-sl-in var(--lb-d-panel) var(--lb-ease-out) both;
   }
-  .lb-sl-pl-t b { color: var(--lb-ink); font-weight: 600; }
-  .lb-sl-pl-k { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11px; color: var(--lb-ink-3); }
+  .lb-sl-pl-t b { color: var(--lb-ink); font-weight: 650; }
+  .lb-sl-pl-k { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; color: var(--lb-ink-3); }
 
-  .lb-sl-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-  .lb-sl-phone .lb-sl-list { overflow: visible; }
-  .lb-sl-empty { padding: 16px; font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-sl-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 10px 6px; }
+  .lb-sl-phone .lb-sl-list { overflow: visible; padding: 0 12px 8px; }
+  .lb-sl-empty {
+    margin: 4px 0; padding: 18px 14px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); text-align: center;
+    font: 500 var(--lb-t-body) var(--lb-f-ui); color: var(--lb-ink-2);
+  }
+  .lb-sl-group { display: grid; gap: 5px; }
   .lb-sl-glabel {
-    display: flex; justify-content: space-between; gap: 8px; padding: 10px 16px 4px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: .01em;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 4px 2px 6px;
+    font: 600 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3);
+  }
+  .lb-sl-glabel span:last-child {
+    display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill);
+    background: var(--lb-fill-1); font: 600 10.5px/1 var(--lb-f-ui); color: var(--lb-ink-3);
   }
 
+  /* a Shelf card: L2 glass, a soft area dot, lifts a pixel under the pointer, presses in */
   .lb-sl-row {
-    display: grid; grid-template-columns: 10px 1fr auto; column-gap: 9px; align-items: start; padding: 6px 16px; border-bottom: 1px solid var(--lb-rule-2);
-    cursor: grab; outline-offset: -2px; transition: background-color var(--lb-d-step) var(--lb-ease); -webkit-user-select: none; user-select: none;
-    -webkit-touch-callout: none;
+    display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; padding: 9px 12px; box-sizing: border-box;
+    border: 1px solid transparent; border-radius: var(--lb-r-md);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-sl-row:hover { background: var(--lb-sheet); }
-  .lb-sl-sq { display: block; width: 9px; height: 9px; margin-top: 3px; border: 1.5px solid var(--a); box-sizing: border-box; }
-  .lb-sl-pri .lb-sl-sq { background: var(--a); }
-  .lb-sl-main { display: grid; min-width: 0; }
-  .lb-sl-t { font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lb-sl-bang { font-weight: 600; margin-right: 3px; }
-  .lb-sl-s { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .01em; }
-  .lb-sl-d { display: grid; justify-items: end; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .lb-sl-fit { color: var(--lb-ink); font-weight: 600; }
+  .lb-sl-row:hover { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); transform: translateY(var(--lb-lift)); }
+  .lb-sl-row:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-sl-sq { display: block; width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--at); box-shadow: inset 0 0 0 1.5px var(--a); }
+  .lb-sl-pri .lb-sl-sq { background: var(--a); box-shadow: 0 0 0 3px var(--at); }
+  .lb-sl-main { display: grid; gap: 1px; min-width: 0; }
+  .lb-sl-t { font: 500 13px/1.35 var(--lb-f-ui); color: var(--lb-ink); letter-spacing: -.004em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-sl-bang { font-weight: 700; margin-right: 3px; color: var(--a); }
+  .lb-sl-s { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-sl-d { display: grid; justify-items: end; gap: 1px; font: 500 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lb-sl-fit { color: var(--lb-ink); font-weight: 650; }
   .lb-sl-nofit { color: var(--lb-ink-3); }
-  .lb-sl-nogap { font-size: 11px; font-weight: 400; color: var(--lb-ink-3); }
-  /* held placeholder while the card is lifted (§3.6 held hatch) */
-  .lb-sl-lifted { background: repeating-linear-gradient(135deg, var(--lb-page-3) 0 1px, transparent 1px 5px); cursor: grabbing; }
-  .lb-sl-lifted:hover { background: repeating-linear-gradient(135deg, var(--lb-page-3) 0 1px, transparent 1px 5px); }
-  .lb-sl-lifted .lb-sl-t, .lb-sl-lifted .lb-sl-d { color: var(--lb-ink-3); font-weight: 400; }
-  .lb-sl-lifted .lb-sl-sq { opacity: .4; }
-
-  .lb-sl-add {
-    flex: none; display: flex; align-items: center; gap: 8px; height: 30px; margin: 12px 16px 16px; padding: 0 8px; border: 1px dashed var(--lb-ink-4);
-    background: var(--lb-page);
+  .lb-sl-nogap { font: 500 10.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
+  /* the card's place while it is lifted: an empty dashed slot */
+  .lb-sl-lifted, .lb-sl-lifted:hover, .lb-sl-lifted:active {
+    background: var(--lb-fill-1); border: 1px dashed var(--lb-edge-3); box-shadow: none; transform: none; cursor: grabbing;
   }
-  .lb-sl-add:focus-within { border-style: solid; border-color: var(--lb-ink); background: var(--lb-sheet); }
+  .lb-sl-lifted .lb-sl-t, .lb-sl-lifted .lb-sl-d { color: var(--lb-ink-3); font-weight: 500; }
+  .lb-sl-lifted .lb-sl-sq { opacity: .45; }
 
-  .lb-sl-mh { padding: 2px 12px 6px; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-sl-mh b { color: var(--lb-ink); font-weight: 600; }
-  .lb-sl-mcap { padding: 2px 12px 4px; font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-2); }
+  /* the add line: an input well; focus turns it into white glass with the accent ring */
+  .lb-sl-add {
+    flex: none; display: flex; align-items: center; gap: 8px; height: 36px; margin: 6px 10px 12px; padding: 0 6px 0 12px; box-sizing: border-box;
+    border-radius: var(--lb-r-md); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-sl-add:hover { background: var(--lb-fill-2); }
+  .lb-sl-add:focus-within { background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
+  .lb-sl-plus { flex: none; display: block; color: var(--lb-ink-3); transition: color var(--lb-d-hover) var(--lb-ease); }
+  .lb-sl-add:focus-within .lb-sl-plus { color: var(--lb-accent-ink); }
+
+  /* the "Place in a gap" menu (inside the L3 popover: rows are inset 6 + padded 10, so text lines up at 16) */
+  .lb-sl-mh { padding: 4px 16px 8px; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-sl-mh b { color: var(--lb-ink); font-weight: 650; }
+  .lb-sl-mcap { padding: 4px 16px 4px; font: 600 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-sl-mrow { text-decoration: none; }
   .lb-sl-mt { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .lb-sl-mx { margin-left: auto; font-size: 11px; color: var(--lb-ink-3); }
-  .lb-sl-mnone { padding: 2px 12px 6px; font: 400 12px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-sl-mx { margin-left: auto; font-size: 11.5px; color: var(--lb-ink-3); }
+  .lb-sl-mnone { padding: 2px 16px 6px; font: 400 12px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  /* phone and tablet: 44+ touch rows */
-  .lb-sl-phone .lb-sl-head { padding: 4px 16px 10px; border-bottom: 0; }
-  .lb-sl-phone .lb-sl-h { font-size: 16px; }
-  .lb-sl-phone .lb-sl-sum { font-size: 14px; }
-  .lb-sl-phone .lb-sl-row, .lb-sl-drawer .lb-sl-row { min-height: 56px; padding: 9px 16px; align-items: center; }
+  @keyframes lb-sl-in { from { opacity: 0; transform: translateY(-4px); } }
+
+  /* phone and tablet: 56-high touch cards */
+  .lb-sl-phone .lb-sl-head { padding: 4px 16px 10px; }
+  .lb-sl-phone .lb-sl-h { font-size: 17px; }
+  .lb-sl-phone .lb-sl-sum { font-size: 13px; }
+  .lb-sl-phone .lb-sl-row, .lb-sl-drawer .lb-sl-row { min-height: 56px; padding: 9px 14px; align-items: center; border-radius: var(--lb-r-lg); }
   .lb-sl-phone .lb-sl-t { font-size: 15px; }
-  .lb-sl-phone .lb-sl-s, .lb-sl-phone .lb-sl-glabel { font-size: 12px; }
+  .lb-sl-phone .lb-sl-s, .lb-sl-phone .lb-sl-glabel { font-size: 12.5px; }
   .lb-sl-phone .lb-sl-d { font-size: 14px; }
-  .lb-sl-phone .lb-sl-sq { width: 11px; height: 11px; margin-top: 0; }
-  .lb-sl-phone .lb-sl-add, .lb-sl-drawer .lb-sl-add { height: 44px; }
+  .lb-sl-phone .lb-sl-sq { width: 12px; height: 12px; margin-top: 0; }
+  .lb-sl-drawer .lb-sl-sq { margin-top: 0; }
+  .lb-sl-phone .lb-sl-add, .lb-sl-drawer .lb-sl-add { height: 44px; border-radius: var(--lb-r-lg); }
+  .lb-sl-phone .lb-sl-add { margin: 6px 12px 14px; }
 </style>

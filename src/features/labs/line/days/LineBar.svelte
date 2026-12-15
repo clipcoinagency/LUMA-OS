@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The Line toolbar (DESIGN §5.17), 46 high on the page fill with a rule under it:
-  //  "Line" 20/600 + the range 13 ink-2 · pager ‹ Today › · the zoom scale (five 64px segments over a 6px bar) ·
+  // The Line toolbar (DESIGN §5.17, GLASS.md §9.7), the top row of the Line's glass frame:
+  //  "Line" 20/650 + the range 13 ink-2 · pager ‹ Today › · the zoom scale (a pill well, gliding glass thumb) ·
   //  in Days zoom a ‹ 7 › days stepper · Lens Time/Money/Body/Focus (L) · Show Plan/Lived/Both · on tablet "Shelf N".
   // Phone: "Line" + "December, week 51" and a compact row (‹ Today ›, Lens menu). Zoom keys 1–5 live in ZoomStage.
   import { meridian } from '../../data/store.svelte';
@@ -14,6 +14,7 @@
   import { MAX_DAYS, MIN_DAYS, phoneSubtitle, rangeTitle, type ShowMode } from './geometry';
   import { daysShown, goToday, lineLive, page, setDaysShown, zoomTo } from './actions.svelte';
   import { viewport } from './viewport.svelte';
+  import { glide } from '../../ui/glide';
 
   const z = $derived(meridian.zoom);
   const n = $derived(daysShown());
@@ -73,14 +74,14 @@
       <LbButton size="sm" label="Next (K)" title="Next (K)" onclick={() => page(1)}>›</LbButton>
     </div>
 
-    <!-- zoom scale: five 64px segments over a 6px bar; the active one is ink -->
-    <div class="lb-sc" role="radiogroup" aria-label="Zoom">
+    <!-- zoom scale: five segments in a pill well; a white glass thumb glides to the active one -->
+    <div class="lb-sc" role="radiogroup" aria-label="Zoom" use:glide={{ sel: '.lb-sc-on', key: z }}>
+      <i class="lb-thumb" aria-hidden="true"></i>
       {#each NAMES as name, i (name)}
         {@const v = (i + 1) as Zoom}
-        <button type="button" class="lb-sc-s" class:lb-sc-on={z === v} class:lb-sc-alt={i % 2 === 1} role="radio" aria-checked={z === v}
+        <button type="button" class="lb-sc-s" class:lb-sc-on={z === v} role="radio" aria-checked={z === v}
           aria-label="{name} (key {v})" tabindex={z === v ? 0 : -1} onclick={() => zoomTo(v)}>
-          <span class="lb-sc-l"><b>{name}</b> {v}</span>
-          <i class="lb-sc-b" aria-hidden="true"></i>
+          <span class="lb-sc-l">{name}</span><span class="lb-sc-k" aria-hidden="true">{v}</span>
         </button>
       {/each}
     </div>
@@ -119,56 +120,78 @@
 {/if}
 
 <style>
+  /* The Line toolbar: the top row of the glass frame (no fill of its own). Title 20/650, the range in ink-2, glass
+     buttons, and pill wells with gliding thumbs for the zoom scale, lens and show (GLASS.md §9.2, §9.7). */
   .lb-lb {
-    display: flex; align-items: center; gap: 16px; min-height: 46px; padding: 0 16px 0 24px; box-sizing: border-box;
-    border-bottom: 1px solid var(--lb-ink); background: var(--lb-page); flex-wrap: nowrap; min-width: 0;
+    display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 0 12px 0 20px; box-sizing: border-box;
+    background: transparent; flex-wrap: nowrap; min-width: 0;
   }
-  .lb-lb-tt { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex: 0 1 auto; }
-  /* doubled class: the 20/600 title holds against the looks' heading rules (the guarded reset takes weight from --lb-h-weight) */
-  .lb-lb-h.lb-lb-h { --lb-h-weight: 600; margin: 0; font: 600 20px/1.2 var(--lb-f-ui); --lb-h-color: var(--lb-ink); color: var(--lb-ink); letter-spacing: -.005em; }
-  .lb-lb-r { font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-lb-tt { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 0 1 auto; }
+  /* doubled class: the 20/650 title holds against the looks' heading rules (the guarded reset takes weight from --lb-h-weight) */
+  .lb-lb-h.lb-lb-h {
+    --lb-h-weight: 650; --lb-h-track: var(--lb-track-display); margin: 0; font: 650 20px/1.2 var(--lb-f-ui);
+    --lb-h-color: var(--lb-ink); color: var(--lb-ink); letter-spacing: var(--lb-track-display);
+  }
+  .lb-lb-r { font: 500 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-lb-pg, .lb-lb-st { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-  .lb-lb-n { min-width: 22px; text-align: center; font: 600 13px/1 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-lb-st { padding: 2px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-lb-n { min-width: 22px; text-align: center; font: 650 13px/1 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-lb-sp { flex: 1; min-width: 0; }
   .lb-lb-lens, .lb-lb-show { display: inline-flex; align-items: center; gap: 8px; flex: none; position: relative; }
-  .lb-lb-lab { display: inline-flex; align-items: center; gap: 5px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  /* a money underline hint under the lens when bills or paydays are in range and the lens is not Money (§5.17) */
-  .lb-lb-hint::after { content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 2px; background: var(--lb-a-money); }
-
-  .lb-sc { display: inline-flex; flex: none; }
-  .lb-sc-s {
-    display: grid; grid-template-rows: 14px 6px; gap: 3px; width: 64px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-    cursor: pointer; text-align: center;
+  .lb-lb-lab { display: inline-flex; align-items: center; gap: 5px; font: 500 11.5px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  /* a money dot on the lens when bills or paydays are in range and the lens is not Money (§5.17) */
+  .lb-lb-hint::after {
+    content: ''; position: absolute; left: 12px; right: 34px; bottom: -6px; height: 3px; border-radius: var(--lb-r-pill);
+    background: var(--lb-a-money); box-shadow: 0 0 6px var(--lb-a-money-g);
   }
-  .lb-sc-l { font: 400 11px/14px var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
-  .lb-sc-l b { font-weight: 400; }
-  .lb-sc-b { display: block; height: 6px; background: var(--lb-sheet); border: 1px solid var(--lb-rule); box-sizing: border-box; transition: background-color var(--lb-d-step) var(--lb-ease); }
-  .lb-sc-alt .lb-sc-b { background: var(--lb-page-3); }
+
+  /* the zoom scale: a pill well; the glass thumb glides to the active zoom */
+  .lb-sc {
+    position: relative; display: inline-flex; align-items: stretch; flex: none; height: 30px; padding: 2px; gap: 2px; box-sizing: border-box;
+    border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+  }
+  .lb-thumb {
+    position: absolute; left: 0; top: 2px; bottom: 2px; width: var(--gw, 0px); transform: translateX(var(--gx, 0px)); opacity: var(--go, 0);
+    border-radius: var(--lb-r-pill); background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); pointer-events: none;
+    transition: transform var(--lb-d-panel) var(--lb-ease-spring), width var(--lb-d-panel) var(--lb-ease-spring), opacity var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-sc-s {
+    position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 58px; margin: 0; padding: 0 10px;
+    border: 0; border-radius: var(--lb-r-pill); background: transparent; box-shadow: none; cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-sc-l { font: 500 12px/1 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; transition: color var(--lb-d-hover) var(--lb-ease); }
+  .lb-sc-k { font: 500 10px/1 var(--lb-f-key); color: var(--lb-ink-3); }
+  .lb-sc-s:not(.lb-sc-on):hover { background: var(--lb-fill-1); }
   .lb-sc-s:hover .lb-sc-l { color: var(--lb-ink); }
-  .lb-sc-on .lb-sc-l { color: var(--lb-ink); }
-  .lb-sc-on .lb-sc-l b { font-weight: 600; }
-  .lb-sc-on .lb-sc-b { background: var(--lb-ink); border-color: var(--lb-ink); }
+  .lb-sc-s:active { transform: scale(var(--lb-press)); }
+  .lb-sc-on .lb-sc-l { color: var(--lb-ink); font-weight: 650; }
+  .lb-sc-on .lb-sc-k { color: var(--lb-accent-ink); }
 
   .lb-lb-h { white-space: nowrap; flex: none; }
   /* tablet: the toolbar wraps to two rows rather than squeezing */
   @media (max-width: 1023px) {
-    .lb-lb:not(.lb-lb-ph) { flex-wrap: wrap; row-gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+    .lb-lb:not(.lb-lb-ph) { flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
     .lb-lb:not(.lb-lb-ph) .lb-lb-sp { display: none; }
   }
   @media (max-width: 1199px) {
-    .lb-lb { gap: 10px; padding: 0 12px 0 16px; }
+    .lb-lb { gap: 10px; padding: 0 10px 0 16px; }
     .lb-lb-r { max-width: 180px; }
-    .lb-sc-s { width: 52px; }
+    .lb-sc-s { min-width: 0; padding: 0 9px; }
+    .lb-sc-k { display: none; }
     .lb-lb-lab { display: none; }
   }
 
-  /* phone: one 48px row — title, week, Today (when away), the view menu (zoom + lens) */
-  .lb-lb-ph { gap: 10px; min-height: 48px; padding: 2px 16px; border-bottom: 1px solid var(--lb-ink); }
-  .lb-lb-ph .lb-lb-h.lb-lb-h { font-size: 18px; }
+  /* phone: one row — title, week, Today (when away), the view menu (zoom + lens) */
+  .lb-lb-ph { gap: 8px; min-height: 52px; padding: 4px 6px 4px 14px; }
+  .lb-lb-ph .lb-lb-h.lb-lb-h { font-size: 19px; }
   .lb-lb-ph .lb-lb-r { font-size: 13px; min-width: 0; }
   .lb-lb-menu {
-    min-height: 44px; margin: 0; padding: 0 10px; border: 1px solid var(--lb-rule); border-radius: 0; background: var(--lb-sheet); box-shadow: none;
-    color: var(--lb-ink); font: 400 14px/1 var(--lb-f-ui); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    color: var(--lb-ink); font: 600 14px/1 var(--lb-f-ui); cursor: pointer; transition: transform var(--lb-d-snap) var(--lb-ease), background-color var(--lb-d-hover) var(--lb-ease);
   }
-  .lb-lb-mh { padding: 4px 12px 2px; font: 600 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); text-transform: uppercase; letter-spacing: .08em; }
+  .lb-lb-menu span { color: var(--lb-ink-3); font-size: 11px; }
+  .lb-lb-menu:active { transform: scale(var(--lb-press)); background: var(--lb-glass-thumb); }
+  .lb-lb-mh { padding: 6px 14px 4px; font: 600 11.5px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
 </style>

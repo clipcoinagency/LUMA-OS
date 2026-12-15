@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Fact columns (DESIGN §5.7): Time, Money and Body as ruled columns on the sheet (desktop/tablet), or as the phone's
+  // Fact cards (DESIGN §5.7): Time, Money and Body as glass cards on the sheet (desktop/tablet), or as the phone's
   // fact rows (§6.3: label | two-line middle | big figure). Values are ink; only drift and "over" use the course colour.
   // Money and Body read Life OS through the store (read-only); the energy tap writes Meridian rhythm only.
   import type { DateKey } from '../types';
@@ -113,38 +113,40 @@
 {/if}
 
 <style>
+  /* Fact cards (GLASS.md §9.7): each sits in an L2 card the page draws — a 15/600 title with ink-3 meta, a big
+     tabular figure, then rows split by soft hairlines. Phone rows are label | two-line middle | figure. */
   .lb-fact { min-width: 0; }
   .lb-fact :where(p, dl, dd) { margin: 0; }
   .lb-fh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; }
-  .lb-fh b { font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-fh span { font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); white-space: nowrap; }
-  .lb-big { display: flex; align-items: baseline; gap: 8px; min-height: 44px; padding-bottom: 10px; white-space: nowrap; overflow: hidden; }
-  .lb-fig { font: 300 var(--lb-t-fig-m) var(--lb-f-ui); letter-spacing: -0.01em; color: var(--lb-ink); }
-  .lb-q { font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); overflow: hidden; text-overflow: ellipsis; }
-  .lb-empty { min-height: 44px; padding-bottom: 10px; font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-empty a, .lb-lnk, .lb-pm a { color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
-  .lb-lnk { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; cursor: pointer; }
-  .lb-rows { border-top: 1px solid var(--lb-rule); }
-  .lb-rows > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 24px; padding: 2px 0; border-bottom: 1px solid var(--lb-rule-2); font: 400 12.5px/1.3 var(--lb-f-ui); }
-  .lb-rows > div:last-child { border-bottom: 0; }
+  .lb-fh b { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-fh span { min-width: 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-big { display: flex; align-items: baseline; gap: 8px; min-height: 42px; padding-bottom: 10px; white-space: nowrap; overflow: hidden; }
+  .lb-fig { font: 600 var(--lb-t-fig-m) var(--lb-f-ui); letter-spacing: -.02em; color: var(--lb-ink); }
+  .lb-q { font: 500 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); overflow: hidden; text-overflow: ellipsis; }
+  .lb-empty { min-height: 42px; padding-bottom: 10px; font: 400 13px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-empty a, .lb-lnk, .lb-pm a { color: var(--lb-accent-ink); font-weight: 500; text-decoration: underline 1px transparent; text-underline-offset: 3px; transition: text-decoration-color var(--lb-d-hover) var(--lb-ease); }
+  .lb-empty a:hover, .lb-lnk:hover, .lb-pm a:hover { text-decoration-color: currentColor; }
+  .lb-lnk { margin: 0; padding: 0; border: 0; border-radius: var(--lb-r-xs); background: none; box-shadow: none; font: inherit; font-weight: 500; cursor: pointer; }
+  .lb-rows { padding: 2px 0 0; }
+  .lb-rows > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 26px; padding: 2px 0; border-top: 1px solid var(--lb-rule-2); font: 400 var(--lb-t-row) var(--lb-f-ui); }
   .lb-rows dt { color: var(--lb-ink-2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-rows dd { font-weight: 600; color: var(--lb-ink); white-space: nowrap; }
-  .lb-rows .lb-en-row { min-height: 28px; }
-  .lb-why { font-weight: 400; color: var(--lb-ink-3); font-size: 11px; }
+  .lb-rows .lb-en-row { min-height: 30px; }
+  .lb-why { font-weight: 400; color: var(--lb-ink-3); font-size: 11.5px; }
   .lb-none { font-weight: 400; color: var(--lb-ink-3); }
   /* course: over capacity and drift (§2.3) */
   .lb-c { color: var(--lb-course); }
   .lb-why.lb-c { color: var(--lb-course); font-weight: 600; }
 
-  /* phone fact rows (§6.3): 62px | 1fr | auto, min 56 high */
+  /* phone fact rows (§6.3): 62px | 1fr | auto, min 56 high, soft hairlines */
   .lb-prow { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; align-items: center; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--lb-rule-2); }
-  .lb-pl { font: 400 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-pl { font: 600 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-pm { display: grid; min-width: 0; font: 400 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-pm > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-pm b { font-weight: 600; color: var(--lb-ink); }
   .lb-pm em { font-style: normal; font-weight: 600; }
   .lb-pr { display: grid; justify-items: end; }
-  .lb-pf { font: 300 var(--lb-t-fig-m) var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-pf { font: 600 var(--lb-t-fig-m) var(--lb-f-ui); letter-spacing: -.02em; color: var(--lb-ink); }
   .lb-pq { font: 400 12px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-prow-en { min-height: 48px; }
 </style>

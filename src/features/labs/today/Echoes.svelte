@@ -1,6 +1,6 @@
 <script lang="ts">
   // Echoes (DESIGN §5.8): up to two things from this date in earlier years (then earlier months) — journal entries
-  // quoted in the user's own words, notes, workouts, finished goals. Serif voice. Read-only.
+  // quoted in the user's own words, notes, workouts, finished goals. Set in the voice. Read-only.
   import type { Echo } from '../logic/echoes';
   import { fmtDateMedium } from '../logic/time';
 
@@ -29,16 +29,21 @@
 {/if}
 
 <style>
+  /* Echoes (GLASS.md §9.7): sits in an L2 card (or a phone panel). Each echo is a quote set in the voice at 14/1.45
+     500, hung on a soft accent bar. */
   .lb-echo { min-width: 0; }
   .lb-echo :where(p) { margin: 0; }
-  .lb-fh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; }
-  .lb-fh b { font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-fh span { font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); white-space: nowrap; }
-  .lb-empty { font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
-  .lb-e { margin: 0; padding: 6px 0 8px; }
-  .lb-e + .lb-e { border-top: 1px solid var(--lb-rule-2); padding-top: 8px; }
-  figcaption { font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
-  blockquote { margin: 3px 0 0; font: 400 var(--lb-t-echo) var(--lb-f-voice); color: var(--lb-ink); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .lb-ph { border-top: 1px solid var(--lb-ink); padding-top: 10px; }
+  .lb-fh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 6px; }
+  .lb-fh b { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-fh span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
+  .lb-empty { font: 400 13px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
+  .lb-e { margin: 0; padding: 6px 0 6px 12px; box-shadow: inset 2px 0 0 var(--lb-accent-p); }
+  .lb-e + .lb-e { margin-top: 8px; }
+  figcaption { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  blockquote {
+    margin: 3px 0 0; font: 500 var(--lb-t-echo) var(--lb-f-voice); letter-spacing: -.005em; color: var(--lb-ink);
+    display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .lb-ph { padding: 2px 0 2px 12px; }
   .lb-ph figcaption { font-size: 12px; }
 </style>

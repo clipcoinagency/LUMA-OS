@@ -1,6 +1,6 @@
 <script lang="ts">
   // The Shelf beside the Line (DESIGN §5.14, §6.1–6.3). Props are FINAL (CONTRACTS.md): onclose hides the panel (\).
-  //  desktop (≥ 1200): docked, 304 wide, page fill, left ink rule; fills the height LinePage gives it.
+  //  desktop (≥ 1200): docked, 304 wide, an L1 glass panel floating 8px inside the Line; fills the height LinePage gives it.
   //  tablet (768–1199): a 304 overlay drawer from the right (not modal, so the grid stays usable); Esc closes it, and
   //    it closes itself once a lifted card leaves it.
   //  phone (< 768): a bottom sheet peeking at 196 px (head + 2 rows) above the nav; half / full by the handle. A
@@ -67,12 +67,17 @@
 {/if}
 
 <style>
+  /* desktop: an L1 glass side panel floating 8px inside the Line (GLASS.md §9.7) — the same material as the Inspector
+     and the Day Sheet. Its corners clip the list, so the rows scroll under a rounded edge. */
   .lb-shp {
-    display: flex; flex-direction: column; width: 304px; max-width: 100%; height: 100%; min-height: 0;
-    background: var(--lb-page); border-left: 1px solid var(--lb-ink);
+    display: flex; flex-direction: column; flex: none; width: 304px; max-width: 100%; min-height: 0; margin: 8px 8px 8px 0; box-sizing: border-box;
+    border-radius: var(--lb-r-xl); overflow: hidden;
+    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
   }
   .lb-shp-fill { display: flex; flex-direction: column; min-height: 100%; }
-  .lb-shp-head { display: flex; align-items: baseline; gap: 10px; padding: 0 16px 10px; }
-  .lb-shp-h { font: 600 16px/1.25 var(--lb-f-ui); }
-  .lb-shp-sum { margin-left: auto; font: 400 14px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the phone sheet's head (the sheet draws its pill handle above it) */
+  .lb-shp-head { display: flex; align-items: baseline; gap: 10px; padding: 2px 18px 12px; }
+  .lb-shp-h { font: 650 var(--lb-t-voice-s) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-shp-sum { margin-left: auto; font: 500 13px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

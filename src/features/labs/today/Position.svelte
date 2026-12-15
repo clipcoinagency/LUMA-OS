@@ -73,26 +73,37 @@
 </div>
 
 <style>
+  /* "You are here" card (GLASS.md §9.7): sits in an L2 card the page draws. A course fix ring, the time as a big
+     tabular figure, what's running with an area-tinted pill progress bar, and an accent-tint Start pill. */
   .lb-pos { min-width: 0; }
   .lb-pos :where(p) { margin: 0; }
-  .lb-lab { display: flex; align-items: center; gap: 6px; font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
+  .lb-lab { display: flex; align-items: center; gap: 7px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   /* course: the position-fix mark is "now" (§2.3) */
-  .lb-fix circle { fill: var(--lb-sheet); stroke: var(--lb-course); stroke-width: 1.5; }
+  .lb-fix { overflow: visible; }
+  .lb-fix circle { fill: var(--lb-course-t); stroke: var(--lb-course); stroke-width: 1.5; }
   .lb-fix .lb-dot { fill: var(--lb-course); stroke: none; }
-  .lb-now { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
-  .lb-fig { font: 300 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: -0.01em; color: var(--lb-ink); }
-  .lb-q { font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-now { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; min-width: 0; }
+  .lb-fig { flex: none; font: 600 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: -.02em; color: var(--lb-ink); }
+  .lb-q { min-width: 0; font: 500 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-c { color: var(--lb-course); font-weight: 600; }
-  .lb-run { margin-top: 10px; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-run b { font: 600 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-prog { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 6px; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-pbar { display: block; height: 5px; background: var(--at); }
-  .lb-pbar i { display: block; height: 100%; background: var(--a); transition: width var(--lb-d-needle) var(--lb-ease); }
-  .lb-free { margin-top: 10px; font: 600 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-start { margin: 6px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--lb-ink); font: 400 13px/1.3 var(--lb-f-ui); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; cursor: pointer; }
-  .lb-start:hover { text-decoration-color: var(--lb-ink); }
-  .lb-k { color: var(--lb-ink-3); text-decoration: none; display: inline-block; }
-  .lb-next { margin-top: 8px; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-run { margin-top: 12px; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-run b { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-prog { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 8px; font: 500 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-pbar { display: block; height: 6px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--at); }
+  .lb-pbar i { display: block; height: 100%; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 0 8px var(--ag); }
+  .lb-free { margin-top: 12px; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-start {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; max-width: 100%; margin: 10px 0 0; padding: 0 13px; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); color: var(--lb-accent-ink); font: 600 12.5px/1 var(--lb-f-ui);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-start::before { content: ''; flex: none; width: 0; height: 0; border-style: solid; border-width: 4.5px 0 4.5px 7px; border-color: transparent transparent transparent currentColor; }
+  .lb-start:hover { background: var(--lb-accent-p); transform: translateY(var(--lb-lift)); box-shadow: inset 0 0 0 1px var(--lb-accent-p), 0 6px 16px -8px var(--lb-accent-glow); }
+  .lb-start:active { transform: scale(var(--lb-press)); }
+  .lb-k { font-weight: 500; color: var(--lb-accent-ink); opacity: .75; }
+  .lb-next { margin-top: 10px; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-next b { color: var(--lb-ink); font-weight: 600; }
-  .lb-next a { color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
+  .lb-next a { color: var(--lb-accent-ink); font-weight: 500; text-decoration: underline 1px transparent; text-underline-offset: 3px; transition: text-decoration-color var(--lb-d-hover) var(--lb-ease); }
+  .lb-next a:hover { text-decoration-color: currentColor; }
 </style>

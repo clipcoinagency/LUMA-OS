@@ -1,7 +1,8 @@
 <script lang="ts">
   // Week review: the plan-accuracy grid (DESIGN §5.26 "Week review"): 7 days × waking hours. Each cell is the kept
   // share of the planned minutes due in that hour, in 5 course steps (the plan's colour — the one data scale drawn in
-  // magenta, §5.24); an empty cell had no plan. Days ahead are dotted. The week table under it is the text version.
+  // magenta, §5.24); an empty cell had no plan (a neutral well). Days ahead are dashed. The week table under it is the
+  // text version. Glass: rounded-xs cells on a 3px gap, today as an accent-tint row head.
   import type { DateKey } from '../types';
   import { accuracyStep } from './close';
   import { dayNum, weekdayShort } from '../logic/time';
@@ -45,41 +46,43 @@
 
 <style>
   .lb-ag {
-    display: grid; grid-template-columns: 64px repeat(var(--lb-ag-n), minmax(0, 1fr)) 44px; gap: 2px; align-items: stretch;
+    display: grid; grid-template-columns: 64px repeat(var(--lb-ag-n), minmax(0, 1fr)) 44px; gap: 3px; align-items: stretch;
   }
-  .lb-ag-corner { min-height: 14px; }
-  .lb-ag-kh { font: 400 11px/14px var(--lb-f-ui); color: var(--lb-ink-3); text-align: right; }
-  .lb-ag-h { font: 400 11px/14px var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; overflow: visible; border-left: 1px solid transparent; }
-  .lb-ag-h3 { border-left-color: var(--lb-ink-4); padding-left: 2px; }
+  .lb-ag-corner { min-height: 16px; }
+  .lb-ag-kh { font: 500 var(--lb-t-meta) var(--lb-f-ui); line-height: 16px; color: var(--lb-ink-3); text-align: right; }
+  .lb-ag-h { font: 400 var(--lb-t-meta) var(--lb-f-ui); line-height: 16px; color: var(--lb-ink-3); white-space: nowrap; overflow: visible; }
+  .lb-ag-h3 { padding-left: 1px; }
   .lb-ag-day {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 4px; height: 26px; margin: 0; padding: 0 8px 0 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-    font: 400 12px/26px var(--lb-f-ui); color: var(--lb-ink-2); cursor: pointer; text-align: left;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 4px; height: 26px; margin: 0; padding: 0 8px; border: 0; border-radius: var(--lb-r-sm);
+    background: none; box-shadow: none; font: 500 12px/26px var(--lb-f-ui); color: var(--lb-ink-3); cursor: pointer; text-align: left;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease);
   }
-  .lb-ag-day b { font-weight: 400; color: var(--lb-ink); }
-  .lb-ag-day:hover b, .lb-ag-day:hover span { text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
-  .lb-ag-today b, .lb-ag-today span { font-weight: 600; color: var(--lb-ink); }
-  .lb-ag-sel { box-shadow: inset 3px 0 0 var(--lb-ink); padding-left: 6px; }
-  .lb-ag-c { display: block; height: 26px; box-sizing: border-box; }
-  .lb-ag-k { font: 600 12px/26px var(--lb-f-ui); color: var(--lb-ink); text-align: right; }
-  /* the plan's colour as the accuracy scale (§5.24 "Plan accuracy": course-t → course in 5 steps) */
+  .lb-ag-day b { font-weight: 500; color: var(--lb-ink); }
+  .lb-ag-day:hover { background: var(--lb-fill-1); color: var(--lb-ink); }
+  .lb-ag-today, .lb-ag-today:hover { background: var(--lb-accent-t); color: var(--lb-accent-ink); }
+  .lb-ag-today b { font-weight: 650; color: var(--lb-accent-ink); }
+  .lb-ag-sel { box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
+  .lb-ag-c { display: block; height: 26px; box-sizing: border-box; border-radius: var(--lb-r-xs); }
+  .lb-ag-k { font: 600 12.5px/26px var(--lb-f-ui); color: var(--lb-ink); text-align: right; }
+  /* the plan's colour as the accuracy scale (§5.24 "Plan accuracy": course tint → course in 5 soft steps) */
   .lb-ag-s1 { background: var(--lb-course-t); }
-  .lb-ag-s2 { background: var(--lb-course); opacity: .3; }
-  .lb-ag-s3 { background: var(--lb-course); opacity: .5; }
-  .lb-ag-s4 { background: var(--lb-course); opacity: .74; }
-  .lb-ag-s5 { background: var(--lb-course); }
-  .lb-ag-none { border: 1px solid var(--lb-rule-2); background: var(--lb-sheet); }
-  .lb-ag-ahead { border: 1px dotted var(--lb-ink-4); background: transparent; }
-  .lb-ag-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 10px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-ag-sw { display: inline-block; width: 18px; height: 9px; box-sizing: border-box; }
+  .lb-ag-s2 { background: var(--lb-course-p); }
+  .lb-ag-s3 { background: var(--lb-course); opacity: .48; }
+  .lb-ag-s4 { background: var(--lb-course); opacity: .72; }
+  .lb-ag-s5 { background: var(--lb-course); box-shadow: var(--lb-hi-soft); }
+  .lb-ag-none { background: var(--lb-fill-1); }
+  .lb-ag-ahead { border: 1px dashed var(--lb-edge-3); background: transparent; }
+  .lb-ag-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 12px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-ag-sw { display: inline-block; width: 16px; height: 10px; box-sizing: border-box; border-radius: var(--lb-r-xs); }
   .lb-ag-sw.lb-ag-none, .lb-ag-sw.lb-ag-ahead { margin-left: 8px; }
   .lb-ag-sw.lb-ag-s1 { margin-left: 8px; }
   @media (max-width: 767px) {
-    .lb-ag { grid-template-columns: 52px repeat(var(--lb-ag-n), minmax(0, 1fr)) 38px; gap: 1px; }
+    .lb-ag { grid-template-columns: 52px repeat(var(--lb-ag-n), minmax(0, 1fr)) 38px; gap: 2px; }
     .lb-ag-h, .lb-ag-kh { font-size: 12px; }
-    .lb-ag-h:not(.lb-ag-h3) { border: 0; }
     .lb-ag-c, .lb-ag-day { height: 32px; line-height: 32px; }
+    .lb-ag-c { border-radius: var(--lb-r-xs); }
     .lb-ag-k { line-height: 32px; font-size: 12px; }
-    .lb-ag-day { font-size: 12px; padding-right: 4px; }
+    .lb-ag-day { font-size: 12px; padding: 0 4px; }
     .lb-ag-legend { font-size: 12px; }
   }
 </style>

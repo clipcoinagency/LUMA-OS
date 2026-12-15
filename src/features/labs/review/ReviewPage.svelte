@@ -50,7 +50,8 @@
 </div>
 
 <style>
-  .lb-rp { padding: 12px 24px 24px; }
-  @media (max-width: 1199px) { .lb-rp { padding: 12px 16px 24px; } }
-  @media (max-width: 767px) { .lb-rp { padding: 8px 0 16px; } .lb-rp :global(.lb-sheet) { border-left: 0; border-right: 0; } }
+  /* the Review page: one L1 glass panel (LbSheet) on the sky, inset like the notice strips (GLASS.md §9.4) */
+  .lb-rp { padding: 10px 24px 28px; }
+  @media (max-width: 1199px) { .lb-rp { padding: 10px 16px 24px; } }
+  @media (max-width: 767px) { .lb-rp { padding: 8px 8px 16px; } }
 </style>

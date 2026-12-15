@@ -56,31 +56,47 @@
 </div>
 
 <style>
-  .lb-mm { padding: 12px 16px 12px; border-bottom: 1px solid var(--lb-ink); }
-  .lb-mm-head { display: flex; align-items: center; justify-content: space-between; height: 24px; margin-bottom: 6px; }
-  .lb-mm-t { font: 600 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
+  /* The mini month: an L2 glass card at the top of the Day rail. The selected day is an accent pill, today accent ink
+     with a soft ring; each date carries a rounded capacity pill (course when over). */
+  .lb-mm {
+    padding: 10px 8px 10px; border-radius: var(--lb-r-lg); background: var(--lb-glass-2);
+    box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+  }
+  .lb-mm-head { display: flex; align-items: center; justify-content: space-between; height: 26px; margin: 0 0 6px; padding: 0 2px 0 6px; }
+  .lb-mm-t { font: 650 13px/1.3 var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-mm-head .lb-mm-t { order: -1; margin-right: auto; }
   .lb-mm-pg {
-    width: 24px; height: 24px; margin: 0; padding: 0; border: 1px solid var(--lb-rule); border-radius: 0; background: var(--lb-sheet); box-shadow: none;
-    color: var(--lb-ink-2); font: 400 14px/1 var(--lb-f-ui); cursor: pointer;
+    width: 26px; height: 26px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none;
+    color: var(--lb-ink-2); font: 500 15px/1 var(--lb-f-ui); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-mm-pg:hover { background: var(--lb-page-2); color: var(--lb-ink); }
-  .lb-mm-grid { display: grid; gap: 0; outline: none; }
-  .lb-mm-row { display: grid; grid-template-columns: repeat(7, 1fr); }
-  .lb-mm-wd { height: 18px; text-align: center; font: 400 11px/18px var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-mm-pg:hover { background: var(--lb-fill-2); color: var(--lb-ink); }
+  .lb-mm-pg:active { transform: scale(var(--lb-press)); }
+  .lb-mm-pg + .lb-mm-t + .lb-mm-pg { margin-left: 2px; }
+  .lb-mm-grid { display: grid; gap: 2px; outline: none; }
+  .lb-mm-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+  .lb-mm-wd { height: 18px; text-align: center; font: 600 10.5px/18px var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-mm-d {
-    display: grid; grid-template-rows: 1fr 3px; width: 100%; height: 28px; margin: 0; padding: 2px 3px 3px; border: 0; border-radius: 0; background: none; box-shadow: none;
-    color: var(--lb-ink); cursor: pointer; transition: background-color var(--lb-d-step) var(--lb-ease);
+    display: grid; grid-template-rows: 1fr 3px; width: 100%; height: 30px; margin: 0; padding: 3px 4px 4px; box-sizing: border-box; border: 0; border-radius: var(--lb-r-sm);
+    background: transparent; box-shadow: none; color: var(--lb-ink); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-mm-d:hover { background: var(--lb-page-2); }
-  .lb-mm-n { font: 400 12px/1 var(--lb-f-ui); align-self: center; text-align: center; }
+  .lb-mm-d:hover { background: var(--lb-fill-2); }
+  .lb-mm-d:active { transform: scale(var(--lb-press)); }
+  .lb-mm-n { font: 500 12px/1 var(--lb-f-ui); align-self: center; text-align: center; }
   .lb-mm-out { color: var(--lb-ink-3); }
-  .lb-mm-today .lb-mm-n { font-weight: 600; }
-  .lb-mm-sel { background: var(--lb-ink); color: var(--lb-on-ink); --lb-focus: var(--lb-on-ink); }
-  .lb-mm-sel:hover { background: var(--lb-ink-hover); }
-  .lb-mm-bar { position: relative; display: block; height: 3px; background: var(--lb-rule-2); }
-  .lb-mm-bar b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--lb-ink-2); }
-  .lb-mm-sel .lb-mm-bar { background: var(--lb-key-on-ink); }
-  .lb-mm-sel .lb-mm-bar b { background: var(--lb-on-ink); }
+  .lb-mm-out .lb-mm-n { font-weight: 400; }
+  .lb-mm-today { box-shadow: inset 0 0 0 1px var(--lb-accent-p); }
+  .lb-mm-today .lb-mm-n { font-weight: 700; color: var(--lb-accent-ink); }
+  .lb-mm-sel, .lb-mm-sel:hover {
+    background: var(--lb-accent-fill); color: var(--lb-on-accent);
+    box-shadow: inset 0 1px 0 var(--lb-spec), 0 6px 14px -6px var(--lb-accent-glow);
+  }
+  .lb-mm-sel .lb-mm-n, .lb-mm-sel.lb-mm-today .lb-mm-n { color: var(--lb-on-accent); font-weight: 700; }
+  .lb-mm-bar { position: relative; display: block; height: 3px; margin: 0 2px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); }
+  .lb-mm-bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--lb-accent-2); }
+  .lb-mm-sel .lb-mm-bar { background: var(--lb-spec-2); }
+  .lb-mm-sel .lb-mm-bar b { background: var(--lb-on-accent); }
   /* course: over capacity (§2.3) */
   .lb-mm-bar.lb-mm-over { background: var(--lb-course-t); }
   .lb-mm-bar.lb-mm-over b { background: var(--lb-course); }

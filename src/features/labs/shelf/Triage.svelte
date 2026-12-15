@@ -1,6 +1,6 @@
 <script lang="ts">
   // Triage (DESIGN §5.15, right column of the Shelf page; a bottom sheet on the phone): one Shelf row at a time.
-  //  - the raw line in serif, editable with the command-bar parser (live token underlines); Enter saves it
+  //  - the raw line in the voice type, editable with the command-bar parser (live token underlines); Enter saves it
   //  - the parse row: Becomes · Amount · Repeats · Next · Area (same as Ctrl K)
   //  - Area and duration quick-sets (Meridian rows only — a Life OS task is read here, never rewritten)
   //  - Today's / tomorrow's gaps as mini strips: click a gap to place the item there
@@ -119,18 +119,30 @@
 </section>
 
 <style>
-  .lb-tr { display: grid; gap: 10px; align-content: start; }
-  .lb-tr-cap { font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-2); padding-bottom: 6px; border-bottom: 1px solid var(--lb-ink); }
-  .lb-tr-kind { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: .01em; }
-  .lb-tr-raw { margin-top: -6px; font: 400 var(--lb-t-echo) var(--lb-f-voice); color: var(--lb-ink); overflow-wrap: anywhere; }
-  .lb-tr-sub { margin-top: -8px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-tr-edit { display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 1px solid var(--lb-rule); background: var(--lb-sheet); }
-  .lb-tr-edit:focus-within { border-color: var(--lb-ink); }
-  .lb-tr-prompt { color: var(--lb-ink-3); }
-  .lb-tr-facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 18px; margin: 0; padding: 8px 0; border-top: 1px solid var(--lb-rule-2); border-bottom: 1px solid var(--lb-rule-2); }
-  .lb-tr-facts div { display: grid; gap: 2px; min-width: 0; }
-  .lb-tr-facts dt { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-tr-facts dd { margin: 0; font: 600 13px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
+  /* glass (GLASS.md §9.7): Triage sits in an L2 card (desktop) or the L3 phone sheet. The line is the voice, the parse
+     facts are small wells, the edit line is an input well, and the actions are LbButtons. */
+  .lb-tr { display: grid; gap: 12px; align-content: start; }
+  .lb-tr-cap { font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-tr-kind {
+    justify-self: start; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--lb-r-pill);
+    background: var(--lb-fill-1); font: 500 11.5px/1 var(--lb-f-ui); color: var(--lb-ink-2);
+  }
+  .lb-tr-raw { margin-top: -2px; font: 550 var(--lb-t-voice-s) var(--lb-f-voice); letter-spacing: var(--lb-track-title); color: var(--lb-ink); overflow-wrap: anywhere; }
+  .lb-tr-sub { margin-top: -8px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-tr-edit {
+    display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 4px 0 12px; box-sizing: border-box; border-radius: var(--lb-r-md);
+    background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-tr-edit:hover { background: var(--lb-fill-2); }
+  .lb-tr-edit:focus-within { background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
+  .lb-tr-prompt { font: 500 16px/1 var(--lb-f-ui); color: var(--lb-ink-3); transition: color var(--lb-d-hover) var(--lb-ease); }
+  .lb-tr-edit:focus-within .lb-tr-prompt { color: var(--lb-accent-ink); }
+  /* the parse facts: five small wells */
+  .lb-tr-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; }
+  .lb-tr-facts div { display: grid; gap: 3px; min-width: 0; padding: 8px 10px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); }
+  .lb-tr-facts dt { font: 500 11px/1.2 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-tr-facts dd { margin: 0; font: 600 13px/1.25 var(--lb-f-ui); color: var(--lb-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lb-tr-when { color: var(--lb-a-work); }
   .lb-tr-repeat { color: var(--lb-a-body); }
   .lb-tr-amount { color: var(--lb-a-money); }
@@ -138,15 +150,20 @@
   .lb-tr-guess { margin-left: 4px; font-weight: 400; font-size: 11px; color: var(--lb-ink-3); }
   .lb-tr-set { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; }
   .lb-tr-set :global(.lb-seg) { flex-wrap: wrap; }
-  .lb-tr-lab { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-tr-gaps { padding-top: 8px; border-top: 1px solid var(--lb-rule-2); }
-  .lb-tr-h { font: 600 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); margin-bottom: 4px; }
-  .lb-tr-h span { font-weight: 400; font-size: 11px; color: var(--lb-ink-3); }
-  .lb-tr-h2 { margin-top: 8px; }
-  .lb-tr-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--lb-rule-2); }
-  .lb-tr-note { display: flex; align-items: center; gap: 8px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-tr-compact { padding: 4px 16px 16px; }
-  .lb-tr-compact .lb-tr-facts { grid-template-columns: repeat(2, auto); }
+  .lb-tr-lab { font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-tr-gaps { padding-top: 12px; border-top: 1px solid var(--lb-rule-2); }
+  .lb-tr-h { font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); margin-bottom: 6px; }
+  .lb-tr-h span { font-weight: 400; font-size: 11.5px; color: var(--lb-ink-3); }
+  .lb-tr-h2 { margin-top: 10px; }
+  .lb-tr-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--lb-rule-2); }
+  .lb-tr-note { display: flex; align-items: center; gap: 8px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-tr-compact { padding: 6px 18px 18px; }
+  .lb-tr-compact .lb-tr-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lb-tr-compact .lb-tr-set { grid-template-columns: 1fr; }
-  @media (max-width: 767px) { .lb-tr-kind, .lb-tr-sub, .lb-tr-facts dt, .lb-tr-lab, .lb-tr-note, .lb-tr-guess, .lb-tr-h span { font-size: 12px; } .lb-tr-facts dd { font-size: 14px; } }
+  @media (max-width: 767px) {
+    .lb-tr-kind, .lb-tr-sub, .lb-tr-facts dt, .lb-tr-lab, .lb-tr-note, .lb-tr-guess, .lb-tr-h span { font-size: 12px; }
+    .lb-tr-facts dd { font-size: 14px; }
+    .lb-tr-kind { height: 26px; }
+    .lb-tr-edit { min-height: 44px; border-radius: var(--lb-r-lg); }
+  }
 </style>

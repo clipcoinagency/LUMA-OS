@@ -188,7 +188,7 @@
     <div class="lb-cmd-scrim" aria-hidden="true" onpointerdown={close}></div>
     <div class="lb-cmd" bind:this={panel} role="dialog" aria-modal="true" aria-label="Command bar">
       <div class="lb-cmd-in">
-        <span class="lb-cmd-prompt" aria-hidden="true">›</span>
+        <svg class="lb-cmd-prompt" width="18" height="18" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9.5 9.5 13 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
         {#if MODE_TAG[props.mode]}<span class="lb-cmd-mode">{MODE_TAG[props.mode]}</span>{/if}
         <TokenField bind:value={text} bind:inputEl size="lg" today={meridian.today} label="Command: search, add or go to a date" placeholder={PH[props.mode]}
           onkeydown={key} combobox={{ controls: listId, active: activeId, expanded: rows.length > 0 }} />
@@ -224,7 +224,7 @@
             onpointerdown={(e) => e.preventDefault()} onclick={() => { if (!r.disabled) { sel = i; void run(r); } }} onpointermove={() => { if (!r.disabled && sel !== i) sel = i; }}>
             <span class="lb-cmd-kind">{r.kind}</span>
             <span class="lb-cmd-text">{r.text}{#if r.sub}<span class="lb-cmd-sub">· {r.sub}</span>{/if}{#if r.reason}<span class="lb-cmd-why">Not in this preview · {r.reason}</span>{/if}</span>
-            <span class="lb-cmd-key">{#if i === sel && !r.disabled}<LbKey keys="Enter" onInk />{:else if r.key}<LbKey keys={r.key.split(' ')} />{/if}</span>
+            <span class="lb-cmd-key">{#if i === sel && !r.disabled}<LbKey keys="Enter" />{:else if r.key}<LbKey keys={r.key.split(' ')} />{/if}</span>
           </li>
         {:else}
           {#if text.trim()}<li class="lb-cmd-none" role="presentation">Nothing matches “{text.trim()}”. Try a date like “fri”, or add it with N.</li>{/if}
@@ -243,23 +243,46 @@
 {/if}
 
 <style>
+  /* glass (GLASS.md §9.3, §9.7): an L3 panel (glass-3 + blur-3, radius xl, sh-3) over a soft blurred scrim. It springs in
+     (scale .97 → 1 with a fade) and closes instantly. The parse facts are one inset well; results are inset rounded rows
+     and the selected one is the accent tint. */
   .lb-cmd-anchor { position: fixed; top: 84px; left: 50%; width: 1px; height: 1px; pointer-events: none; }
   .lb-cmd-layer { position: fixed; inset: 0; z-index: 51; }
-  .lb-cmd-scrim { position: absolute; inset: 0; background: var(--lb-page); opacity: .78; }
-  .lb-cmd {
-    position: absolute; top: 84px; left: 50%; transform: translateX(-50%); width: min(680px, calc(100vw - 32px));
-    display: flex; flex-direction: column; max-height: calc(100dvh - 84px - 24px);
-    background: var(--lb-sheet); color: var(--lb-ink); border: 1px solid var(--lb-ink); box-shadow: var(--lb-shadow-float);
-    font: 400 13px/1.3 var(--lb-f-ui);
+  .lb-cmd-scrim {
+    position: absolute; inset: 0; background: var(--lb-scrim); -webkit-backdrop-filter: var(--lb-blur-scrim); backdrop-filter: var(--lb-blur-scrim);
+    animation: lb-cmd-fade var(--lb-d-panel) var(--lb-ease) both;
   }
-  .lb-cmd-in { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--lb-ink); }
-  .lb-cmd-prompt { font: 400 18px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-cmd-mode { flex: none; padding: 2px 6px; border: 1px solid var(--lb-rule); font: 400 11px/1.2 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-cmd-esc { flex: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; cursor: pointer; }
+  .lb-cmd {
+    position: absolute; top: 84px; left: 0; right: 0; margin: 0 auto; width: min(680px, calc(100vw - 32px));
+    display: flex; flex-direction: column; max-height: calc(100dvh - 84px - 24px); overflow: hidden;
+    border-radius: var(--lb-r-xl); color: var(--lb-ink);
+    background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+    font: 400 13px/1.3 var(--lb-f-ui); transform-origin: 50% 0;
+    animation: lb-cmd-in var(--lb-d-panel) var(--lb-ease-spring) both;
+  }
+  .lb-cmd-in { flex: none; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 14px 0 20px; box-shadow: inset 0 -1px 0 var(--lb-rule-2); }
+  .lb-cmd-prompt { flex: none; display: block; color: var(--lb-ink-3); }
+  .lb-cmd-mode {
+    flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--lb-r-pill);
+    background: var(--lb-accent-t); color: var(--lb-accent-ink); font: 600 11.5px/1 var(--lb-f-ui);
+  }
+  .lb-cmd-esc {
+    flex: none; display: grid; place-items: center; min-width: 36px; height: 30px; margin: 0; padding: 0 3px; border: 0; border-radius: var(--lb-r-pill);
+    background: none; box-shadow: none; cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-cmd-esc:hover { background: var(--lb-fill-2); }
+  .lb-cmd-esc:active { transform: scale(var(--lb-press)); }
 
-  .lb-cmd-facts { flex: none; display: grid; grid-template-columns: auto auto auto auto 1fr; gap: 4px 24px; margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--lb-rule); }
+  /* the parse row: one inset well, five facts */
+  .lb-cmd-facts {
+    flex: none; display: grid; grid-template-columns: auto auto auto auto 1fr; gap: 4px 26px; margin: 12px 12px 0; padding: 10px 16px;
+    border-radius: var(--lb-r-md); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    animation: lb-cmd-rise var(--lb-d-panel) var(--lb-ease-out) both;
+  }
   .lb-cmd-facts div { display: grid; gap: 3px; min-width: 0; }
-  .lb-cmd-facts dt { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); letter-spacing: .01em; }
+  .lb-cmd-facts dt { font: 500 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-cmd-facts dd { margin: 0; font: 600 13px/1.25 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-cmd-area { justify-items: end; text-align: right; }
   .lb-cmd-guess { margin-left: 4px; font-weight: 400; font-size: 11px; color: var(--lb-ink-3); }
@@ -269,55 +292,72 @@
   .lb-v-amount { color: var(--lb-a-money); text-decoration-color: var(--lb-a-money); }
   .lb-v-area { color: var(--lb-a-home); text-decoration-color: var(--lb-a-home); }
 
-  .lb-cmd-cons { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--lb-rule); font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
+  /* the consequence: what the day becomes, on a rounded capacity bar */
+  .lb-cmd-cons { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 20px 2px; font: 500 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-cmd-cons-t { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .lb-cmd-bar { flex: 1; height: 4px; background: var(--lb-rule-2); min-width: 60px; }
-  .lb-cmd-bar i { display: block; height: 100%; background: var(--lb-ink); }
-  /* course: over capacity (§2.3) */
+  .lb-cmd-bar { flex: 1; height: 6px; min-width: 60px; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); overflow: hidden; }
+  .lb-cmd-bar i { display: block; height: 100%; border-radius: var(--lb-r-pill); background: var(--lb-accent-fill); transition: width var(--lb-d-tween) var(--lb-ease-out); }
+  /* course: over capacity (§1.5) */
   .lb-cmd-over .lb-cmd-bar { background: var(--lb-course-t); }
-  .lb-cmd-over .lb-cmd-bar i { background: var(--lb-course); }
-  .lb-cmd-overby { color: var(--lb-course); font-weight: 600; white-space: nowrap; }
-  .lb-cmd-left { color: var(--lb-ink-2); white-space: nowrap; }
+  .lb-cmd-over .lb-cmd-bar i { background: var(--lb-course); box-shadow: 0 0 8px var(--lb-course-glow); }
+  .lb-cmd-overby { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--lb-r-pill); background: var(--lb-course-t); color: var(--lb-course); font-weight: 650; white-space: nowrap; }
+  .lb-cmd-left { color: var(--lb-ink-3); white-space: nowrap; }
 
-  .lb-cmd-list { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0; padding: 0; list-style: none; }
+  .lb-cmd-list { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0; padding: 8px; list-style: none; overscroll-behavior: contain; }
   .lb-cmd-row {
-    display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 40px; padding: 0 16px;
-    border-bottom: 1px solid var(--lb-rule-2); cursor: pointer;
+    display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 42px; padding: 0 10px 0 12px;
+    border-radius: var(--lb-r-md); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
   }
-  .lb-cmd-kind { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: .01em; }
-  .lb-cmd-text { font: 400 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lb-cmd-sub { margin-left: 4px; color: var(--lb-ink-3); font-size: 12px; font-weight: 400; }
-  .lb-cmd-why { display: inline-block; margin-left: 10px; padding: 1px 5px; border: 1px dotted var(--lb-ink-4); color: var(--lb-ink-3); font-size: 11px; }
-  .lb-cmd-on { background: var(--lb-ink); }
-  .lb-cmd-on .lb-cmd-kind, .lb-cmd-on .lb-cmd-sub { color: var(--lb-on-ink); opacity: .78; }
-  .lb-cmd-on .lb-cmd-text { color: var(--lb-on-ink); font-weight: 600; }
+  .lb-cmd-kind { font: 500 11.5px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); transition: color var(--lb-d-hover) var(--lb-ease); }
+  .lb-cmd-text { font: 500 14px/1.3 var(--lb-f-ui); color: var(--lb-ink); letter-spacing: -.006em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-cmd-sub { margin-left: 4px; color: var(--lb-ink-3); font-size: 12.5px; font-weight: 400; }
+  .lb-cmd-why {
+    display: inline-block; margin-left: 10px; padding: 2px 8px; border-radius: var(--lb-r-pill); background: var(--lb-fill-1);
+    color: var(--lb-ink-3); font-size: 11px; font-weight: 500;
+  }
+  /* the selected row: the accent tint with a soft accent rim */
+  .lb-cmd-on { background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); }
+  .lb-cmd-on .lb-cmd-kind { color: var(--lb-accent-ink); }
+  .lb-cmd-on .lb-cmd-text { font-weight: 600; }
   .lb-cmd-off { cursor: default; }
   .lb-cmd-off .lb-cmd-text { color: var(--lb-ink-3); }
-  /* a selected boundary row: not an action, so no ink fill (Enter does nothing) — a page tint with an ink rule */
-  .lb-cmd-on.lb-cmd-off { background: var(--lb-page-2); box-shadow: inset 3px 0 0 var(--lb-ink); }
-  .lb-cmd-on.lb-cmd-off .lb-cmd-kind { color: var(--lb-ink-2); opacity: 1; }
-  .lb-cmd-on.lb-cmd-off .lb-cmd-text { color: var(--lb-ink); font-weight: 600; }
-  .lb-cmd-none { padding: 12px 16px; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); }
+  /* a selected boundary row: not an action (Enter does nothing), so a neutral fill */
+  .lb-cmd-on.lb-cmd-off { background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-cmd-on.lb-cmd-off .lb-cmd-kind { color: var(--lb-ink-2); }
+  .lb-cmd-on.lb-cmd-off .lb-cmd-text { color: var(--lb-ink); }
+  .lb-cmd-none { padding: 14px 12px; font: 400 12.5px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); }
 
-  .lb-cmd-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 8px 16px; border-top: 1px solid var(--lb-rule); font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: .01em; }
+  .lb-cmd-foot {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 10px 20px;
+    background: var(--lb-fill-1); box-shadow: inset 0 1px 0 var(--lb-rule-2); font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3);
+  }
   .lb-cmd-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .lb-cmd-legend u { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-  .lb-cmd-legend b { color: var(--lb-ink); font-weight: 600; }
+  .lb-cmd-legend b { color: var(--lb-ink); font-weight: 650; }
 
-  /* phone: a full-screen sheet from the top; rows 48; the parse row wraps */
+  @keyframes lb-cmd-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+  @keyframes lb-cmd-rise { from { opacity: 0; transform: translateY(-3px); } }
+  @keyframes lb-cmd-fade { from { opacity: 0; } }
+
+  /* phone: a full-screen glass sheet from the top; rows 48; the parse row wraps */
   @media (max-width: 767px) {
-    .lb-cmd-scrim { opacity: 1; }
-    .lb-cmd { top: 0; left: 0; transform: none; width: 100%; height: 100dvh; max-height: none; border: 0; border-bottom: 1px solid var(--lb-ink); box-shadow: none; padding-top: env(safe-area-inset-top); box-sizing: border-box; }
-    .lb-cmd-in { padding: 0 8px 0 16px; }
+    .lb-cmd {
+      top: 0; width: 100%; height: 100dvh; max-height: none; border-radius: 0; padding-top: env(safe-area-inset-top); box-sizing: border-box;
+      box-shadow: var(--lb-sh-3); animation-name: lb-cmd-drop;
+    }
+    .lb-cmd-in { padding: 0 6px 0 16px; }
     .lb-cmd-esc { min-width: 44px; min-height: 44px; }
-    .lb-cmd-facts { grid-template-columns: repeat(3, auto); gap: 8px 18px; }
+    .lb-cmd-facts { grid-template-columns: repeat(3, auto); gap: 8px 18px; margin: 10px 10px 0; }
     .lb-cmd-area { justify-items: start; text-align: left; }
     .lb-cmd-facts dt { font-size: 12px; } .lb-cmd-facts dd { font-size: 14px; }
     .lb-cmd-mode, .lb-cmd-guess, .lb-cmd-why { font-size: 12px; }
-    .lb-cmd-cons { flex-wrap: wrap; font-size: 13.5px; }
-    .lb-cmd-row { grid-template-columns: 72px minmax(0, 1fr) auto; min-height: 48px; }
+    .lb-cmd-cons { flex-wrap: wrap; font-size: 13.5px; padding: 12px 16px 2px; }
+    .lb-cmd-list { padding: 8px 6px; }
+    .lb-cmd-row { grid-template-columns: 68px minmax(0, 1fr) auto; min-height: 48px; }
     .lb-cmd-kind { font-size: 12px; } .lb-cmd-text { font-size: 15px; white-space: normal; }
-    .lb-cmd-foot { font-size: 12px; }
+    .lb-cmd-foot { font-size: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
     .lb-cmd-legend { display: none; }
   }
+  @keyframes lb-cmd-drop { from { opacity: 0; transform: translateY(-16px); } }
 </style>

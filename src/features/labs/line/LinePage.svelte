@@ -1,8 +1,10 @@
 <script lang="ts">
   // The Line page (DESIGN §5.17, §5.33, §6.1–6.3, §7, §8.2). The zoom → view mounting is the contract: 1 Day,
   // 2 Days (DaysView), 3 Month, 4 Quarter, 5 Year. Props are FINAL (CONTRACTS.md).
-  //  - toolbar (LineBar) on top; at Day / Days zoom the page is a fixed-height frame: grid (scrolls inside itself) +
-  //    side panel 304 (Shelf or Inspector) + status bar 26. Tablet: the panel is a 304 drawer ("Shelf N" or \).
+  //  - toolbar (LineBar) on top; at Day / Days zoom the page is one fixed-height L1 glass frame floating inside the
+  //    window (GLASS.md §9.7): toolbar + grid (scrolls inside itself) + side panel 304 (Shelf, or the Inspector as a
+  //    floating glass card) + status bar 32. Month / Quarter / Year: the toolbar is its own glass panel.
+  //    Tablet: the panel is a 304 drawer ("Shelf N" or \).
   //    Phone: one day, the Shelf as a bottom sheet peeking at 196, the Inspector as a half-height sheet.
   //  - Month / Quarter / Year flow with the page below the toolbar.
   //  - Line keys: T today, J/K and ←/→ page, −/= days, L lens, \ panel, S / I panel tabs, R Reflow, Ctrl+Z undo.
@@ -113,7 +115,9 @@
     const measure = () => {
       const top = el.getBoundingClientRect().top + window.scrollY;
       const foot = root?.querySelector<HTMLElement>(':scope > .lb-boundary-note')?.offsetHeight ?? 0;
-      frameH = Math.max(480, Math.floor(window.innerHeight - top - foot));
+      // the frame floats inside the window (GLASS.md §9.7): keep its bottom margin clear too
+      const mb = parseFloat(getComputedStyle(el).marginBottom) || 0;
+      frameH = Math.max(480, Math.floor(window.innerHeight - top - foot - mb));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -162,7 +166,7 @@
 </script>
 
 <div class="lb-line lb-line-{form}" class:lb-line-grid={grid} bind:this={frameEl} style:height={grid && frameH ? frameH + 'px' : null}>
-  <div bind:this={barEl}><LineBar /></div>
+  <div class="lb-ln-bar" bind:this={barEl}><LineBar /></div>
   {#if grid}
     <div class="lb-ln-body">
       <div class="lb-ln-grid" data-cols={zoom === 1 ? 1 : daysShown()} data-shown={shown}>
@@ -220,21 +224,53 @@
 
 <style>
   .lb-line { min-height: 0; }
-  /* Day / Days: a fixed frame under the 48px app bar; the grid scrolls inside it */
-  .lb-line-grid { display: flex; flex-direction: column; height: max(480px, calc(100dvh - 48px - var(--lb-banner-h, 0px))); }
-  .lb-line-phone.lb-line-grid { height: max(420px, calc(100dvh - 44px - env(safe-area-inset-top) - 62px - env(safe-area-inset-bottom) - var(--lb-banner-h, 0px))); }
+  /* Day / Days: one L1 glass frame floating 10/12px inside the window under the 48px app bar; the grid scrolls inside
+     it. The rim and specular are drawn by ::after on top, so the sticky header and columns never hide them. */
+  .lb-line-grid {
+    position: relative; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;
+    height: max(480px, calc(100dvh - 48px - 22px - var(--lb-banner-h, 0px))); margin: 10px 12px 12px; border-radius: var(--lb-r-xl);
+    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-sh-2);
+  }
+  .lb-line-grid::after {
+    content: ''; position: absolute; inset: 0; z-index: 24; border-radius: inherit; pointer-events: none;
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2);
+  }
+  .lb-line-tablet.lb-line-grid { margin: 8px 10px 10px; height: max(480px, calc(100dvh - 48px - 18px - var(--lb-banner-h, 0px))); }
+  .lb-line-phone.lb-line-grid {
+    margin: 8px 8px 0; border-radius: var(--lb-r-lg) var(--lb-r-lg) 0 0;
+    height: max(420px, calc(100dvh - 44px - 8px - env(safe-area-inset-top) - 62px - env(safe-area-inset-bottom) - var(--lb-banner-h, 0px)));
+  }
+  .lb-line-grid > .lb-ln-bar { flex: none; box-shadow: inset 0 -1px 0 var(--lb-rule-2); }
+  /* Month / Quarter / Year: the toolbar is its own glass panel above the period's frame */
+  .lb-line:not(.lb-line-grid) > .lb-ln-bar {
+    margin: 10px 12px 0; border-radius: var(--lb-r-xl);
+    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+  }
+  .lb-line-tablet:not(.lb-line-grid) > .lb-ln-bar { margin: 8px 10px 0; }
+  .lb-line-phone:not(.lb-line-grid) > .lb-ln-bar { margin: 8px 8px 0; border-radius: var(--lb-r-lg); }
   .lb-ln-body { display: flex; flex: 1; min-height: 0; }
   .lb-ln-grid { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .lb-ln-grid > :global(*) { flex: 1; min-height: 0; }
-  .lb-ln-side { display: flex; flex-direction: column; flex: none; width: 304px; min-height: 0; background: var(--lb-page); border-left: 1px solid var(--lb-ink); }
+  /* the Inspector side panel: a glass card floating 8px inside the frame (concentric with its corners) */
+  .lb-ln-side {
+    display: flex; flex-direction: column; flex: none; width: 304px; min-height: 0; margin: 8px 8px 8px 0; overflow: hidden;
+    border-radius: var(--lb-r-lg); background: var(--lb-glass-2); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    animation: lb-ln-side-in var(--lb-d-panel) var(--lb-ease-out);
+  }
+  @keyframes lb-ln-side-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
   .lb-ln-scroll { flex: 1; min-height: 0; overflow: auto; }
-  .lb-ln-tabs { display: flex; align-items: stretch; gap: 0; height: 36px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--lb-rule); flex: none; }
+  /* Shelf / Inspector tabs: glass pills; the current one is a white glass thumb */
+  .lb-ln-tabs { display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px 0 8px; box-shadow: inset 0 -1px 0 var(--lb-rule-2); flex: none; }
   .lb-ln-tabs > :global(:last-child:not(.lb-ln-tab)) { margin-left: auto; align-self: center; }
   .lb-ln-tab {
-    position: relative; display: inline-flex; align-items: center; gap: 6px; margin: 0 16px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-    color: var(--lb-ink-2); font: 400 13px/1 var(--lb-f-ui); cursor: pointer;
+    position: relative; display: inline-flex; align-items: center; gap: 6px; height: 30px; margin: 0; padding: 0 12px 0 6px; box-sizing: border-box;
+    border: 0; border-radius: var(--lb-r-pill); background: transparent; box-shadow: none;
+    color: var(--lb-ink-2); font: 500 13px/1 var(--lb-f-ui); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-ln-tab:hover { color: var(--lb-ink); }
-  .lb-ln-on { color: var(--lb-ink); font-weight: 600; }
-  .lb-ln-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--lb-ink); }
+  .lb-ln-tab:hover { color: var(--lb-ink); background: var(--lb-fill-1); }
+  .lb-ln-tab:active { transform: scale(var(--lb-press)); }
+  .lb-ln-on, .lb-ln-on:hover { color: var(--lb-ink); font-weight: 650; background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
 </style>

@@ -5,6 +5,7 @@
   //          solid) → the week table (the grid's text version; each day opens its Close).
   //   Right: 7 mini dials → Life status this week (no streak language) → Proof habits "4 of 7 days" → Rhythm →
   //          Carry into next week (Tomorrow | Shelf | Drop, applied with one button).
+  // Glass (GLASS.md §9.7): one L1 sheet; every section is an L2 card, in two columns (one, then two-up, on tablet).
   import type { Snippet } from 'svelte';
   import type { DateKey, LifeStatus } from '../types';
   import { addDays, diffDays, eachDay } from '../../../lib/util/dates';
@@ -112,12 +113,12 @@
 
   <div class="lb-cw">
     <div class="lb-cw-left">
-      <section class="lb-cw-sec" aria-label="Plan accuracy">
+      <section class="lb-cw-sec lb-cw-card" aria-label="Plan accuracy">
         <div class="lb-cw-hd"><h2>Plan accuracy</h2><span>share of planned time kept, by hour · {kept.daysWithPlan} {kept.daysWithPlan === 1 ? 'day' : 'days'} with a plan</span></div>
         <AccuracyGrid days={grid} {h0} {h1} {today} onpick={(d) => meridian.go('review', reviewArg('day', d, today))} />
       </section>
 
-      <section class="lb-cw-sec lb-cw-rule" aria-label="Hours by life area">
+      <section class="lb-cw-sec lb-cw-card lb-cw-rule" aria-label="Hours by life area">
         <div class="lb-cw-hd"><h2>Hours by life area</h2><span>outline planned · solid lived</span></div>
         {#if areas.length}
           <ul class="lb-cw-areas">
@@ -137,7 +138,7 @@
         {/if}
       </section>
 
-      <section class="lb-cw-sec lb-cw-rule" aria-label="The week, day by day">
+      <section class="lb-cw-sec lb-cw-card lb-cw-rule" aria-label="The week, day by day">
         <table class="lb-cw-tb">
           <caption>The week, day by day</caption>
           <thead><tr><th scope="col">Day</th><th scope="col" class="lb-cw-n">Planned</th><th scope="col" class="lb-cw-n">Lived</th><th scope="col" class="lb-cw-n">Kept</th><th scope="col">Status</th><th scope="col">Close</th></tr></thead>
@@ -158,17 +159,17 @@
     </div>
 
     <div class="lb-cw-right">
-      <section class="lb-cw-sec" aria-label="Days">
+      <section class="lb-cw-sec lb-cw-card" aria-label="Days">
         <ol class="lb-cw-dials">
           {#each days as x (x.date)}
             <li><a href={href(reviewArg('day', x.date, today))} class:lb-cw-dt={x.date === today} aria-label="{fmtDayShort(x.date)}{x.keptPct !== null ? `, ${x.keptPct}% kept` : ''}">
-              <span>{weekdayShort(x.date).slice(0, 1)}</span><DayDial date={x.date} size={28} inverted={x.date === today} /><b>{dayNum(x.date)}</b>
+              <span>{weekdayShort(x.date).slice(0, 1)}</span><DayDial date={x.date} size={28} /><b>{dayNum(x.date)}</b>
             </a></li>
           {/each}
         </ol>
       </section>
 
-      <section class="lb-cw-sec" aria-label="Life status this week">
+      <section class="lb-cw-sec lb-cw-card" aria-label="Life status this week">
         <div class="lb-cw-hd"><h2>Life status</h2><span>a status, not a streak</span></div>
         <ol class="lb-cw-strow" aria-hidden="true">
           {#each days as x (x.date)}<li class:lb-cw-fut={x.date > today}><StatusGlyph status={x.status} size={9} /></li>{/each}
@@ -177,7 +178,7 @@
         {#if lowDays}<p class="lb-cw-soft">Capacity was lowered on {lowDays} {lowDays === 1 ? 'day' : 'days'}. Nothing counts against you; no streaks were broken.</p>{/if}
       </section>
 
-      <section class="lb-cw-sec" aria-label="Proof habits">
+      <section class="lb-cw-sec lb-cw-card" aria-label="Proof habits">
         <div class="lb-cw-hd"><h2>Proof habits</h2><span>ticked from your data</span></div>
         {#if proof === null}
           <p class="lb-cw-none">Reading Life OS…</p>
@@ -197,7 +198,7 @@
         {/if}
       </section>
 
-      <section class="lb-cw-sec" aria-label="Rhythm this week">
+      <section class="lb-cw-sec lb-cw-card" aria-label="Rhythm this week">
         <div class="lb-cw-hd"><h2>Rhythm</h2><a class="lb-cw-link" href={href('rhythm')}>Log energy, mood, sleep ›</a></div>
         <dl class="lb-cw-rh">
           <div><dt>Energy</dt><dd>{rhythm.energy !== null ? `${rhythm.energy} of 5` : '—'} <span>{rhythm.taps} {rhythm.taps === 1 ? 'tap' : 'taps'}</span></dd></div>
@@ -206,7 +207,7 @@
         </dl>
       </section>
 
-      <section class="lb-cw-sec lb-cw-carry" aria-label="Carry into next week">
+      <section class="lb-cw-sec lb-cw-card lb-cw-carry" aria-label="Carry into next week">
         <div class="lb-cw-hd"><h2>Carry into next week</h2><span>{carryRows.length ? `${carryRows.length} unfinished · T S D` : ''}</span></div>
         {#if carryRows.length}
           <p class="lb-cw-after" class:lb-cw-over={after.overMin > 0}>{fmtDayShort(target.date)} after carrying: <b>{fmtDur(after.plannedMin)} / {fmtDur(after.capacityMin)}</b>{#if after.overMin > 0}{' '}· over by {fmtDur(after.overMin)}{/if}</p>
@@ -223,96 +224,114 @@
 </LbSheet>
 
 <style>
-  .lb-cw { display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
-  .lb-cw-left { min-width: 0; padding: 0 24px 16px 0; }
-  .lb-cw-right { min-width: 0; padding: 0 0 16px 24px; border-left: 1px solid var(--lb-rule); }
-  .lb-cw-sec { padding-top: 16px; }
-  .lb-cw-rule { margin-top: 16px; border-top: 1px solid var(--lb-rule); }
-  .lb-cw-right .lb-cw-sec + .lb-cw-sec { margin-top: 12px; border-top: 1px solid var(--lb-rule); }
-  .lb-cw-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 8px; }
-  .lb-cw-hd h2 { --lb-h-weight: 600; font: 600 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
-  .lb-cw-hd > span { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); text-align: right; }
-  .lb-cw-link { font: 400 12px/1.25 var(--lb-f-ui); color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
-  .lb-cw-link:hover { text-decoration-color: var(--lb-ink); }
-  .lb-cw-none { margin: 0; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); }
+  /* two columns of L2 glass cards inside the L1 sheet (GLASS.md §3, §9.7 Review) */
+  .lb-cw { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--lb-gap); align-items: start; }
+  .lb-cw-left, .lb-cw-right { min-width: 0; display: flex; flex-direction: column; gap: var(--lb-gap); }
+  .lb-cw-card {
+    min-width: 0; padding: 16px 18px 18px; border-radius: var(--lb-r-lg);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+  }
+  .lb-cw-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; }
+  .lb-cw-hd h2 { --lb-h-weight: 600; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); white-space: nowrap; }
+  .lb-cw-hd > span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); text-align: right; }
+  .lb-cw-link { font: 500 12.5px/1.25 var(--lb-f-ui); color: var(--lb-accent-ink); text-decoration: none; border-radius: var(--lb-r-xs); white-space: nowrap; }
+  .lb-cw-link:hover { text-decoration: underline 1px; text-underline-offset: 3px; }
+  .lb-cw-none { margin: 0; font: 400 12.5px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); }
 
-  .lb-cw-areas { list-style: none; margin: 0; padding: 0; }
-  .lb-cw-areas li { display: grid; grid-template-columns: 88px minmax(0, 1fr) 150px; gap: 12px; align-items: center; height: 26px; border-bottom: 1px solid var(--lb-rule-2); }
-  .lb-cw-an { display: flex; align-items: center; gap: 8px; font: 400 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-cw-sq { width: 9px; height: 9px; box-sizing: border-box; border: 1px solid var(--a); background: var(--at); }
-  .lb-cw-bar { position: relative; height: 11px; }
-  .lb-cw-pl { position: absolute; left: 0; top: 0; bottom: 0; box-sizing: border-box; border: 1px solid var(--a); background: var(--lb-sheet); }
-  .lb-cw-lv { position: absolute; left: 0; top: 2px; bottom: 2px; background: var(--a); }
-  .lb-cw-av { font: 400 12px/1 var(--lb-f-ui); color: var(--lb-ink-2); text-align: right; white-space: nowrap; }
+  /* hours by life area: rounded pill bars — planned is the tinted outline, lived the luminous fill inside it */
+  .lb-cw-areas { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .lb-cw-areas li { display: grid; grid-template-columns: 96px minmax(0, 1fr) 150px; gap: 14px; align-items: center; height: 30px; }
+  .lb-cw-an { display: flex; align-items: center; gap: 8px; font: 500 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-cw-sq { width: 10px; height: 10px; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 0 0 3px var(--at); }
+  .lb-cw-bar { position: relative; height: 12px; border-radius: var(--lb-r-pill); background: var(--lb-fill-1); }
+  .lb-cw-pl { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--at); box-shadow: inset 0 0 0 1px var(--ae); }
+  .lb-cw-lv { position: absolute; left: 0; top: 3px; bottom: 3px; min-width: 0; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 2px 8px -1px var(--ag); }
+  .lb-cw-av { font: 400 12px/1 var(--lb-f-ui); color: var(--lb-ink-3); text-align: right; white-space: nowrap; }
   .lb-cw-av b { font-weight: 600; color: var(--lb-ink); }
 
-  .lb-cw-tb { width: 100%; border-collapse: collapse; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-cw-tb caption { text-align: left; padding: 0 0 8px; font: 600 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-cw-tb th { height: 28px; padding: 0 12px 6px 0; vertical-align: bottom; text-align: left; border-bottom: 1px solid var(--lb-ink); font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); }
-  .lb-cw-tb td { height: 26px; padding: 0 12px 0 0; border-bottom: 1px solid var(--lb-rule-2); white-space: nowrap; }
-  .lb-cw-tb td a { color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
+  /* the week table: glass rows with hairlines, today as an accent-tint row */
+  .lb-cw-tb { width: 100%; border-collapse: separate; border-spacing: 0; font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-cw-tb caption { text-align: left; padding: 0 0 10px; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-cw-tb th { height: 26px; padding: 0 12px 6px 8px; vertical-align: bottom; text-align: left; border-bottom: 1px solid var(--lb-rule-2); font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-cw-tb td { height: 32px; padding: 0 12px 0 8px; border-bottom: 1px solid var(--lb-rule-2); white-space: nowrap; transition: background-color var(--lb-d-hover) var(--lb-ease); }
+  .lb-cw-tb tr:last-child td { border-bottom: 0; }
+  .lb-cw-tb tbody tr:hover td { background: var(--lb-fill-1); }
+  .lb-cw-tb tbody tr td:first-child { border-radius: var(--lb-r-sm) 0 0 var(--lb-r-sm); }
+  .lb-cw-tb tbody tr td:last-child { border-radius: 0 var(--lb-r-sm) var(--lb-r-sm) 0; }
+  .lb-cw-tb td a { color: var(--lb-ink); font-weight: 500; text-decoration: none; border-radius: var(--lb-r-xs); }
+  .lb-cw-tb td a:hover { color: var(--lb-accent-ink); text-decoration: underline 1px; text-underline-offset: 3px; }
   .lb-cw-tb .lb-cw-n { text-align: right; }
-  .lb-cw-today td { color: var(--lb-ink); font-weight: 600; }
-  .lb-cw-st { display: inline-flex; align-items: center; gap: 6px; color: var(--lb-ink-2); }
+  .lb-cw-today td, .lb-cw-tb tbody tr.lb-cw-today:hover td { background: var(--lb-accent-t); color: var(--lb-ink); font-weight: 600; border-bottom-color: transparent; }
+  .lb-cw-today td a { color: var(--lb-accent-ink); font-weight: 600; }
+  .lb-cw-st { display: inline-flex; align-items: center; gap: 7px; color: var(--lb-ink-2); }
 
-  .lb-cw-dials { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--lb-rule-2); }
-  .lb-cw-dials a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; color: var(--lb-ink-3); text-decoration: none; font: 400 12px/1 var(--lb-f-ui); }
-  .lb-cw-dials li + li a { border-left: 1px solid var(--lb-rule-2); }
-  .lb-cw-dials a b { font: 400 13px/1 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-cw-dials a:hover { background: var(--lb-page-2); }
-  .lb-cw-dials a.lb-cw-dt { background: var(--lb-ink); color: var(--lb-on-ink); --lb-focus: var(--lb-on-ink); }
-  .lb-cw-dials a.lb-cw-dt b { color: var(--lb-on-ink); font-weight: 600; }
+  /* seven mini dials as soft tiles; today in the accent tint */
+  .lb-cw-dials { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .lb-cw-dials a {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 9px; border-radius: var(--lb-r-md); color: var(--lb-ink-3); text-decoration: none;
+    font: 500 12px/1 var(--lb-f-ui); transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-cw-dials a b { font: 600 13px/1 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-cw-dials a:hover { background: var(--lb-fill-1); }
+  .lb-cw-dials a:active { transform: scale(var(--lb-press)); }
+  .lb-cw-dials a.lb-cw-dt, .lb-cw-dials a.lb-cw-dt:hover { background: var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
+  .lb-cw-dials a.lb-cw-dt b { color: var(--lb-accent-ink); }
+  .lb-cw-card[aria-label='Days'] { padding: 10px; }
 
-  .lb-cw-strow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; color: var(--lb-ink); }
+  .lb-cw-strow {
+    list-style: none; margin: 0; padding: 8px 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center;
+    border-radius: var(--lb-r-pill); background: var(--lb-fill-1); color: var(--lb-ink);
+  }
   .lb-cw-strow li.lb-cw-fut { color: var(--lb-ink-4); }
-  .lb-cw-line { margin: 8px 0 0; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-cw-soft { margin: 4px 0 0; font: 400 11px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-cw-line { margin: 10px 0 0; font: 500 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-cw-soft { margin: 4px 0 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
 
   .lb-cw-proof { list-style: none; margin: 0; padding: 0; }
-  .lb-cw-proof li { display: grid; grid-template-columns: 1fr auto 52px; gap: 10px; align-items: center; height: 24px; }
+  .lb-cw-proof li { display: grid; grid-template-columns: 1fr auto 52px; gap: 10px; align-items: center; height: 28px; }
   .lb-cw-pl2 { font: 400 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-cw-cells { display: inline-flex; gap: 2px; }
-  .lb-cw-cells i { width: 14px; height: 11px; background: var(--lb-rule-2); box-sizing: border-box; }
-  .lb-cw-cells i.lb-cw-on { background: var(--lb-ink-2); }
-  .lb-cw-cells i.lb-cw-fut { background: transparent; border: 1px dotted var(--lb-ink-4); }
-  /* today not yet done: a course outline; done today: course fill (§5.8 Proof habits) */
-  .lb-cw-cells i.lb-cw-td:not(.lb-cw-on) { background: var(--lb-sheet); border: 1px solid var(--lb-course); }
-  .lb-cw-cells i.lb-cw-td.lb-cw-on { background: var(--lb-course); }
+  .lb-cw-cells { display: inline-flex; gap: 3px; }
+  .lb-cw-cells i { width: 14px; height: 14px; border-radius: var(--lb-r-xs); background: var(--lb-fill-2); box-sizing: border-box; }
+  .lb-cw-cells i.lb-cw-on { background: var(--lb-good); box-shadow: var(--lb-hi-soft); }
+  .lb-cw-cells i.lb-cw-fut { background: transparent; border: 1px dashed var(--lb-edge-3); }
+  /* today not yet done: a course ring; done today: kept, with the course ring (§5.8 Proof habits) */
+  .lb-cw-cells i.lb-cw-td:not(.lb-cw-on) { background: var(--lb-course-t); box-shadow: inset 0 0 0 1.5px var(--lb-course); }
+  .lb-cw-cells i.lb-cw-td.lb-cw-on { box-shadow: 0 0 0 2px var(--lb-course-t); }
   .lb-cw-pc { font: 600 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); text-align: right; }
 
   .lb-cw-rh { margin: 0; display: grid; }
-  .lb-cw-rh div { display: flex; justify-content: space-between; align-items: center; height: 24px; border-bottom: 1px solid var(--lb-rule-2); }
+  .lb-cw-rh div { display: flex; justify-content: space-between; align-items: center; height: 30px; border-bottom: 1px solid var(--lb-rule-2); }
+  .lb-cw-rh div:last-child { border-bottom: 0; }
   .lb-cw-rh dt { font: 400 12.5px/1 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-cw-rh dd { margin: 0; font: 600 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-cw-rh dd span { font-weight: 400; color: var(--lb-ink-3); font-size: 11px; }
+  .lb-cw-rh dd span { font-weight: 400; color: var(--lb-ink-3); font-size: 11.5px; }
 
-  .lb-cw-after { margin: 0 0 8px; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-cw-after { margin: 0 0 10px; padding: 8px 12px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-cw-after b { font-weight: 600; color: var(--lb-ink); }
+  .lb-cw-after.lb-cw-over { background: var(--lb-course-t); }
   .lb-cw-after.lb-cw-over, .lb-cw-after.lb-cw-over b { color: var(--lb-course); }
-  .lb-cw-go { margin: 12px 0 0; }
+  .lb-cw-go { margin: 14px 0 0; }
   .lb-cw-go :global(.lb-btn) { width: 100%; }
 
   @media (max-width: 1199px) {
     .lb-cw { grid-template-columns: minmax(0, 1fr); }
-    .lb-cw-left { padding-right: 0; }
-    .lb-cw-right { padding-left: 0; border-left: 0; margin-top: 16px; border-top: 1px solid var(--lb-ink); display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
-    .lb-cw-right .lb-cw-sec + .lb-cw-sec { margin-top: 0; border-top: 0; }
-    .lb-cw-right .lb-cw-sec.lb-cw-carry { grid-column: 1 / -1; border-top: 1px solid var(--lb-rule); margin-top: 12px; }
+    .lb-cw-right { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lb-gap); align-items: start; }
+    .lb-cw-right .lb-cw-card[aria-label='Days'], .lb-cw-right .lb-cw-carry { grid-column: 1 / -1; }
   }
   @media (max-width: 767px) {
     .lb-cw-right { grid-template-columns: minmax(0, 1fr); }
-    .lb-cw-right .lb-cw-sec + .lb-cw-sec { border-top: 1px solid var(--lb-rule); margin-top: 12px; }
+    .lb-cw-card { padding: 14px; }
     .lb-cw-hd { flex-wrap: wrap; }
-    .lb-cw-hd h2 { font-size: 14px; }
-    .lb-cw-hd > span, .lb-cw-soft { font-size: 12px; }
+    .lb-cw-hd h2 { font-size: 15px; }
+    .lb-cw-hd > span, .lb-cw-soft { font-size: 12px; text-align: left; }
     .lb-cw-areas li { grid-template-columns: 70px minmax(0, 1fr) 118px; height: 40px; gap: 8px; }
     .lb-cw-av, .lb-cw-an { font-size: 12px; }
     .lb-cw-tb { font-size: 13px; }
     .lb-cw-tb th:nth-child(2), .lb-cw-tb td:nth-child(2), .lb-cw-tb th:nth-child(6), .lb-cw-tb td:nth-child(6) { display: none; }
     .lb-cw-tb td { height: 44px; }
     .lb-cw-tb th { font-size: 12px; }
-    .lb-cw-proof li { height: 32px; }
-    .lb-cw-rh div { height: 40px; }
+    .lb-cw-proof li { height: 36px; }
+    .lb-cw-rh div { height: 44px; }
     .lb-cw-rh dd span { font-size: 12px; }
+    .lb-cw-dials { gap: 2px; }
   }
 </style>

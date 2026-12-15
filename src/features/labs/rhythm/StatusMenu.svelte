@@ -1,7 +1,8 @@
 <script lang="ts">
   // Life status chip + menu (DESIGN §5.27) for `date`. A status instead of a streak: it lowers capacity, pauses habit
   // marks, hides overdue counts and softens goals. Changing it is instant and reversible (toast with Z Undo).
-  // Chip: 24 high, 1px ink-2 border, 12px, 7px shape glyph + label + ▾. Menu: each status with what it does.
+  // Chip: a 26-high glass pill (LbChip's recipe), 7px shape glyph + label + chevron. Menu: an L3 popover with each
+  // status as a rounded row and what it does; the current one is the accent tint with a "Now" tag.
   import type { DateKey, LifeStatus } from '../types';
   import { LIFE_STATUSES } from '../types';
   import { meridian } from '../data/store.svelte';
@@ -46,7 +47,7 @@
 
 <button type="button" class="lb-st-chip" bind:this={chip} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}
   title={STATUS_EFFECT[st.status]} aria-label="Life status: {STATUS_LABEL[st.status]}. {STATUS_EFFECT[st.status]}">
-  <StatusGlyph status={st.status} /><span>{STATUS_LABEL[st.status]}</span><span class="lb-st-caret" aria-hidden="true">▾</span>
+  <StatusGlyph status={st.status} /><span>{STATUS_LABEL[st.status]}</span><svg class="lb-st-caret" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1.5 3 4 5.5 6.5 3" /></svg>
 </button>
 
 <LbPopover {open} anchor={chip} onclose={() => (open = false)} label="Life status" role="menu" width={300}>
@@ -69,27 +70,39 @@
 
 <style>
   .lb-st-chip {
-    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; margin: 0; border: 1px solid var(--lb-ink-2); border-radius: 0;
-    background: var(--lb-sheet); color: var(--lb-ink); font: 400 12px/1 var(--lb-f-ui); white-space: nowrap; box-shadow: none; cursor: pointer;
-    transition: background-color var(--lb-d-step) var(--lb-ease);
+    display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px 0 11px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-2); color: var(--lb-ink); font: 500 12px/1 var(--lb-f-ui); white-space: nowrap; cursor: pointer;
+    box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-st-chip:hover { background: var(--lb-page-2); }
-  .lb-st-caret { font-size: 11px; color: var(--lb-ink-2); }
-  .lb-st-head { margin: 0 12px 4px; font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-2); display: flex; justify-content: space-between; }
-  .lb-st-head span { font-weight: 400; text-transform: none; letter-spacing: .01em; color: var(--lb-ink-3); }
-  .lb-st-menu .lb-st-row { min-height: 40px; align-items: center; padding-top: 4px; padding-bottom: 4px; }
-  .lb-st-row[aria-checked='true'] { background: var(--lb-page-2); }
-  .lb-st-g { width: 12px; display: inline-flex; justify-content: center; color: var(--lb-ink); }
+  .lb-st-chip:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
+  .lb-st-chip:active { transform: scale(var(--lb-press)); }
+  .lb-st-chip[aria-expanded='true'] { background: var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); transform: none; }
+  .lb-st-caret { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; color: var(--lb-ink-3); transition: transform var(--lb-d-step) var(--lb-ease); }
+  .lb-st-chip[aria-expanded='true'] .lb-st-caret { transform: rotate(180deg); color: var(--lb-accent-ink); }
+  .lb-st-head { margin: 4px 14px 8px; font: 600 var(--lb-t-h) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .lb-st-head span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-st-menu .lb-st-row { min-height: 44px; align-items: center; padding-top: 5px; padding-bottom: 5px; gap: 10px; }
+  .lb-st-menu .lb-st-row[aria-checked='true'] { background: var(--lb-accent-t); color: var(--lb-accent-ink); }
+  .lb-st-g {
+    width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink);
+  }
+  .lb-st-row[aria-checked='true'] .lb-st-g { color: var(--lb-accent-ink); }
   .lb-st-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .lb-st-l { font: 600 12.5px/1.2 var(--lb-f-ui); }
-  .lb-st-e { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); white-space: normal; }
-  .lb-st-on { margin-left: auto; font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-st-foot { margin: 0 12px; font: 400 11px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-st-e { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: normal; }
+  .lb-st-row[aria-checked='true'] .lb-st-e { color: var(--lb-ink-2); }
+  .lb-st-on {
+    margin-left: auto; flex: none; padding: 3px 8px; border-radius: var(--lb-r-pill); background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft);
+    font: 600 10.5px/1.2 var(--lb-f-ui); color: var(--lb-accent-ink);
+  }
+  .lb-st-foot { margin: 0 14px 4px; font: 400 var(--lb-t-meta) var(--lb-f-ui); line-height: 1.45; color: var(--lb-ink-3); }
   .lb-st-foot b { color: var(--lb-ink); font-weight: 600; }
   @media (max-width: 767px) {
-    .lb-st-chip { height: 32px; font-size: 13px; }
-    .lb-st-caret { font-size: 12px; }
-    .lb-st-menu .lb-st-row { min-height: 48px; }
-    .lb-st-e, .lb-st-head, .lb-st-foot, .lb-st-on { font-size: 12px; }
+    .lb-st-chip { height: 32px; font-size: 13px; padding: 0 12px; }
+    .lb-st-menu .lb-st-row { min-height: 52px; }
+    .lb-st-e, .lb-st-head span, .lb-st-foot, .lb-st-on { font-size: 12px; }
+    .lb-st-head { font-size: 14px; }
   }
 </style>

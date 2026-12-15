@@ -35,21 +35,24 @@
 </section>
 
 <style>
+  /* Goal (GLASS.md §9.7): sits in an L2 card. A rounded pill progress bar in the mind colour with a soft glow; the 30
+     divisions are faint specular seams across it. */
   .lb-goal { min-width: 0; }
   .lb-goal :where(p) { margin: 0; }
   .lb-fh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; }
-  .lb-fh b { font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-fh span { font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); white-space: nowrap; }
+  .lb-fh b { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-fh span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
   .lb-t { font: 600 14px/1.3 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-m { margin-top: 2px; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-bar { position: relative; height: 8px; margin-top: 12px; border: 1px solid var(--a); box-sizing: content-box; background: var(--lb-sheet); }
-  .lb-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--a); }
+  .lb-m { margin-top: 3px; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-bar { position: relative; height: 8px; margin-top: 14px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); box-shadow: inset 0 1px 1px var(--lb-edge-2); }
+  .lb-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: inset 0 1px 0 var(--lb-spec-2), 0 0 10px var(--ag); }
   .lb-ticks { position: absolute; inset: 0; display: flex; justify-content: space-evenly; pointer-events: none; }
-  .lb-ticks i { width: 1px; background: var(--lb-rule-2); mix-blend-mode: normal; opacity: .9; }
-  .lb-next { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-ticks i { width: 1px; background: var(--lb-spec-2); }
+  .lb-next { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-next > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-next b { color: var(--lb-ink); font-weight: 600; }
-  .lb-on { flex: none; font-size: 11px; color: var(--lb-ink-3); }
-  .lb-empty { font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
-  .lb-empty a { color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
+  .lb-on { flex: none; height: 20px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: var(--lb-r-pill); background: var(--at); color: var(--a); font-size: 11px; font-weight: 600; margin-top: -2px; }
+  .lb-empty { font: 400 13px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
+  .lb-empty a { color: var(--lb-accent-ink); font-weight: 500; text-decoration: underline 1px transparent; text-underline-offset: 3px; transition: text-decoration-color var(--lb-d-hover) var(--lb-ease); }
+  .lb-empty a:hover { text-decoration-color: currentColor; }
 </style>

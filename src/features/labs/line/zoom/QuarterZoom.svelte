@@ -1,12 +1,11 @@
 <script lang="ts">
   // Line zoom 4, Quarter (DESIGN §5.19): 13–14 week rows × Mon–Sun, cells 28 high with the date numeral and the stacked
-  // day bar (6 high). Month names sit in a 48px left margin at each month's first week; month boundaries are drawn as
-  // strong ink rules (a stepped line). A week column on the right sums the week; a totals line closes the quarter.
+  // day bar (6 high). Month names sit in a 48px left margin at each month's first week; the quarter's middle month
+  // is shaded one glass step deeper, so the months read as three soft bands. A week column on the right sums the week; a totals line closes the quarter.
   // Clicking a day (or Enter on the focused cell) opens the Days zoom on it. Keyboard: a grid with one tab stop.
   import type { DateKey } from '../../types';
   import { meridian } from '../../data/store.svelte';
   import { labsKeys } from '../../keys.svelte';
-  import { addDays } from '../../../../lib/util/dates';
   import { fmtDur, fmtMoney, isoWeek, monthLong, weekdayLong, dayNum, WEEKDAYS_SHORT, MONTHS_LONG } from '../../logic/time';
   import { STATUS_LABEL } from '../../logic/status';
   import DayBar from './DayBar.svelte';
@@ -27,7 +26,6 @@
   const marks = $derived(moneyMarks(money));
   const cur = $derived(money?.currency ?? 'USD');
   const inQ = (d: DateKey) => d >= q.from && d <= q.to;
-  const mon = (d: DateKey) => d.slice(0, 7);
 
   function cellOf(date: DateKey) {
     const day = meridian.day(date);
@@ -36,8 +34,8 @@
     const status = meridian.statusOn(date).status;
     return {
       date, day, bar, kept, status, mark: marks.get(date) ?? null, out: !inQ(date),
-      // month boundary: a strong rule above when the day a week earlier is in another month, left when yesterday is
-      mtop: mon(addDays(date, -7)) !== mon(date), mleft: mon(addDays(date, -1)) !== mon(date),
+      // month band: the quarter's middle month is shaded, so the three months read apart
+      alt: (Number(date.slice(5, 7)) - 1) % 3 === 1,
     };
   }
   type Cell = ReturnType<typeof cellOf>;
@@ -104,7 +102,7 @@
           {@const d = c.day}
           <div class="lb-cell" role="gridcell" tabindex={c.date === active ? 0 : -1} data-date={c.date}
             class:lb-out={c.out} class:lb-today={d.isToday} class:lb-over={d.capacity.over && !c.out}
-            class:lb-mtop={c.mtop && i > 0} class:lb-mleft={c.mleft && week[0]!.date !== c.date}
+            class:lb-alt={c.alt && !c.out}
             aria-current={d.isToday ? 'date' : undefined} data-lb-zoom-anchor={d.isToday ? '' : undefined}
             aria-label={describe(c)} title={describe(c)} onclick={() => onpick(c.date)} onkeydown={(e) => cellKey(e, c.date)} onfocus={() => (focusDate = c.date)}>
             <span class="lb-num" aria-hidden="true">{dayNum(c.date)}</span>
@@ -142,71 +140,99 @@
 </section>
 
 <style>
-  .lb-quarter { display: flex; flex-direction: column; padding: 0 24px 24px; box-sizing: border-box; min-height: calc(100dvh - 48px - 47px - 42px - var(--lb-banner-h, 0px)); }
-  .lb-quarter > .lb-grid { flex: 1; display: flex; flex-direction: column; }
+  /* GLASS.md §9.7: the quarter is one L1 glass panel; days are small L2 glass tiles, the middle month a shade deeper,
+     today an accent ring; the week sums sit in a quiet well on the right and the totals in an L2 card below. */
+  .lb-quarter {
+    display: flex; flex-direction: column; gap: 10px; margin: 4px 12px 12px; padding: 14px 16px 16px; box-sizing: border-box;
+    min-height: calc(100dvh - 48px - 47px - 42px - 16px - var(--lb-banner-h, 0px));
+    border-radius: var(--lb-r-xl); background: var(--lb-glass-1);
+    -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+  }
+  .lb-quarter > .lb-grid { flex: 1; display: flex; flex-direction: column; gap: 3px; }
   .lb-grid > .lb-row:not(.lb-head) { flex: 1 0 28px; }
-  .lb-grid { border-bottom: 1px solid var(--lb-ink); }
-  .lb-row { display: grid; grid-template-columns: 48px repeat(7, minmax(0, 1fr)) 176px; border-bottom: 1px solid var(--lb-rule-2); }
-  .lb-head { border-bottom: 1px solid var(--lb-ink); height: 28px; align-items: center; }
-  .lb-cap { padding-left: 8px; font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); }
+  .lb-row { display: grid; grid-template-columns: 48px repeat(7, minmax(0, 1fr)) 176px; column-gap: 3px; }
+  .lb-head { height: 22px; align-items: center; }
+  .lb-cap { padding-left: 8px; font: 600 var(--lb-t-meta) var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
   .lb-gut { position: relative; display: flex; align-items: center; }
-  .lb-mname { font: 600 13px/1 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-mname { font: 650 13px/1 var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
 
   .lb-cell {
     position: relative; min-height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 8px;
-    border-left: 1px solid var(--lb-rule-2); background: var(--lb-page); cursor: pointer; outline-offset: -2px;
-    transition: background-color var(--lb-d-step) var(--lb-ease);
+    border-radius: var(--lb-r-sm); cursor: pointer; background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-cell:hover { background: var(--lb-page-2); }
-  .lb-today, .lb-today:hover { background: var(--lb-sheet); }
-  /* month boundaries: strong rules, a stepped line between months */
-  .lb-mtop { box-shadow: inset 0 1px 0 var(--lb-ink); }
-  .lb-mleft { border-left-color: var(--lb-ink); }
-  .lb-mtop.lb-mleft { box-shadow: inset 0 1px 0 var(--lb-ink); }
-  .lb-out { cursor: default; background: var(--lb-page); }
+  /* the quarter's middle month: one glass step deeper */
+  .lb-alt { background: var(--lb-fill-2); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-cell:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-cell:active { transform: scale(var(--lb-press)); }
+  /* today: white glass with an accent ring and glow */
+  .lb-today, .lb-today:hover { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), 0 0 0 1.5px var(--lb-accent), 0 6px 16px -6px var(--lb-accent-glow); }
+  .lb-out, .lb-out:hover { cursor: default; background: transparent; box-shadow: inset 0 0 0 1px var(--lb-edge-2); transform: none; }
   .lb-out .lb-num { color: var(--lb-ink-4); }
-  /* over capacity: 3px course rule along the top (magenta: over capacity) */
-  .lb-over::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--lb-course); }
-  .lb-num { flex: none; width: 16px; font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); text-align: right; }
-  .lb-today .lb-num { color: var(--lb-ink); font-weight: 600; }
-  /* the position-fix mark: now (magenta) */
-  .lb-fix { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--lb-course); margin-left: -3px; }
+  /* over capacity: a glowing course pill hanging from the top edge (course: over capacity) */
+  .lb-over::before {
+    content: ''; position: absolute; left: 6px; right: 6px; top: 0; height: 2.5px;
+    border-radius: 0 0 var(--lb-r-pill) var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 2px 6px var(--lb-course-glow);
+  }
+  .lb-num { flex: none; width: 16px; font: 500 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); text-align: right; }
+  /* today's date: a small accent pill */
+  .lb-today .lb-num {
+    width: auto; min-width: 20px; height: 18px; padding: 0 5px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: var(--lb-r-pill); background: var(--lb-accent-fill); color: var(--lb-on-accent); font-weight: 650; margin-left: -4px;
+    box-shadow: inset 0 1px 0 var(--lb-spec), 0 3px 8px -3px var(--lb-accent-glow);
+  }
+  /* now (course) */
+  .lb-fix { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lb-course); box-shadow: 0 0 0 2px var(--lb-course-t); margin-left: -2px; }
   .lb-barw { flex: 1; min-width: 0; display: flex; }
   .lb-tri { flex: none; font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-tri.lb-strong { color: var(--lb-a-money); font-weight: 600; }
 
-  .lb-sum { display: flex; align-items: baseline; gap: 0; padding-left: 12px; border-left: 1px solid var(--lb-rule); font: 400 11px/28px var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; }
-  .lb-wn { width: 34px; flex: none; color: var(--lb-ink-3); }
+  /* the week sum: a quiet glass well */
+  .lb-sum {
+    display: flex; align-items: center; gap: 0; margin-left: 5px; padding: 0 10px; border-radius: var(--lb-r-sm); background: var(--lb-fill-1);
+    font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden;
+  }
+  .lb-wn { width: 34px; flex: none; color: var(--lb-ink-3); font-weight: 500; }
   .lb-sv { color: var(--lb-ink); font-weight: 600; }
   .lb-sl { color: var(--lb-ink-3); }
-  .lb-wk { padding-left: 12px; border-left: 1px solid var(--lb-rule); height: 100%; display: flex; align-items: center; }
-  .lb-crs { color: var(--lb-course); }
+  .lb-wk { margin-left: 5px; padding-left: 10px; height: 100%; display: flex; align-items: center; }
+  .lb-crs { color: var(--lb-course); font-weight: 600; }
 
-  .lb-totals { margin: 0; padding: 10px 0; display: flex; flex-wrap: wrap; gap: 6px 22px; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); border-bottom: 1px solid var(--lb-rule); }
-  .lb-totals b { font-weight: 600; color: var(--lb-ink); }
+  /* quarter totals: an L2 glass card */
+  .lb-totals {
+    margin: 0; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; border-radius: var(--lb-r-lg);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2);
+  }
+  .lb-totals b { font-weight: 650; color: var(--lb-ink); }
   .lb-totals .lb-crs b { color: var(--lb-course); }
-  .lb-tl { font-weight: 600; color: var(--lb-ink); }
-  .lb-k { display: inline-block; padding: 1px 4px; border: 1px solid var(--lb-rule); background: var(--lb-sheet); font: 400 11px/1 var(--lb-f-key); color: var(--lb-ink-2); }
+  .lb-tl { font-weight: 650; color: var(--lb-ink); letter-spacing: var(--lb-track-title); }
+  .lb-k {
+    display: inline-block; padding: 2px 6px; border-radius: var(--lb-r-xs); background: var(--lb-fill-2);
+    box-shadow: inset 0 0 0 1px var(--lb-edge-2), inset 0 -1px 0 var(--lb-edge-3); font: 500 11px/1 var(--lb-f-key); color: var(--lb-ink-2);
+  }
   @media (max-width: 767px) { .lb-k { font-size: 12px; } }
   .lb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (max-width: 1199px) {
-    .lb-quarter { padding: 0 16px 16px; }
+    .lb-quarter { margin: 4px 8px 8px; padding: 12px; min-height: calc(100dvh - 48px - 47px - 42px - 12px - var(--lb-banner-h, 0px)); }
     .lb-row { grid-template-columns: 40px repeat(7, minmax(0, 1fr)) 120px; }
     .lb-wn { width: 30px; }
     .lb-sl { display: none; }
   }
   @media (max-width: 767px) {
-    .lb-row { grid-template-columns: 34px repeat(7, minmax(0, 1fr)); }
-    .lb-quarter { min-height: 0; }
+    .lb-quarter { margin: 0 8px 8px; padding: 10px 8px; gap: 8px; min-height: 0; border-radius: var(--lb-r-lg); }
+    .lb-row { grid-template-columns: 32px repeat(7, minmax(0, 1fr)); }
     .lb-sum, .lb-wk { display: none; }
-    .lb-cap { padding-left: 4px; font-size: 12px; letter-spacing: .04em; }
+    .lb-cap { padding-left: 4px; font-size: 12px; }
     .lb-mname { font-size: 12px; }
     .lb-cell { height: 40px; flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; padding: 0 4px; }
     .lb-num { width: auto; text-align: left; font-size: 12px; }
+    .lb-today .lb-num { align-self: flex-start; margin-left: -2px; height: 17px; font-size: 12px; }
     .lb-fix { position: absolute; right: 4px; top: 6px; margin: 0; }
     .lb-barw { flex: none; }
     .lb-tri { position: absolute; right: 3px; bottom: 2px; font-size: 12px; }
-    .lb-totals { font-size: 13.5px; }
+    .lb-totals { font-size: 13.5px; padding: 10px 12px; }
   }
 </style>

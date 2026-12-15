@@ -26,21 +26,23 @@
 </section>
 
 <style>
+  /* Proof habits (GLASS.md §9.7): sits in an L2 card. 30 rounded cells per habit — done days in the "good" colour,
+     the rest a neutral well; today's cell is a course ring until done (course fill once it is). */
   .lb-proof { min-width: 0; }
   .lb-proof :where(p, ul) { margin: 0; }
   .lb-fh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; }
-  .lb-fh b { font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-fh span { font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-empty { font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
-  .lb-rows { list-style: none; padding: 0; }
+  .lb-fh b { flex: none; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-fh span { min-width: 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-empty { font: 400 13px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
+  .lb-rows { list-style: none; padding: 0; display: grid; gap: 4px; }
   .lb-rows li { display: grid; grid-template-columns: 118px 1fr 48px; gap: 12px; align-items: center; min-height: 26px; }
-  .lb-l { font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-cells { display: flex; gap: 1px; height: 11px; min-width: 0; }
-  .lb-cells i { flex: 1; min-width: 2px; background: var(--lb-rule-2); box-sizing: border-box; }
-  .lb-cells i.lb-on { background: var(--lb-ink-2); }
-  /* course: today's cell — outline while not done, fill once done (§5.8) */
-  .lb-cells i.lb-today { background: var(--lb-sheet); border: 1px solid var(--lb-course); }
-  .lb-cells i.lb-today.lb-on { background: var(--lb-course); }
-  .lb-n { font: 600 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); text-align: right; white-space: nowrap; }
+  .lb-l { font: 500 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-cells { display: flex; gap: 2px; height: 12px; min-width: 0; }
+  .lb-cells i { flex: 1; min-width: 2px; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); box-sizing: border-box; }
+  .lb-cells i.lb-on { background: var(--lb-good); }
+  /* course: today's cell — ring while not done, fill once done (§5.8) */
+  .lb-cells i.lb-today { background: var(--lb-course-t); box-shadow: inset 0 0 0 1px var(--lb-course); }
+  .lb-cells i.lb-today.lb-on { background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
+  .lb-n { font: 600 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); text-align: right; white-space: nowrap; }
   @media (max-width: 767px) { .lb-rows li { grid-template-columns: 104px 1fr 44px; min-height: 30px; } .lb-l, .lb-n { font-size: 13.5px; } }
 </style>

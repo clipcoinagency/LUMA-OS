@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The stacked day bar (DESIGN §5.19): one segment per area, proportional to hours, inside a 1px track that stands for
-  // the day's capacity. Lived = solid area colour (pressed on closed days); still planned = area outline. When the day
-  // is over capacity, the capacity point is marked with a course tick (the over state is also stated in text nearby).
+  // The stacked day bar (DESIGN §5.19): one segment per area, proportional to hours, inside a rounded glass track for
+  // the day's capacity. Lived = solid area colour (pressed on closed days); still planned = area tint in an area edge. When the day
+  // is over capacity, the capacity point is marked with a glowing course tick (the over state is also stated in text nearby).
   import type { Lens } from '../../types';
   import { AREA_LABEL } from '../../logic/areas';
   import { fmtDur } from '../../logic/time';
@@ -25,14 +25,24 @@
 </span>
 
 <style>
-  .lb-bar { position: relative; display: flex; width: 100%; box-shadow: inset 0 0 0 1px var(--lb-rule); overflow: hidden; }
-  .lb-seg { flex: none; height: 100%; }
-  .lb-seg + .lb-seg { border-left: 1px solid var(--lb-sheet); }
-  .lb-lived { background: var(--a); }
+  /* a rounded glass track (the day's capacity) holding one pill segment per area; no blur (per item) */
+  .lb-bar {
+    position: relative; display: flex; width: 100%; overflow: hidden; border-radius: var(--lb-r-pill);
+    background: var(--lb-fill-2); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+  }
+  .lb-seg { flex: none; height: 100%; transition: background-color var(--lb-d-hover) var(--lb-ease), opacity var(--lb-d-hover) var(--lb-ease); }
+  .lb-seg + .lb-seg { border-left: 1px solid var(--lb-glass-thumb); }
+  /* lived: the area colour with a soft top specular */
+  .lb-lived { background: var(--a); box-shadow: inset 0 1px 0 var(--lb-spec-2); }
+  /* closed days: lived reads pressed (lived tint with an area underline) */
   .lb-lived.lb-pressed { background: var(--ap); box-shadow: inset 0 -2px 0 var(--a); }
-  .lb-plan { box-shadow: inset 0 0 0 1px var(--a); }
-  .lb-lived.lb-recede { background: var(--lb-rule); box-shadow: none; }
-  .lb-plan.lb-recede { box-shadow: inset 0 0 0 1px var(--lb-ink-4); }
-  /* the capacity point on an over day (magenta: over capacity) */
-  .lb-cap { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--lb-course); }
+  /* still planned: the light area tint inside an area edge */
+  .lb-plan { background: var(--at); box-shadow: inset 0 0 0 1px var(--ae); }
+  .lb-lived.lb-recede { background: var(--lb-fill-3); box-shadow: none; }
+  .lb-plan.lb-recede { background: transparent; box-shadow: inset 0 0 0 1px var(--lb-edge-3); }
+  /* the capacity point on an over day (course: over capacity) */
+  .lb-cap {
+    position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: var(--lb-r-pill);
+    background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow);
+  }
 </style>

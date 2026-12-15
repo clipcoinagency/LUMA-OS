@@ -3,10 +3,11 @@
   //  - keys 1–5 (Day, Days, Month, Quarter, Year),
   //  - Ctrl+wheel (one level per 100 wheel units; trackpad pinch arrives as Ctrl+wheel too) and touch pinch (snaps on
   //    release, with a live scale while the fingers move),
-  //  - the step transition: whoever changes meridian.zoom (keys, the scale bar, the wheel), the incoming level scales in
-  //    around the anchor for --lb-d-panel and the anchor keeps its screen position. The anchor is the selected item if
-  //    it is drawn, else "now": an element marked [data-lb-zoom-anchor] (today's cell / column), else [aria-current="date"].
-  //    Reduced motion: --lb-d-panel is 0, so the swap is instant.
+  //  - the step transition (GLASS.md §8): whoever changes meridian.zoom (keys, the scale bar, the wheel), the incoming
+  //    level crossfades in with a gentle scale (≈0.98 → 1 zooming in, ≈1.03 → 1 zooming out) around the anchor, on
+  //    --lb-d-zoom with --lb-ease-out, and the anchor keeps its screen position. The anchor is the selected item if it is
+  //    drawn, else "now": an element marked [data-lb-zoom-anchor] (today's cell / column), else [aria-current="date"].
+  //    Reduced motion: --lb-d-zoom is 0, so the swap is instant. A released pinch settles back on the same tokens.
   import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
   import { meridian } from '../../data/store.svelte';
@@ -35,7 +36,10 @@
     return host.querySelector<HTMLElement>('[data-lb-zoom-anchor]') ?? host.querySelector<HTMLElement>('[aria-current="date"]');
   }
   const centre = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 40) }; };
-  const panelMs = () => (host ? parseFloat(getComputedStyle(host).getPropertyValue('--lb-d-panel')) || 0 : 0);
+  const token = (name: string) => (host ? getComputedStyle(host).getPropertyValue(name).trim() : '');
+  const zoomMs = () => parseFloat(token('--lb-d-zoom')) || 0;
+  /** the step scale, softened from the semantic one (0.72 / 1.35) to a calm glass crossfade */
+  const SOFT = 0.08;
 
   let shown: Zoom = meridian.zoom;
   let pending: { from: Zoom; to: Zoom; at: { x: number; y: number } | null } | null = null;
@@ -60,17 +64,20 @@
     const now = a ? centre(a) : null;
     // keep the anchor at the same height on screen (the page scrolls; the browser clamps at the ends)
     if (p.at && now && Math.abs(now.y - p.at.y) > 2) window.scrollBy({ top: now.y - p.at.y, behavior: 'instant' as ScrollBehavior });
-    const ms = panelMs();
+    const ms = zoomMs();
     if (!ms || typeof host.animate !== 'function') return;
     const after = a ? centre(a) : null;
     const box = host.getBoundingClientRect();
     const ox = (after?.x ?? box.left + box.width / 2) - box.left, oy = (after?.y ?? box.top + 80) - box.top;
     const dx = p.at && after ? p.at.x - after.x : 0;
-    const s = zoomFromScale(p.from, p.to);
+    const s = 1 + (zoomFromScale(p.from, p.to) - 1) * SOFT;
     host.style.overflow = 'clip';
     const anim = host.animate(
-      [{ transformOrigin: `${ox}px ${oy}px`, transform: `translateX(${dx}px) scale(${s})` }, { transformOrigin: `${ox}px ${oy}px`, transform: 'none' }],
-      { duration: ms, easing: 'cubic-bezier(.2,0,0,1)' },
+      [
+        { transformOrigin: `${ox}px ${oy}px`, transform: `translateX(${dx}px) scale(${s})`, opacity: 0 },
+        { transformOrigin: `${ox}px ${oy}px`, transform: 'none', opacity: 1 },
+      ],
+      { duration: ms, easing: token('--lb-ease-out') || 'ease-out' },
     );
     anim.onfinish = anim.oncancel = () => { if (host) host.style.overflow = ''; };
   }
@@ -113,12 +120,14 @@
   }
 </script>
 
-<div class="lb-zstage" bind:this={host} data-zoom={meridian.zoom} aria-label={`Zoom: ${NAMES[meridian.zoom - 1]}`} role="group"
+<div class="lb-zstage" class:lb-pinching={!!pinch} bind:this={host} data-zoom={meridian.zoom} aria-label={`Zoom: ${NAMES[meridian.zoom - 1]}`} role="group"
   onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}
   style:transform={pinch ? `scale(${Math.min(2, Math.max(0.5, pinch.ratio))})` : undefined}>
   {@render children()}
 </div>
 
 <style>
-  .lb-zstage { position: relative; min-width: 0; touch-action: pan-x pan-y; transform-origin: 50% 30%; }
+  .lb-zstage { position: relative; min-width: 0; touch-action: pan-x pan-y; transform-origin: 50% 30%; transition: transform var(--lb-d-zoom) var(--lb-ease-out); }
+  /* while two fingers move, the live scale follows them exactly */
+  .lb-pinching { transition: none; }
 </style>

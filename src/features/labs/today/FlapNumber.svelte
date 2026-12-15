@@ -43,6 +43,6 @@
   .lb-fd { display: inline-block; position: relative; height: 1em; }
   .lb-fd-t, .lb-fd-b { display: block; height: 0.5em; overflow: hidden; line-height: 1; white-space: pre; }
   .lb-fd-b > span { display: block; margin-top: -0.5em; line-height: 1; white-space: pre; }
-  .lb-flipping .lb-fd-b { box-shadow: inset 0 1px 0 var(--lb-page-3); }
+  .lb-flipping .lb-fd-b { box-shadow: inset 0 1px 0 var(--lb-fill-3); }
   .lb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

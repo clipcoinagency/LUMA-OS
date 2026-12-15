@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Fit row (DESIGN §5.4): the Fit number (split-flap), one bar (lived solid · still planned hatched · free empty;
+  // Fit row (DESIGN §5.4): the Fit number (split-flap), one pill bar (lived accent · still planned accent tint · free track;
   // over = a course run past the right edge) and the P Plan / R Reflow actions.
   import type { Capacity } from '../logic/capacity';
   import { fmtDur } from '../logic/time';
@@ -45,50 +45,60 @@
     <div class="lb-track">
       <div class="lb-bar" class:lb-over={cap.over} style="width:{trackPct}%">
         <i class="lb-lived" style="width:{livedPct}%"></i>
-        <i class="lb-ahead" style="left:{livedPct}%;width:{aheadPct}%"></i>
+        <i class="lb-ahead" style="width:{livedPct + aheadPct}%"></i>
       </div>
       {#if cap.over}<i class="lb-overrun" style="left:{trackPct}%"></i>{/if}
     </div>
     <div class="lb-labels" aria-hidden="true">
-      <span class="lb-l">Lived {fmtDur(cap.livedMin)}</span>
-      {#if !phone && cap.aheadMin > 0}<span class="lb-mid" style="--lw:{livedPct}%">Still planned {fmtDur(cap.aheadMin)}</span>{/if}
+      <span class="lb-l"><i class="lb-k lb-k-l"></i>Lived {fmtDur(cap.livedMin)}</span>
+      {#if !phone && cap.aheadMin > 0}<span class="lb-mid" style="--lw:{livedPct}%"><i class="lb-k lb-k-a"></i>Still planned {fmtDur(cap.aheadMin)}</span>{/if}
       <!-- course: over capacity (§2.3) -->
-      {#if cap.over}<span class="lb-r lb-c">Over {fmtDur(cap.overMin)}</span>{:else}<span class="lb-r">{fmtDur(cap.freeMin)} free</span>{/if}
+      {#if cap.over}<span class="lb-r lb-c"><i class="lb-k lb-k-o"></i>Over {fmtDur(cap.overMin)}</span>{:else}<span class="lb-r"><i class="lb-k lb-k-f"></i>{fmtDur(cap.freeMin)} free</span>{/if}
     </div>
   </div>
   {#if actions}
     <span class="lb-acts" bind:this={host}>
-      <LbButton variant="quiet" key="P" onclick={onplan} title="Freeze the plan (P)">Plan</LbButton>
-      <span data-reflow><LbButton variant="quiet" key="R" disabled={!canReflow} onclick={onreflow} title={canReflow ? 'Preview a reflow after now (R)' : 'Nothing needs to move: the rest of the day still fits'}>Reflow</LbButton></span>
+      <LbButton variant="outline" key="P" onclick={onplan} title="Freeze the plan (P)">Plan</LbButton>
+      <span data-reflow><LbButton variant="outline" key="R" disabled={!canReflow} onclick={onreflow} title={canReflow ? 'Preview a reflow after now (R)' : 'Nothing needs to move: the rest of the day still fits'}>Reflow</LbButton></span>
     </span>
   {/if}
 </div>
 
 <style>
-  .lb-fit { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: start; margin-top: 10px; }
+  /* Fit (GLASS.md §9.7): a big tabular figure and a rounded pill bar — lived in the accent gradient, still planned in
+     the accent tint, free as the track; over capacity is a separate course pill with a soft glow. */
+  .lb-fit { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: start; margin-top: 14px; }
   /* the flap digits are clipped boxes (no usable baseline), so "% fit" sits on the numeral's baseline by padding */
-  .lb-num { margin: 0; display: flex; align-items: flex-end; gap: 4px; font: 300 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: -0.01em; color: var(--lb-ink); }
-  .lb-num-over { color: var(--lb-course); font-weight: 600; }
-  .lb-pct { padding-bottom: 6px; font: 400 14px/1 var(--lb-f-ui); letter-spacing: 0; color: var(--lb-ink-2); }
+  .lb-num { margin: 0; display: flex; align-items: flex-end; gap: 4px; font: 600 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: -.02em; color: var(--lb-ink); }
+  .lb-num-over { color: var(--lb-course); }
+  .lb-pct { padding-bottom: 5px; font: 500 13px/1 var(--lb-f-ui); letter-spacing: 0; color: var(--lb-ink-3); }
   .lb-phone .lb-pct { padding-bottom: 4px; }
-  .lb-barwrap { padding-top: 12px; min-width: 0; margin-right: 0; }
-  .lb-bar { position: relative; height: 12px; border: 1px solid var(--lb-ink); background: var(--lb-sheet); box-sizing: border-box; }
+  .lb-barwrap { padding-top: 13px; min-width: 0; }
+  .lb-track { position: relative; height: 10px; }
+  .lb-bar { position: relative; height: 10px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); box-shadow: inset 0 1px 1px var(--lb-edge-2); }
   .lb-bar i { position: absolute; top: 0; bottom: 0; display: block; }
-  .lb-lived { left: 0; background: var(--lb-ink); }
-  .lb-ahead { background: repeating-linear-gradient(135deg, var(--lb-ink) 0 1px, transparent 1px 4px); }
+  .lb-lived { left: 0; z-index: 1; background: var(--lb-accent-fill); border-radius: var(--lb-r-pill); box-shadow: inset 0 1px 0 var(--lb-spec-2); }
+  /* still planned runs under the lived pill from 0, so the lived pill's round end sits on it with no notch */
+  .lb-ahead { left: 0; background: var(--lb-accent-p); border-radius: var(--lb-r-pill); }
   /* course: the over-capacity run past the right edge (§5.4) */
-  .lb-bar.lb-over { border-right-color: var(--lb-course); }
-  .lb-track { position: relative; height: 12px; }
-  .lb-overrun { position: absolute; top: 0; right: 0; height: 12px; display: block; background: var(--lb-course); }
-  .lb-labels { position: relative; height: 16px; margin-top: 4px; font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-2); white-space: nowrap; }
-  .lb-labels span { position: absolute; top: 0; }
+  .lb-overrun {
+    position: absolute; top: 0; right: 0; height: 10px; margin-left: 3px; display: block; border-radius: var(--lb-r-pill);
+    background: var(--lb-course); box-shadow: 0 0 8px var(--lb-course-glow);
+  }
+  .lb-labels { position: relative; height: 16px; margin-top: 8px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; }
+  .lb-labels span { position: absolute; top: 0; display: inline-flex; align-items: center; gap: 5px; }
+  .lb-k { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .lb-k-l { background: var(--lb-accent); }
+  .lb-k-a { background: var(--lb-accent-p); }
+  .lb-k-f { background: var(--lb-fill-3); }
+  .lb-k-o { background: var(--lb-course); }
   .lb-l { left: 0; }
-  .lb-mid { left: clamp(84px, var(--lw), calc(100% - 210px)); }
-  .lb-r { right: 0; }
+  .lb-mid { left: clamp(92px, var(--lw), calc(100% - 210px)); }
+  .lb-r { right: 0; color: var(--lb-ink-3); }
   .lb-c { color: var(--lb-course); font-weight: 600; }
-  .lb-acts { display: flex; gap: 8px; padding-top: 4px; }
-  .lb-phone { grid-template-columns: auto 1fr; gap: 12px; margin-top: 12px; }
-  .lb-phone .lb-barwrap { padding-top: 8px; }
+  .lb-acts { display: flex; gap: 8px; padding-top: 3px; }
+  .lb-phone { grid-template-columns: auto 1fr; gap: 14px; margin-top: 14px; }
+  .lb-phone .lb-barwrap { padding-top: 9px; }
   .lb-phone .lb-labels { font-size: 12px; }
   @media (max-width: 1360px) { .lb-mid { display: none; } }
 </style>

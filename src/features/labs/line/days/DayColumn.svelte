@@ -78,12 +78,13 @@
   const planLay = $derived(layoutColumn(plan.map((p) => ({ id: p.itemId, start: p.start, end: p.end })), { origin: from, pxPerMin, minBoxPx: 22 }));
   const planById = $derived(new Map(plan.map((p) => [p.itemId, p])));
   const planPins = $derived(stackPins(planLay.filter((l) => l.pin).map((l) => ({ id: l.id, y: l.top })), { gapPx: 16, windowPx: 48, maxGroup: 3 }));
+  // blocks stand 2px apart in time (glass needs air between neighbours): the drawn box is 2px shorter than its slot
   const boxStyle = (lane: number, lanes: number, top: number, h: number) =>
-    `top:${top}px;height:${h}px;left:calc(${rail}px + (${areaW}) * ${lane} / ${lanes});width:calc((${areaW}) / ${lanes} - ${lanes > 1 ? 2 : 0}px)`;
+    `top:${top}px;height:${h >= 16 ? h - 2 : h}px;left:calc(${rail}px + (${areaW}) * ${lane} / ${lanes});width:calc((${areaW}) / ${lanes} - ${lanes > 1 ? 2 : 0}px)`;
   const moving = $derived(new Set(reflowMoves.map((m) => m.id)));
   const brackets = $derived(showBrackets ? blocks.filter((b) => b.bracket && b.state !== 'skipped') : []);
   const added = $derived(showBrackets ? blocks.filter((b) => b.added && !b.bracket && b.item.area !== 'buffer') : []);
-  // survey crosses (§3.5): a 7px + in rule at every hour × day boundary, instead of full hour lines
+  // the hour grid (GLASS.md §9.7): a hairline at every hour, every other hour on a faint fill
   const hourMarks = $derived(Array.from({ length: Math.max(0, Math.ceil(to / 60) - Math.floor(from / 60) + 1) }, (_, k) => (Math.floor(from / 60) + k) * 60).filter((h) => h > from && h < to));
   // while a Reflow preview is open on this day its proposed blocks own the free time
   const previewing = $derived(reflowMoves.length > 0 || reflowArrivals.length > 0);
@@ -144,7 +145,7 @@
       <!-- stepped relief: level → width (4–22px), coloured by level, 1px edge along the steps -->
       {#each relief as s (s.start)}<rect x="0" y={y(s.start)} width={4 + (s.level - 1) * 4.5} height={(s.end - s.start) * pxPerMin} style="fill:var(--lb-relief-{s.level})" />{/each}
       <path d={relief.map((s, i) => `${i ? 'L' : 'M'}${4.5 + (s.level - 1) * 4.5},${y(s.start)} L${4.5 + (s.level - 1) * 4.5},${y(s.end)}`).join(' ')} style="fill:none;stroke:var(--lb-relief-edge);stroke-width:1" />
-      <line x1="23.5" x2="23.5" y1="0" y2={H} style="stroke:var(--lb-rule)" />
+      <line x1="23.5" x2="23.5" y1="0" y2={H} style="stroke:var(--lb-rule-2)" />
     </svg>
   {/if}
 
@@ -154,7 +155,10 @@
     {/each}
   {/if}
 
-  {#if mode !== 'phone'}{#each hourMarks as h (h)}<i class="lb-cross" style="top:{y(h)}px" aria-hidden="true"></i>{/each}{/if}
+  {#each hourMarks as h (h)}
+    {#if (h / 60) % 2 === 1}<i class="lb-hband" style="top:{y(h)}px;height:{60 * pxPerMin}px" aria-hidden="true"></i>{/if}
+    <i class="lb-cross" style="top:{y(h)}px" aria-hidden="true"></i>
+  {/each}
 
   {#if landing}<i class="lb-guides" style="background-image:repeating-linear-gradient(180deg, var(--lb-rule-2) 0 1px, transparent 1px {15 * pxPerMin}px);background-position:0 {(((-from) % 15) + 15) % 15 * pxPerMin}px" aria-hidden="true"></i>{/if}
 
@@ -297,115 +301,139 @@
 </div>
 
 <style>
-  .lb-col { position: relative; overflow: hidden; border-left: 1px solid var(--lb-rule); background: var(--lb-page); min-width: 0; }
-  .lb-today { background: var(--lb-sheet); }
-  .lb-col-ph { border-left: 0; background: var(--lb-sheet); }
-  .lb-sleep { position: absolute; left: 0; right: 0; z-index: 1; background: repeating-linear-gradient(90deg, var(--lb-sleep) 0 1px, transparent 1px 3px); pointer-events: none; }
+  /* A day column (GLASS.md §9.7): clear glass on the Line frame, a hairline between days, the hour grid in hairlines
+     with every other hour on a faint fill. Today wears a soft accent wash. Nothing in a column is blurred. */
+  .lb-col { position: relative; overflow: hidden; border-left: 1px solid var(--lb-rule-2); background: transparent; min-width: 0; }
+  .lb-today::before { content: ''; position: absolute; inset: 0; z-index: 0; background: var(--lb-accent-t); opacity: .55; pointer-events: none; }
+  .lb-col-ph { border-left: 0; }
+  .lb-sleep { position: absolute; left: 0; right: 0; z-index: 1; background: var(--lb-sleep); pointer-events: none; }
   .lb-band { position: absolute; left: 0; top: 0; z-index: 1; display: block; }
-  .lb-habit { position: absolute; width: 4px; z-index: 1; background: var(--lb-a-body-t); }
-  .lb-cross { position: absolute; left: 0; right: 0; height: 1px; margin-top: -0.5px; z-index: 1; pointer-events: none; }
-  .lb-cross::before, .lb-cross::after { content: ''; position: absolute; top: 0; width: 3px; height: 1px; background: var(--lb-rule); }
-  .lb-cross::before { left: 0; }
-  .lb-cross::after { right: 0; }
+  .lb-habit { position: absolute; width: 4px; z-index: 1; border-radius: var(--lb-r-pill); background: var(--lb-a-body-p); }
+  .lb-hband { position: absolute; left: 0; right: 0; z-index: 0; background: var(--lb-fill-1); pointer-events: none; }
+  .lb-cross { position: absolute; left: 0; right: 0; height: 1px; margin-top: -0.5px; z-index: 1; background: var(--lb-rule-2); pointer-events: none; }
   .lb-guides { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+
+  /* a free gap: a soft neutral well with a centred label; hover invites a click (Shelf items that fit) */
   .lb-gap {
     position: absolute; z-index: 1; display: grid; place-items: center; margin: 0; padding: 0; box-sizing: border-box;
-    border: 1px dashed var(--lb-rule); border-radius: 0; background: transparent; box-shadow: none; cursor: pointer;
-    font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2);
-    transition: background-color var(--lb-d-step) var(--lb-ease), border-color var(--lb-d-step) var(--lb-ease);
+    border: 0; border-radius: var(--lb-r-sm); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); cursor: pointer;
+    font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-gap:hover, .lb-gap:focus-visible { background: var(--lb-page-2); border-color: var(--lb-ink-3); color: var(--lb-ink); }
-  .lb-gap span { padding: 0 4px; background: var(--lb-sheet); white-space: nowrap; }
-  .lb-col:not(.lb-today):not(.lb-col-ph) .lb-gap span { background: var(--lb-page); }
+  .lb-gap:hover, .lb-gap:focus-visible { background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); color: var(--lb-accent-ink); }
+  .lb-gap:active { transform: scale(var(--lb-press)); }
+  .lb-gap span { padding: 0 4px; white-space: nowrap; }
   .lb-over-drop .lb-gap { pointer-events: none; }
 
-  /* course = the plan (§2.3) */
-  .lb-bracket { position: absolute; z-index: 3; width: 2px; background: var(--lb-course); pointer-events: none; }
-  .lb-bracket::before, .lb-bracket::after { content: ''; position: absolute; left: 0; width: 6px; height: 1.5px; background: var(--lb-course); }
-  .lb-bracket::before { top: 0; }
-  .lb-bracket::after { bottom: 0; }
-  .lb-new { position: absolute; z-index: 3; width: 6px; height: 2px; background: var(--lb-course); pointer-events: none; }
+  /* course = the plan (§2.3): a rounded course bar with a soft glow where the lived day left the plan */
+  .lb-bracket { position: absolute; z-index: 3; width: 3px; border-radius: var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); pointer-events: none; }
+  .lb-new { position: absolute; z-index: 3; width: 7px; height: 7px; margin: -3px 0 0 -2px; border-radius: 50%; background: var(--lb-course); box-shadow: 0 0 0 2px var(--lb-course-t); pointer-events: none; }
   .lb-skipbr { position: absolute; z-index: 3; width: 0; border-left: 2px dotted var(--lb-ink-4); pointer-events: none; }
-  .lb-skipbr::before, .lb-skipbr::after { content: ''; position: absolute; left: -2px; width: 6px; border-top: 1.5px dotted var(--lb-ink-4); }
-  .lb-skipbr::before { top: 0; }
-  .lb-skipbr::after { bottom: 0; }
   .lb-ghost-plan {
-    position: absolute; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; padding: 3px 6px 3px 8px;
-    border: 1px dotted var(--lb-course); background: var(--lb-sheet); pointer-events: none; overflow: hidden;
+    position: absolute; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; padding: 4px 7px 4px 9px;
+    border: 1px dashed var(--lb-course); border-radius: var(--lb-r-sm); background: var(--lb-glass-2); pointer-events: none; overflow: hidden;
   }
   .lb-gp-ttl { font: 600 12px/1.25 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-gp-m { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-course); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-gp-m { font: 500 11px/1.25 var(--lb-f-ui); color: var(--lb-course); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-col-ph .lb-gp-m, .lb-col-ph .lb-gp-ttl { font-size: 12.5px; }
-  .lb-ghost-pin { position: absolute; z-index: 3; height: 0; border-top: 1.5px dotted var(--lb-course); pointer-events: none; }
+  .lb-ghost-pin { position: absolute; z-index: 3; height: 0; border-top: 1.5px dashed var(--lb-course); pointer-events: none; }
   .lb-ghost-pin .lb-pin-label { color: var(--lb-ink-2); }
   .lb-slip {
     position: absolute; z-index: 2; right: 4px; width: calc(32% - 8px); box-sizing: border-box; display: flex; flex-direction: column; gap: 1px;
-    margin: 0; padding: 3px 6px; border: 1px dotted var(--lb-ink-4); border-radius: 0; background: var(--lb-sheet); box-shadow: none; cursor: pointer;
-    text-align: left; color: var(--lb-ink-3); font: 400 var(--lb-t-row) var(--lb-f-ui); overflow: hidden;
+    margin: 0; padding: 4px 8px; border: 1px dotted var(--lb-ink-4); border-radius: var(--lb-r-sm); background: transparent; box-shadow: none; cursor: pointer;
+    text-align: left; color: var(--lb-ink-3); font: 500 var(--lb-t-row) var(--lb-f-ui); overflow: hidden;
+    transition: background-color var(--lb-d-hover) var(--lb-ease);
   }
+  .lb-slip:hover { background: var(--lb-fill-1); }
   .lb-slip span:first-child { text-decoration: line-through; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-slip-m { font: 400 var(--lb-t-meta) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-slip.lb-sel { outline: 2px solid var(--lb-ink); outline-offset: 1px; }
+  .lb-slip.lb-sel { outline: 2px solid var(--lb-focus); outline-offset: 1px; box-shadow: var(--lb-sh-lift); }
 
-  /* pins */
+  /* pins: anything too short for a box — a rounded area line with a glass dot and a small glass label */
   .lb-pin { position: absolute; z-index: 3; height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer; text-align: left; overflow: visible; }
   .lb-pin::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 12px; }
-  .lb-pin-line { position: absolute; left: 0; right: 0; top: -0.75px; height: 1.5px; background: var(--a, var(--lb-ink-3)); }
-  .lb-pin-sq { position: absolute; left: 0; top: -3px; width: 6px; height: 6px; box-sizing: border-box; background: var(--lb-sheet); border: 1px solid var(--a, var(--lb-ink-3)); }
+  .lb-pin-line { position: absolute; left: 0; right: 0; top: -1px; height: 2px; border-radius: var(--lb-r-pill); background: var(--a, var(--lb-ink-3)); opacity: .7; }
+  .lb-pin-sq {
+    position: absolute; left: -1px; top: -4px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%;
+    background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1.5px var(--a, var(--lb-ink-3));
+  }
   .lb-pin-lived .lb-pin-sq { background: var(--a); }
   .lb-pin-skip .lb-pin-line { background: var(--lb-ink-4); }
   .lb-pin-skip .lb-pin-label { text-decoration: line-through; color: var(--lb-ink-3); }
   .lb-pin.lb-recede.lb-recede { --a: var(--lb-ink-4); }
   .lb-pin-lead { position: absolute; left: 10px; top: 0; width: 1px; background: var(--lb-ink-4); }
   .lb-pin-label {
-    position: absolute; left: 10px; max-width: calc(100% - 12px); padding: 0 3px; background: var(--lb-sheet); color: var(--lb-ink);
-    font: 400 var(--lb-t-meta) var(--lb-f-ui); line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    position: absolute; left: 10px; max-width: calc(100% - 12px); padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink);
+    font: 500 var(--lb-t-meta) var(--lb-f-ui); line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .lb-pin.lb-sel .lb-pin-label { outline: 2px solid var(--lb-ink); outline-offset: 1px; }
+  .lb-pin:hover .lb-pin-label { box-shadow: inset 0 0 0 1px var(--ae, var(--lb-edge-3)), var(--lb-sh-1); }
+  .lb-pin.lb-sel .lb-pin-label { outline: 2px solid var(--lb-focus); outline-offset: 1px; }
   .lb-pin-money { cursor: default; }
   .lb-pin-money .lb-pin-label { color: var(--lb-a-money); font-weight: 600; }
-  .lb-ftick { position: absolute; z-index: 4; width: 8px; height: 2px; background: var(--lb-ink); pointer-events: none; }
+  .lb-ftick { position: absolute; z-index: 4; width: 8px; height: 2px; border-radius: var(--lb-r-pill); background: var(--lb-ink-2); pointer-events: none; }
 
-  /* Reflow preview (§5.9 preview block: dashed ink + landing pattern) */
+  /* Reflow preview: the proposed place, a course-tinted card with a dashed course rim (§5.9) */
   .lb-preview {
-    position: absolute; z-index: 4; box-sizing: border-box; padding: 3px 6px 3px 8px; border: 1px dashed var(--lb-ink); color: var(--lb-ink-2);
-    background: repeating-linear-gradient(135deg, var(--lb-course-t) 0 3px, transparent 3px 6px), var(--lb-sheet); overflow: hidden;
+    position: absolute; z-index: 4; box-sizing: border-box; padding: 4px 7px 4px 9px; overflow: hidden;
+    border: 1px dashed var(--lb-course); border-radius: var(--lb-r-sm); color: var(--lb-ink-2);
+    background: var(--lb-course-t); box-shadow: 0 6px 16px -8px var(--lb-course-glow);
+    animation: lb-pv-in var(--lb-d-panel) var(--lb-ease-out);
   }
-  .lb-pv-t { display: block; font: 600 var(--lb-t-row) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 40px; }
-  .lb-pv-chip { position: absolute; top: 3px; right: 4px; padding: 0 3px; background: var(--lb-sheet); color: var(--lb-course); font: 600 var(--lb-t-meta) var(--lb-f-ui); }
-  .lb-leader { position: absolute; z-index: 4; width: 1px; background: var(--lb-course); pointer-events: none; }
+  @keyframes lb-pv-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .lb-pv-t { display: block; font: 600 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 44px; }
+  .lb-pv-chip {
+    position: absolute; top: 4px; right: 4px; height: 16px; padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-thumb); color: var(--lb-course); font: 650 10.5px/16px var(--lb-f-ui);
+  }
+  .lb-leader { position: absolute; z-index: 4; width: 2px; margin-left: -0.5px; border-radius: var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); pointer-events: none; }
 
-  /* now (course = now) */
-  /* the needle runs UNDER the blocks (it never strikes a title through); on today a short course mark stays on top in
-     the rail, so where now is reads even across a block */
+  /* now (course = now). The needle runs UNDER the blocks (it never strikes a title through); on today a short course
+     mark stays on top in the rail, so where now is reads even across a block */
   .lb-now {
-    position: absolute; left: 0; right: 0; z-index: 1; height: 0; border-top: 1px dotted var(--lb-course); pointer-events: none;
-    transition: top var(--lb-d-needle) var(--lb-ease-detent);
+    position: absolute; left: 0; right: 0; z-index: 1; height: 0; border-top: 1px dashed var(--lb-course); opacity: .45; pointer-events: none;
+    transition: top var(--lb-d-needle) var(--lb-ease-spring);
   }
-  .lb-now-today { border-top: 1.5px solid var(--lb-course); }
-  .lb-now-mark { position: absolute; left: 0; z-index: 6; height: 0; border-top: 2px solid var(--lb-course); margin-top: -0.25px; pointer-events: none; transition: top var(--lb-d-needle) var(--lb-ease-detent); }
+  .lb-now-today { height: 2px; margin-top: -1px; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); opacity: 1; }
+  .lb-now-mark {
+    position: absolute; left: 0; z-index: 6; height: 3px; margin-top: -1.5px; border-radius: 0 var(--lb-r-pill) var(--lb-r-pill) 0;
+    background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); pointer-events: none; transition: top var(--lb-d-needle) var(--lb-ease-spring);
+  }
 
-  /* landing shadow (§3.6 landing pattern; course = where it lands, an attention mark) */
+  /* dragging: the landing shadow (course = where it lands) and the lifted card (§6 dragging) */
   .lb-landing {
-    position: absolute; z-index: 5; box-sizing: border-box; border: 1.5px solid var(--lb-course); pointer-events: none;
-    background: repeating-linear-gradient(135deg, var(--lb-course-t) 0 3px, transparent 3px 6px);
+    position: absolute; z-index: 5; box-sizing: border-box; border-radius: var(--lb-r-sm); pointer-events: none;
+    background: var(--lb-course-t); box-shadow: inset 0 0 0 1.5px var(--lb-course), 0 0 0 3px var(--lb-course-t);
     transition: top var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-landing-over { border: 1px dotted var(--lb-ink-3); background: transparent; }
-  .lb-land-t { position: absolute; top: 2px; right: 4px; max-width: calc(100% - 8px); padding: 0 3px; background: var(--lb-sheet); color: var(--lb-course); font: 600 var(--lb-t-meta) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-landing-over { background: transparent; box-shadow: none; border: 1px dotted var(--lb-ink-3); }
+  .lb-land-t {
+    position: absolute; top: 3px; right: 4px; max-width: calc(100% - 8px); height: 16px; padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-thumb); color: var(--lb-course); font: 650 10.5px/16px var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   .lb-landing-over .lb-land-t { color: var(--lb-ink-2); }
-  .lb-lowe { position: absolute; z-index: 5; display: inline-flex; align-items: center; gap: 4px; padding: 0 3px; background: var(--lb-sheet); color: var(--lb-ink-2); font: 400 var(--lb-t-meta) var(--lb-f-ui); pointer-events: none; }
-  .lb-lowe i { width: 10px; height: 3px; background: var(--lb-relief-5); }
+  .lb-lowe {
+    position: absolute; z-index: 5; display: inline-flex; align-items: center; gap: 5px; height: 18px; padding: 0 7px 0 5px; box-sizing: border-box; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); color: var(--lb-ink-2); font: 500 var(--lb-t-meta) var(--lb-f-ui); pointer-events: none;
+  }
+  .lb-lowe i { width: 10px; height: 4px; border-radius: var(--lb-r-pill); background: var(--lb-relief-5); box-shadow: inset 0 0 0 1px var(--lb-relief-edge); }
   .lb-lifted {
-    position: absolute; z-index: 20; box-sizing: border-box; display: grid; gap: 2px; padding: 4px 8px 5px 10px; pointer-events: none;
-    background: var(--lb-sheet); border: 1px solid var(--lb-ink); box-shadow: var(--lb-shadow-lift), inset 3px 0 0 var(--a); color: var(--lb-ink);
-    transform: rotate(-1.2deg);
+    position: absolute; z-index: 20; box-sizing: border-box; display: grid; gap: 2px; padding: 5px 9px 6px 12px; pointer-events: none; border-radius: var(--lb-r-sm);
+    background: var(--lb-glass-3); color: var(--lb-ink);
+    box-shadow: inset 3px 0 0 var(--a), inset 0 0 0 1px var(--ae), var(--lb-hi-soft), var(--lb-sh-lift), 0 10px 26px -8px var(--ag);
+    transform: rotate(-1.5deg) scale(1.02);
   }
   .lb-lf-t { font: 600 var(--lb-t-row) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-lf-s { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (prefers-reduced-motion: reduce) { .lb-lifted { transform: none; } }
   :global(:root[data-labs][data-reduce-motion='true']) .lb-lifted { transform: none; }
 
-  .lb-rtip { position: absolute; right: 6px; z-index: 9; padding: 0 3px; background: var(--lb-ink); color: var(--lb-on-ink); font: 600 var(--lb-t-meta) var(--lb-f-ui); pointer-events: none; }
-  .lb-spill { position: absolute; left: 8px; right: 6px; bottom: 6px; z-index: 4; padding: 0 3px; background: var(--lb-sheet); color: var(--lb-course); font: 400 var(--lb-t-meta) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-rtip {
+    position: absolute; right: 6px; z-index: 9; height: 18px; padding: 0 7px; box-sizing: border-box; border-radius: var(--lb-r-pill);
+    background: var(--lb-ink); color: var(--lb-on-ink); font: 600 var(--lb-t-meta) var(--lb-f-ui); line-height: 18px; box-shadow: var(--lb-sh-1); pointer-events: none;
+  }
+  .lb-spill {
+    position: absolute; left: 8px; right: 6px; bottom: 6px; z-index: 4; padding: 2px 8px; border-radius: var(--lb-r-pill);
+    background: var(--lb-course-t); color: var(--lb-course); font: 500 var(--lb-t-meta) var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
 </style>

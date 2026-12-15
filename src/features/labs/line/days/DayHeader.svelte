@@ -88,41 +88,58 @@
 </div>
 
 <style>
+  /* A day header in the sticky glass bar (GLASS.md §9.7): clear, a hairline between days. Today wears the accent wash
+     and its date is an accent pill. The capacity bar is a rounded pill; over capacity turns it course and lights a
+     course cap along the top. */
   .lb-dh {
-    position: relative; box-sizing: border-box; height: 88px; padding: 8px 10px 0; border-left: 1px solid var(--lb-rule);
-    display: grid; grid-template-rows: 16px 30px 16px 4px; row-gap: 3px; align-content: start; background: var(--lb-page); min-width: 0;
+    position: relative; box-sizing: border-box; height: 88px; padding: 9px 10px 0 12px; border-left: 1px solid var(--lb-rule-2);
+    display: grid; grid-template-rows: 16px 30px 16px 5px; row-gap: 3px; align-content: start; background: transparent; min-width: 0;
   }
-  .lb-dh-today { background: var(--lb-sheet); }
-  .lb-dh-over { box-shadow: inset 0 3px 0 var(--lb-course); }
+  .lb-dh-today::before { content: ''; position: absolute; inset: 0; background: var(--lb-accent-t); opacity: .55; pointer-events: none; }
+  .lb-dh > * { position: relative; }
+  .lb-dh-over::after {
+    content: ''; position: absolute; left: 10px; right: 10px; top: 0; height: 3px; border-radius: 0 0 var(--lb-r-pill) var(--lb-r-pill);
+    background: var(--lb-course); box-shadow: 0 0 8px var(--lb-course-glow);
+  }
   .lb-r1, .lb-r2, .lb-r3 { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
-  .lb-wd { font: 400 12px/1 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .lb-dh-today .lb-wd { color: var(--lb-ink); font-weight: 600; }
+  .lb-wd { font: 500 12px/1 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .lb-dh-today .lb-wd { color: var(--lb-accent-ink); font-weight: 650; }
   .lb-type { color: var(--lb-ink-3); font-weight: 400; }
   .lb-money { font: 600 11px/1 var(--lb-f-ui); color: var(--lb-a-money); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .lb-money-2 { flex: 1; text-align: right; }
-  .lb-safe { font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
+  .lb-safe { font: 500 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
   .lb-num {
-    margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer;
-    font: 300 var(--lb-t-fig-s) var(--lb-f-ui); color: var(--lb-ink); line-height: 30px;
+    height: 30px; min-width: 30px; margin: 0 0 0 -7px; padding: 0 7px; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill); background: transparent; box-shadow: none; cursor: pointer;
+    font: 500 var(--lb-t-fig-s) var(--lb-f-ui); letter-spacing: -.02em; color: var(--lb-ink); line-height: 30px;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-num:hover { text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 3px; }
-  .lb-dh-today .lb-num { font-weight: 600; }
+  .lb-num:hover { background: var(--lb-fill-2); }
+  .lb-num:active { transform: scale(var(--lb-press)); }
+  .lb-dh-today .lb-num {
+    margin-left: -4px; padding: 0 9px; font-weight: 650; color: var(--lb-on-accent); background: var(--lb-accent-fill);
+    box-shadow: inset 0 1px 0 var(--lb-spec), 0 6px 14px -6px var(--lb-accent-glow);
+  }
+  .lb-dh-today .lb-num:hover { box-shadow: inset 0 1px 0 var(--lb-spec), 0 8px 18px -6px var(--lb-accent-glow); }
   .lb-dial { display: inline-flex; flex: none; width: 28px; height: 28px; }
-  .lb-r3 { font: 400 12px/1 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
+  .lb-r3 { font: 500 12px/1 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
   .lb-r3 > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .lb-why { color: var(--lb-ink-3); }
-  .lb-drift { color: var(--lb-course); font-weight: 600; }
+  .lb-why { color: var(--lb-ink-3); font-weight: 400; }
+  .lb-drift { color: var(--lb-course); font-weight: 650; }
   .lb-skip { color: var(--lb-ink-3); }
-  .lb-overt { color: var(--lb-course); font-weight: 600; }
+  .lb-overt { color: var(--lb-course); font-weight: 650; }
   .lb-rf {
-    display: inline-flex; align-items: center; gap: 3px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-    color: var(--lb-course); font: 400 12px/1 var(--lb-f-ui); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; height: 20px; margin: 0; padding: 0 7px 0 3px; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-course-t); box-shadow: none; color: var(--lb-course); font: 600 11.5px/1 var(--lb-f-ui); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-rf:hover { text-decoration: underline 1px var(--lb-course); text-underline-offset: 2px; }
-  .lb-r4 { position: relative; height: 4px; background: var(--lb-rule-2); }
-  .lb-r4 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--lb-ink); transition: width var(--lb-d-snap) var(--lb-ease); }
-  .lb-dh-closed .lb-r4 i { background: var(--lb-ink-2); }
-  .lb-dh-act { background: var(--lb-sheet); }
+  .lb-rf:hover { background: var(--lb-course-p); }
+  .lb-rf:active { transform: scale(var(--lb-press)); }
+  .lb-r4 { position: relative; height: 5px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); }
+  .lb-r4 i {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--lb-accent); box-shadow: inset 0 1px 0 var(--lb-spec-2);
+    transition: width var(--lb-d-tween) var(--lb-ease-out);
+  }
+  .lb-dh-closed .lb-r4 i { background: var(--lb-ink-4); }
   .lb-dh-over .lb-r4 { background: var(--lb-course-t); }
-  .lb-dh-over .lb-r4 i { background: var(--lb-course); }
+  .lb-dh-over .lb-r4 i { background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
 </style>

@@ -2,6 +2,8 @@
 // row per night quarter-hour and four per waking quarter-hour (00–06 at ¼ scale) — and then drawn scaled with
 // nearest-neighbour sampling, so 365 × 96 cells cost one putImageData + one drawImage (a few ms).
 // Colours come from the .lb-root tokens (read with getComputedStyle by the component), never from literals here.
+// Glass: "nothing" (an empty quarter-hour, a step-0 day) is painted fully transparent, so the ribbon's glass well shows
+// through; everything else is opaque. Translucent tokens are flattened over the opaque --lb-glass-solid first.
 import { CELL, CELLS_PER_DAY } from '../../logic/ribbon';
 import type { YearLens } from '../../types';
 import type { YearModel } from './year';
@@ -22,28 +24,46 @@ export interface Palette {
   sheet: Rgb; page: Rgb; page3: Rgb; ink: Rgb; ink2: Rgb; ink3: Rgb; ink4: Rgb; rule: Rgb; rule2: Rgb; course: Rgb; courseT: Rgb; sleep: Rgb;
   /** by CELL code 1–6 */
   area: Record<number, Rgb>;
+  /** the interaction colour (selection, the loupe's month); ink when absent */
+  accent?: Rgb;
+  /** CSS colour of an empty loupe slot (a translucent glass well); `sheet` when absent */
+  well?: string;
 }
 
-/** "#286892", "#abc" or "rgb(40, 104, 146)" → [r, g, b] (black when unreadable). */
+/** "#286892", "#abc" or "rgb(40, 104, 146)" → [r, g, b] (black when unreadable). Alpha is ignored. */
 export function parseColor(s: string): Rgb {
+  return parseRgba(s).rgb;
+}
+
+/** Like parseColor, plus the alpha of "rgba(…, .5)", "rgb(… / 50%)" or "#rrggbbaa" (1 when absent). */
+export function parseRgba(s: string): { rgb: Rgb; a: number } {
   const t = s.trim();
-  let m = /^#([0-9a-f]{6})$/i.exec(t);
-  if (m) { const v = parseInt(m[1]!, 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+  let m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(t);
+  if (m) { const v = parseInt(m[1]!, 16); return { rgb: [(v >> 16) & 255, (v >> 8) & 255, v & 255], a: m[2] ? parseInt(m[2], 16) / 255 : 1 }; }
   m = /^#([0-9a-f]{3})$/i.exec(t);
-  if (m) return [...m[1]!].map((c) => parseInt(c + c, 16)) as Rgb;
-  const r = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(t);
-  if (r) return [Number(r[1]), Number(r[2]), Number(r[3])];
-  return [0, 0, 0];
+  if (m) return { rgb: [...m[1]!].map((c) => parseInt(c + c, 16)) as Rgb, a: 1 };
+  const r = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?/i.exec(t);
+  if (r) {
+    const a = r[4] === undefined ? 1 : Number(r[4]) / (r[5] ? 100 : 1);
+    return { rgb: [Number(r[1]), Number(r[2]), Number(r[3])], a: Number.isFinite(a) ? Math.min(1, Math.max(0, a)) : 1 };
+  }
+  return { rgb: [0, 0, 0], a: 1 };
 }
 
 /** `t` of colour a over (1 − t) of b. */
 export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((k) => Math.round(a[k]! * t + b[k]! * (1 - t))) as Rgb;
 export const css = (c: Rgb): string => `rgb(${c[0]},${c[1]},${c[2]})`;
+/** The colour at alpha `a`, for soft overlays (hover wash, glows). */
+export const cssA = (c: Rgb, a: number): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-/** Read the palette from the element's computed custom properties (call once per redraw / colour-scheme change). */
+/** Read the palette from the element's computed custom properties (call once per redraw / colour-scheme change).
+ *  Glass tokens are translucent: each is flattened over the opaque glass colour, so every painted pixel is solid. */
 export function readPalette(get: (name: string) => string): Palette {
-  const c = (n: string) => parseColor(get(`--lb-${n}`));
+  const base = parseColor(get('--lb-glass-solid') || get('--lb-page'));
+  const c = (n: string): Rgb => { const { rgb, a } = parseRgba(get(`--lb-${n}`)); return a >= 1 ? rgb : mix(rgb, base, a); };
+  const well = get('--lb-fill-2').trim();
   return {
+    accent: c('accent'), well: well || undefined,
     sheet: c('sheet'), page: c('page'), page3: c('page-3'), ink: c('ink'), ink2: c('ink-2'), ink3: c('ink-3'), ink4: c('ink-4'),
     rule: c('rule'), rule2: c('rule-2'), course: c('course'), courseT: c('course-t'), sleep: c('sleep'),
     area: { [CELL.work]: c('a-work'), [CELL.body]: c('a-body'), [CELL.money]: c('a-money'), [CELL.home]: c('a-home'), [CELL.mind]: c('a-mind'), [CELL.buffer]: c('a-buf') },
@@ -67,8 +87,8 @@ export interface Bitmap { width: number; height: number; data: Uint8ClampedArray
 const ROW0 = Int32Array.from({ length: CELLS_PER_DAY }, (_, q) => cellRow(q));
 const ROW1 = Int32Array.from({ length: CELLS_PER_DAY }, (_, q) => cellRow(q) + cellRows(q));
 const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
-/** An opaque colour packed for a Uint32 view over RGBA bytes. */
-const pack = (c: Rgb): number => (LITTLE ? ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0 : ((c[0] << 24) | (c[1] << 16) | (c[2] << 8) | 255) >>> 0);
+/** A colour packed for a Uint32 view over RGBA bytes (opaque unless `alpha` is given). */
+const pack = (c: Rgb, alpha = 255): number => (LITTLE ? ((alpha << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0 : ((c[0] << 24) | (c[1] << 16) | (c[2] << 8) | alpha) >>> 0);
 
 export function paintRibbon(y: YearModel, lens: YearLens, p: Palette, rotated = false): Bitmap {
   const days = y.dates.length;
@@ -80,7 +100,8 @@ export function paintRibbon(y: YearModel, lens: YearLens, p: Palette, rotated = 
     if (rotated) { px.fill(c, d * width + r0, d * width + r1); return; }
     for (let o = r0 * width + d, e = r1 * width + d; o < e; o += width) px[o] = c;
   };
-  const sheet = pack(p.sheet), sleep = pack(p.sleep), rule2 = pack(p.rule2), tick = pack(p.area[CELL.body]!);
+  // "nothing" keeps the sheet's RGB but is fully transparent, so the glass well behind the canvas shows through
+  const sheet = pack(p.sheet, 0), sleep = pack(p.sleep), rule2 = pack(p.rule2), tick = pack(p.area[CELL.body]!);
   const solid: number[] = [], tint: number[] = [];
   for (const code of Object.keys(p.area)) { const k = Number(code); solid[k] = pack(p.area[k]!); tint[k] = pack(mix(p.area[k]!, p.sheet, 0.3)); }
   const shadesRgb = lens === 'lived' || lens === 'habits' ? [] : lensShades(p, lens);

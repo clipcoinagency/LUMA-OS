@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Phone "Next departures" (DESIGN §6.3, from Timetable): the block in service (3px course rule, time left, Stop),
+  // Phone "Next departures" (DESIGN §6.3, from Timetable): the block in service (a glass card with a course bar, time left, Stop),
   // then the next two with "Boards in 20 min" / "On time" / "Flex · movable". Tap a row's title to open it on the Line.
   import type { DayBlock, DayModel } from '../logic/day';
   import { meridian } from '../data/store.svelte';
@@ -49,21 +49,31 @@
 </section>
 
 <style>
+  /* Phone next departures (GLASS.md §9.7): sits in a phone panel. Rows split by soft hairlines; the row in service is a
+     white glass card with a course "now" bar; "Boards in" is an accent pill. */
   .lb-nd :where(p, ul) { margin: 0; }
-  .lb-h { padding: 14px 0 6px; font: 600 12px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); border-top: 1px solid var(--lb-ink); }
-  .lb-none { padding: 10px 0 12px; font: 400 14px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); border-bottom: 1px solid var(--lb-rule-2); }
-  ul { list-style: none; padding: 0; }
-  li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--lb-rule-2); }
+  .lb-h { padding: 0 2px 6px; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-none { padding: 8px 2px 4px; font: 400 14px/1.4 var(--lb-f-ui); color: var(--lb-ink-2); }
+  ul { list-style: none; padding: 0; display: grid; gap: 2px; }
+  li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; min-height: 44px; padding: 6px 2px; border-top: 1px solid var(--lb-rule-2); }
+  li:first-child { border-top: 0; }
   /* course: the row in service is "now" (§5.6) */
-  li.lb-run { box-shadow: inset 3px 0 0 var(--lb-course); padding-left: 12px; min-height: 60px; }
-  .lb-main { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+  li.lb-run {
+    min-height: 60px; padding: 8px 10px 8px 14px; border-top: 0; border-radius: var(--lb-r-md);
+    background: var(--lb-glass-thumb); box-shadow: inset 3px 0 0 var(--lb-course), var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+  }
+  li.lb-run + li { border-top: 0; }
+  .lb-main { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: var(--lb-r-sm); background: none; box-shadow: none; text-align: left; color: inherit; font: inherit; cursor: pointer; }
   .lb-main > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-t { font: 600 15px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-tm { display: inline-block; min-width: 48px; font-weight: 600; }
+  .lb-tm { display: inline-block; min-width: 48px; font-weight: 600; color: var(--lb-ink-2); }
   .lb-ctx { font-weight: 600; }
-  .lb-run .lb-t { font-size: 17px; }
+  .lb-run .lb-t { font-size: 17px; letter-spacing: var(--lb-track-title); }
   .lb-s { margin-top: 2px; font: 400 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   li:not(.lb-run) .lb-s { padding-left: 48px; }
   .lb-s em { font-style: normal; font-weight: 600; color: var(--lb-course); }
-  .lb-boards { display: inline-block; padding: 1px 6px; background: var(--lb-ink); color: var(--lb-on-ink); }
+  .lb-boards {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--lb-r-pill);
+    background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); color: var(--lb-accent-ink); font-weight: 600; font-size: 12.5px;
+  }
 </style>

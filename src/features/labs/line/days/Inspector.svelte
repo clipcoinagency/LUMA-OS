@@ -113,9 +113,9 @@
       <i class="lb-in-sq" aria-hidden="true"></i>
       <div class="lb-in-ht">
         {#if editing && editableTitle}
-          <input class="lb-in-title-in" bind:this={titleEl} bind:value={titleDraft} aria-label="Title"
+          <span class="lb-in-well lb-in-twell"><input class="lb-in-title-in" bind:this={titleEl} bind:value={titleDraft} aria-label="Title"
             onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void saveTitle(); } if (e.key === 'Escape') { editing = false; titleDraft = it?.title ?? ''; } }}
-            onblur={saveTitle} />
+            onblur={saveTitle} /></span>
         {:else}
           <h2 class="lb-in-title">{it.title}</h2>
         {/if}
@@ -124,18 +124,18 @@
     </header>
 
     {#if timed && axis}
-      <!-- planned vs lived on one axis: plan = dotted course outline (§2.3 course = the plan); lived = the block's state -->
+      <!-- planned vs lived on one axis: plan = dashed course capsule on a course tint (§2.3 course = the plan); lived = the block's state -->
       <svg class="lb-in-gantt" width={W} height="52" viewBox="0 0 {W} 52" role="img"
         aria-label="Plan {planned ? fmtRange(planned.start, planned.end, true) : 'not set'}; lived {lived ? `${hm(lived.start)} to ${running ? 'now' : hm(lived.end)}` : 'nothing yet'}">
         <text x="0" y="11" class="lb-in-gl">Plan{snap ? ` ${hm(minuteOfIsoOn(snap.committedAt, it.date))}` : ''}</text>
-        {#if planned}<rect class="lb-in-gp" x={xOf(planned.start) + 0.5} y="14.5" width={Math.max(2, xOf(planned.end) - xOf(planned.start) - 1)} height="13" />
-        {:else}<rect class="lb-in-gn" x={xOf(it.start!) + 0.5} y="14.5" width={Math.max(2, xOf(it.end!) - xOf(it.start!) - 1)} height="13" />{/if}
+        {#if planned}<rect class="lb-in-gp" rx="4" x={xOf(planned.start) + 0.5} y="14.5" width={Math.max(2, xOf(planned.end) - xOf(planned.start) - 1)} height="13" />
+        {:else}<rect class="lb-in-gn" rx="4" x={xOf(it.start!) + 0.5} y="14.5" width={Math.max(2, xOf(it.end!) - xOf(it.start!) - 1)} height="13" />{/if}
         <g class="lb-a-{it.area}">
           {#if lived}
-            <rect class="lb-in-gl-fill" x={xOf(lived.start)} y="34" width={Math.max(2, xOf(running ? nowMin : lived.end) - xOf(lived.start))} height="14" />
-            {#if running}<rect class="lb-in-gl-ahead" x={xOf(nowMin) + 0.5} y="34.5" width={Math.max(0, xOf(it.end!) - xOf(nowMin) - 1)} height="13" />{/if}
+            <rect class="lb-in-gl-fill" rx="4" x={xOf(lived.start)} y="34" width={Math.max(2, xOf(running ? nowMin : lived.end) - xOf(lived.start))} height="14" />
+            {#if running}<rect class="lb-in-gl-ahead" rx="4" x={xOf(nowMin) + 0.5} y="34.5" width={Math.max(0, xOf(it.end!) - xOf(nowMin) - 1)} height="13" />{/if}
           {:else}
-            <rect class="lb-in-gl-out" class:lb-in-dash={it.flexible} x={xOf(it.start!) + 0.5} y="34.5" width={Math.max(2, xOf(it.end!) - xOf(it.start!) - 1)} height="13" />
+            <rect class="lb-in-gl-out" rx="4" class:lb-in-dash={it.flexible} x={xOf(it.start!) + 0.5} y="34.5" width={Math.max(2, xOf(it.end!) - xOf(it.start!) - 1)} height="13" />
           {/if}
         </g>
         {#if model?.isToday && nowMin > axis.lo && nowMin < axis.hi}<line class="lb-in-now" x1={xOf(nowMin)} x2={xOf(nowMin)} y1="13" y2="50" />{/if}
@@ -172,8 +172,8 @@
 
     <label class="lb-in-note">
       <span class="lb-in-nl">Note</span>
-      <input bind:this={noteEl} bind:value={noteDraft} placeholder="Add a note" onblur={saveNote}
-        onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget as HTMLInputElement).blur(); } }} />
+      <span class="lb-in-well"><input bind:this={noteEl} bind:value={noteDraft} placeholder="Add a note" onblur={saveNote}
+        onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget as HTMLInputElement).blur(); } }} /></span>
     </label>
 
     <div class="lb-in-acts">
@@ -203,59 +203,78 @@
       <i class="lb-in-sw" aria-hidden="true"></i>{AREA_LABEL[a]}
     </button>
   {/each}
-  <button type="button" class="lb-row lb-a-buffer" role="menuitemradio" aria-checked={it?.area === 'buffer'} onclick={() => pickArea('buffer')}><i class="lb-in-sw lb-in-hatch" aria-hidden="true"></i>Buffer / travel</button>
+  <button type="button" class="lb-row lb-a-buffer" role="menuitemradio" aria-checked={it?.area === 'buffer'} onclick={() => pickArea('buffer')}><i class="lb-in-sw lb-in-buf" aria-hidden="true"></i>Buffer / travel</button>
 </LbPopover>
 
 <style>
-  .lb-in { padding: 14px 16px 16px; color: var(--lb-ink); font: 400 13px/1.35 var(--lb-f-ui); }
+  /* The Inspector on glass (GLASS.md §9.7): an area orb and a 16/650 title; the plan-vs-lived capsules; a grouped
+     list of facts in a neutral well; wells for the title and the note (white glass with a soft ring on focus). */
+  .lb-in { padding: 16px 16px 18px; color: var(--lb-ink); font: 400 13px/1.35 var(--lb-f-ui); }
   .lb-in-compact { padding-top: 8px; }
-  .lb-in-empty { padding: 8px 0; }
-  .lb-in-et { font: 600 15px/1.25 var(--lb-f-ui); }
-  .lb-in-es { margin-top: 4px; color: var(--lb-ink-2); }
-  .lb-in-head { display: grid; grid-template-columns: 9px 1fr; gap: 9px; align-items: start; }
-  .lb-in-sq { width: 9px; height: 9px; margin-top: 5px; box-sizing: border-box; background: var(--a); }
+  .lb-in-empty { padding: 18px 4px; text-align: center; }
+  .lb-in-et { font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); }
+  .lb-in-es { margin-top: 6px; color: var(--lb-ink-2); line-height: 1.5; }
+  .lb-in-head { display: grid; grid-template-columns: 10px 1fr; gap: 10px; align-items: start; }
+  .lb-in-sq { width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 3px var(--at), 0 2px 8px var(--ag); }
   .lb-in-ht { min-width: 0; }
-  .lb-in-title { font: 600 15px/1.25 var(--lb-f-ui); --lb-h-color: var(--lb-ink); overflow-wrap: anywhere; }
-  .lb-in-title-in { width: 100%; height: 22px; border-bottom: 1px solid var(--lb-ink) !important; font: 600 15px/1.25 var(--lb-f-ui) !important; }
-  .lb-in-sub { margin-top: 2px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-in-title { font: 650 16px/1.3 var(--lb-f-ui); --lb-h-color: var(--lb-ink); --lb-h-track: var(--lb-track-title); overflow-wrap: anywhere; }
+  .lb-in-sub { margin-top: 3px; font: 500 11.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
 
-  .lb-in-gantt { display: block; margin-top: 12px; overflow: visible; }
-  .lb-in-gl { fill: var(--lb-ink-3); font: 400 11px var(--lb-f-ui); }
-  .lb-in-gp { fill: none; stroke: var(--lb-course); stroke-width: 1; stroke-dasharray: 1.5 2; }
-  .lb-in-gn { fill: none; stroke: var(--lb-ink-4); stroke-width: 1; stroke-dasharray: 1.5 2; }
-  .lb-in-gl-fill { fill: var(--a); }
-  .lb-in-gl-ahead, .lb-in-gl-out { fill: var(--lb-sheet); stroke: var(--a); stroke-width: 1; }
+  /* wells: a neutral fill cut into the glass; focus turns it white glass with the accent ring (as LbInput) */
+  .lb-in-well {
+    display: flex; align-items: center; height: 32px; padding: 0 11px; box-sizing: border-box; border-radius: var(--lb-r-md);
+    background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-in-well:hover { background: var(--lb-fill-2); }
+  .lb-in-well:focus-within { background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
+  .lb-in-well input { flex: 1; min-width: 0; }
+  .lb-in-well input::placeholder { color: var(--lb-ink-3); opacity: 1; }
+  .lb-in-twell { margin: -4px 0 0 -11px; }
+  .lb-in-title-in { font: 650 16px/1.3 var(--lb-f-ui) !important; }
+
+  .lb-in-gantt { display: block; margin-top: 14px; overflow: visible; }
+  .lb-in-gl { fill: var(--lb-ink-3); font: 500 11px var(--lb-f-ui); }
+  .lb-in-gp { fill: var(--lb-course-t); stroke: var(--lb-course); stroke-width: 1; stroke-dasharray: 3 2.5; }
+  .lb-in-gn { fill: var(--lb-fill-1); stroke: var(--lb-ink-4); stroke-width: 1; stroke-dasharray: 3 2.5; }
+  .lb-in-gl-fill { fill: var(--ap); stroke: var(--ae); stroke-width: 1; }
+  .lb-in-gl-ahead, .lb-in-gl-out { fill: var(--lb-glass-thumb); stroke: var(--ae); stroke-width: 1; }
+  .lb-in-gl-out.lb-in-dash { fill: var(--at); }
   .lb-in-dash { stroke-dasharray: 4 2; }
-  .lb-in-now { stroke: var(--lb-course); stroke-width: 1.5; }
-  .lb-in-story { margin-top: 4px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-in-now { stroke: var(--lb-course); stroke-width: 2; stroke-linecap: round; }
+  .lb-in-story { margin-top: 6px; font: 500 11.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
 
-  .lb-in-rows { margin: 12px 0 0; border-top: 1px solid var(--lb-rule); }
-  .lb-in-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; border-bottom: 1px solid var(--lb-rule-2); }
+  /* the facts: a grouped list in a neutral well, hairlines between rows */
+  .lb-in-rows { margin: 14px 0 0; padding: 0 12px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-in-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; border-bottom: 1px solid var(--lb-rule-2); }
+  .lb-in-rows > div:last-child { border-bottom: 0; }
   .lb-in-rows dt { font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-in-rows dd { margin: 0; display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1.3 var(--lb-f-ui); text-align: right; }
   .lb-in-course { color: var(--lb-course); }
-  .lb-in-q { font-weight: 400; color: var(--lb-ink-2); }
+  .lb-in-q { font-weight: 500; color: var(--lb-ink-2); }
   .lb-in-menu {
-    display: inline-flex; align-items: center; gap: 6px; height: 24px; margin: 0; padding: 0 8px; border: 1px solid var(--lb-rule); border-radius: 0;
-    background: var(--lb-sheet); box-shadow: none; color: var(--lb-ink); font: 400 12px/1 var(--lb-f-ui); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; margin: 0; padding: 0 10px 0 8px; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); color: var(--lb-ink); font: 500 12px/1 var(--lb-f-ui); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-in-menu:hover { background: var(--lb-page-2); }
-  .lb-in-sw { display: inline-block; flex: none; width: 9px; height: 9px; background: var(--a); }
-  .lb-in-hatch { background: repeating-linear-gradient(135deg, var(--lb-a-buf) 0 1px, transparent 1px 3px); border: 1px solid var(--lb-a-buf); box-sizing: border-box; }
-  .lb-in-relief { display: inline-block; width: 18px; height: 9px; border-top: 1px solid var(--lb-relief-edge); }
-  .lb-in-link { font-weight: 400; color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
-  .lb-in-link:hover { text-decoration-color: var(--lb-ink); }
+  .lb-in-menu:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
+  .lb-in-menu:active { transform: scale(var(--lb-press)); }
+  .lb-in-sw { display: inline-block; flex: none; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 2px var(--at); }
+  .lb-in-buf { background: var(--lb-fill-2); border: 1px dotted var(--lb-edge-3); box-shadow: none; }
+  .lb-in-relief { display: inline-block; width: 18px; height: 8px; border-radius: var(--lb-r-pill); box-shadow: inset 0 0 0 1px var(--lb-relief-edge); }
+  .lb-in-link { font-weight: 500; color: var(--lb-accent-ink); text-decoration: underline 1px transparent; text-underline-offset: 2px; }
+  .lb-in-link:hover { text-decoration-color: currentColor; }
 
-  .lb-in-note { display: block; margin-top: 12px; }
-  .lb-in-lived { display: inline-flex; align-items: center; min-height: 28px; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-in-nl { display: block; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-in-note input { display: block; width: 100%; height: 26px; border-bottom: 1px solid var(--lb-rule) !important; font: 400 14px/1.35 var(--lb-f-voice) !important; }
-  .lb-in-note input:focus { border-bottom-color: var(--lb-ink) !important; }
-  .lb-in-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-  .lb-in-foot { margin-top: 10px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-in-note { display: block; margin-top: 14px; }
+  .lb-in-lived { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: var(--lb-r-pill); background: var(--lb-good-t); font: 500 12px/1.3 var(--lb-f-ui); color: var(--lb-good); }
+  .lb-in-nl { display: block; margin-bottom: 5px; font: 500 11.5px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-in-note input { font: 400 14px/1.35 var(--lb-f-voice) !important; }
+  .lb-in-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  .lb-in-foot { margin-top: 12px; font: 400 11.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); }
   @media (max-width: 767px) {
     .lb-in-rows > div { min-height: 44px; }
-    .lb-in-note input { height: 44px; }
+    .lb-in-well { height: 44px; border-radius: var(--lb-r-lg); }
+    .lb-in-note input { font-size: 16px !important; }
     .lb-in-sub, .lb-in-story, .lb-in-nl, .lb-in-foot { font-size: 12px; }
   }
 </style>

@@ -54,14 +54,14 @@
         <td>{r.plan ? fmtRange(r.plan.start, r.plan.end) : '—'}</td>
         <td>{livedCell(r)}{#if durNote(r)}<span class="lb-lg-dur">{' '}· {durNote(r)}</span>{/if}</td>
         <td class="lb-lg-num" class:lb-lg-c={delta(r) !== '—' && delta(r) !== '0'}>{delta(r)}</td>
-        <td class:lb-lg-c={attention(r)}>{verdict(r)}</td>
+        <td class:lb-lg-c={attention(r)}><span class="lb-lg-v">{verdict(r)}</span></td>
       </tr>
     {/each}
     {#if kept.length}
       <tr class="lb-lg-fold">
         <td colspan="5">
           <button type="button" class="lb-lg-foldbtn" aria-expanded={showKept} onclick={() => (showKept = !showKept)}>
-            {kept.length} kept as planned <span aria-hidden="true">{showKept ? '‹' : '›'}</span>
+            {kept.length} kept as planned <svg class="lb-lg-chev" class:lb-lg-open={showKept} width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M2.5 1 5.5 4 2.5 7" /></svg>
           </button>
         </td>
       </tr>
@@ -84,34 +84,49 @@
 </table>
 
 <style>
-  .lb-lg { width: 100%; border-collapse: collapse; table-layout: fixed; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-lg-cap { text-align: left; caption-side: top; padding: 0 0 8px; font: 600 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
+  /* L2 rows on the card: hairline separators, a soft hover, verdicts that need attention as course-tint pills */
+  .lb-lg { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-lg-cap { text-align: left; caption-side: top; padding: 0 0 10px; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
   .lb-lg th {
-    height: 28px; padding: 0 8px 0 0; text-align: left; vertical-align: bottom; padding-bottom: 6px; border-bottom: 1px solid var(--lb-ink);
-    font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); white-space: nowrap;
+    height: 26px; padding: 0 8px 6px; text-align: left; vertical-align: bottom; border-bottom: 1px solid var(--lb-rule-2);
+    font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap;
   }
   .lb-lg th:nth-child(1) { width: auto; }
-  .lb-lg th:nth-child(2) { width: 96px; }
-  .lb-lg th:nth-child(3) { width: 168px; }
+  .lb-lg th:nth-child(2) { width: 100px; }
+  .lb-lg th:nth-child(3) { width: 172px; }
   .lb-lg-dur { color: var(--lb-ink-3); }
-  .lb-lg th:nth-child(4) { width: 48px; }
-  .lb-lg th:nth-child(5) { width: 120px; }
-  .lb-lg td { height: 26px; padding: 0 8px 0 0; border-bottom: 1px solid var(--lb-rule-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--lb-ink-2); }
-  .lb-lg td.lb-lg-item { color: var(--lb-ink); }
+  .lb-lg th:nth-child(4) { width: 52px; }
+  .lb-lg th:nth-child(5) { width: 124px; }
+  .lb-lg td {
+    height: 32px; padding: 0 8px; border-bottom: 1px solid var(--lb-rule-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--lb-ink-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-lg tbody tr:hover td { background: var(--lb-fill-1); }
+  .lb-lg tbody tr td:first-child { border-radius: var(--lb-r-sm) 0 0 var(--lb-r-sm); }
+  .lb-lg tbody tr td:last-child { border-radius: 0 var(--lb-r-sm) var(--lb-r-sm) 0; }
+  .lb-lg td.lb-lg-item { color: var(--lb-ink); font-weight: 500; }
   .lb-lg-item { display: table-cell; }
-  .lb-lg-sq { display: inline-block; width: 9px; height: 9px; margin-right: 8px; vertical-align: -1px; box-sizing: border-box; border: 1px solid var(--a); background: var(--at); }
+  .lb-lg-sq { display: inline-block; width: 8px; height: 8px; margin-right: 9px; vertical-align: 0; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 0 0 3px var(--at); }
   .lb-lg-title { vertical-align: baseline; }
-  .lb-lg-num { text-align: right; padding-right: 16px !important; }
-  /* drift and attention verdicts are the course colour (§2.3) */
+  .lb-lg-num { text-align: right; padding-right: 14px !important; }
+  /* drift and attention verdicts are the course colour (§2.3): Δ in course, the verdict a course-tint pill */
   .lb-lg td.lb-lg-c { color: var(--lb-course); font-weight: 600; }
+  .lb-lg-v { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  .lb-lg td.lb-lg-c .lb-lg-v { padding: 3px 9px; margin-left: -9px; border-radius: var(--lb-r-pill); background: var(--lb-course-t); font-size: 12px; line-height: 1.2; }
   .lb-lg-skip td { color: var(--lb-ink-3); }
+  .lb-lg-skip td.lb-lg-item { color: var(--lb-ink-3); font-weight: 400; }
   .lb-lg-skip .lb-lg-title { text-decoration: line-through; text-decoration-color: var(--lb-ink-4); }
   .lb-lg-kept td { color: var(--lb-ink-3); }
+  .lb-lg-fold td, .lb-lg tbody tr.lb-lg-fold:hover td { border-bottom: 0; background: none; padding-top: 8px; }
   .lb-lg-foldbtn {
-    height: 26px; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer;
-    font: 400 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px;
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px; margin: 0; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); cursor: pointer; font: 500 12px/1 var(--lb-f-ui); color: var(--lb-ink-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-lg-foldbtn:hover { text-decoration-color: var(--lb-ink); }
+  .lb-lg-foldbtn:hover { background: var(--lb-glass-thumb); color: var(--lb-ink); }
+  .lb-lg-foldbtn:active { transform: scale(var(--lb-press)); }
+  .lb-lg-chev { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--lb-d-step) var(--lb-ease); }
+  .lb-lg-chev.lb-lg-open { transform: rotate(90deg); }
   .lb-lg-empty { color: var(--lb-ink-3) !important; }
   @media (max-width: 767px) {
     .lb-lg { font-size: 13.5px; table-layout: auto; }
@@ -123,7 +138,8 @@
     .lb-lg td:nth-child(3) { white-space: normal; }
     .lb-lg-dur { display: block; font-size: 12px; }
     .lb-lg th:nth-child(5) { width: 100px; }
-    .lb-lg td { height: 40px; }
-    .lb-lg th { font-size: 12px; }
+    .lb-lg td { height: 44px; padding: 0 6px; }
+    .lb-lg th { font-size: 12px; padding: 0 6px 6px; }
+    .lb-lg-foldbtn { height: 36px; font-size: 13px; }
   }
 </style>

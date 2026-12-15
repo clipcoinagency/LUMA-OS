@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Review masthead (DESIGN §5.26 "Masthead", full width): "Close · **Tuesday** 15" at the 40px date variant, the sheet
-  // line, a row of chips, and the serif sentence written from templates. The Day | Week | Rhythm switch and the pager
-  // sit at its right (`tools`).
+  // Review masthead (DESIGN §5.26 "Masthead", full width; GLASS.md §4): "Close · **Tuesday** 15" at the display size, the
+  // sheet line, a row of glass chips, and the one-line voice written from templates. The Day | Week | Rhythm switch and
+  // the pager sit at its right (`tools`). No rules between the columns: space and type carry the hierarchy.
   import type { Snippet } from 'svelte';
 
   let { kicker, strong, rest = '', sub, subDim, chips, lead, sentence, voiceLabel = 'The day in one line', tools }: {
@@ -39,36 +39,43 @@
 
 <style>
   .lb-rm {
-    display: grid; grid-template-columns: minmax(300px, auto) minmax(0, 1fr) auto; gap: 0; align-items: start;
-    padding: 0 0 14px; border-bottom: 1px solid var(--lb-ink);
+    display: grid; grid-template-columns: minmax(300px, auto) minmax(0, 1fr) auto; column-gap: 36px; align-items: start;
+    padding: 4px 2px 22px;
   }
-  .lb-rm-date { padding-right: 28px; }
   /* .lb-rm .lb-rm-h: the guarded heading reset compiles to :-webkit-any(h1…) too, which ties a single class */
-  .lb-rm .lb-rm-h { --lb-h-weight: 300; --lb-h-track: -0.02em; font: 300 40px/0.95 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
-  .lb-rm .lb-rm-h b { font-weight: 600; }
-  .lb-rm-k { font-weight: 300; color: var(--lb-ink-2); }
-  .lb-rm-sub { margin: 8px 0 0; font: 400 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-rm-sub span { color: var(--lb-ink-3); }
-  .lb-rm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-  .lb-rm-voice { min-width: 0; padding: 0 28px; border-left: 1px solid var(--lb-rule); align-self: stretch; }
-  .lb-rm-vl { display: flex; justify-content: space-between; gap: 16px; margin: 0 0 6px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-rm-s { margin: 0; max-width: 46ch; font: 400 22px/1.24 var(--lb-f-voice); color: var(--lb-ink); text-wrap: balance; letter-spacing: -0.005em; font-variant-numeric: tabular-nums; }
-  .lb-rm-s b { font-weight: 600; }
-  .lb-rm-tools { padding-left: 24px; border-left: 1px solid var(--lb-rule); align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .lb-rm .lb-rm-h {
+    --lb-h-weight: 650; --lb-h-track: var(--lb-track-display);
+    font: 650 44px/1.04 var(--lb-f-ui); letter-spacing: var(--lb-track-display); color: var(--lb-ink); white-space: nowrap;
+  }
+  .lb-rm .lb-rm-h b { font-weight: 650; }
+  .lb-rm-k { font-weight: 400; color: var(--lb-ink-3); }
+  .lb-rm-sub { margin: 8px 0 0; font: 500 15px/1.3 var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink-2); }
+  .lb-rm-sub span { color: var(--lb-ink-3); font-weight: 400; }
+  .lb-rm-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+  .lb-rm-voice { min-width: 0; padding-top: 4px; }
+  .lb-rm-vl { display: flex; justify-content: space-between; gap: 16px; margin: 0 0 8px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-rm-vl span + span { font-weight: 400; }
+  .lb-rm-s {
+    margin: 0; max-width: 46ch; font: 500 var(--lb-t-voice) var(--lb-f-voice); letter-spacing: var(--lb-track-title); color: var(--lb-ink-2);
+    text-wrap: balance; font-variant-numeric: tabular-nums;
+  }
+  .lb-rm-s b { font-weight: 650; color: var(--lb-ink); }
+  .lb-rm-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
   @media (max-width: 1199px) {
-    .lb-rm { grid-template-columns: minmax(0, 1fr) auto; row-gap: 14px; }
-    .lb-rm-voice { grid-column: 1 / -1; grid-row: 2; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--lb-rule); }
+    .lb-rm { grid-template-columns: minmax(0, 1fr) auto; row-gap: 18px; }
+    .lb-rm-voice {
+      grid-column: 1 / -1; grid-row: 2; padding: 14px 16px; border-radius: var(--lb-r-lg);
+      background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    }
     .lb-rm-vl span + span { display: none; }
-    .lb-rm-tools { border-left: 0; padding-left: 0; }
   }
   @media (max-width: 767px) {
-    .lb-rm { grid-template-columns: minmax(0, 1fr); }
+    .lb-rm { grid-template-columns: minmax(0, 1fr); padding: 2px 0 16px; row-gap: 14px; }
     .lb-rm-tools { grid-row: 1; align-items: stretch; }
-    .lb-rm .lb-rm-h { font-size: 30px; white-space: normal; }
-    .lb-rm-date { padding-right: 0; }
+    .lb-rm .lb-rm-h { font-size: 32px; white-space: normal; }
     .lb-rm-sub { font-size: 14px; }
-    .lb-rm-voice { grid-row: 3; }
-    .lb-rm-s { font-size: 18px; line-height: 1.28; }
+    .lb-rm-voice { grid-row: 3; padding: 12px 14px; }
+    .lb-rm-s { font-size: 17px; line-height: 1.36; }
     .lb-rm-vl { font-size: 12px; }
   }
 </style>

@@ -127,41 +127,74 @@
 {/if}
 
 <style>
+  /* glass (GLASS.md §9.1, §9.7): a glass pill in the app bar (no blur: the bar already blurs). Running, it is white glass
+     with a soft course rim and a course dot that gently pulses; idle, it is the same L2 pill as Exit. On the phone the
+     running timer is a floating L3 capsule above the dock. */
   .lb-tp {
-    align-self: center; display: inline-flex; align-items: center; gap: 8px; height: 30px; margin: 0; padding: 0 10px; border-radius: 0; box-shadow: none;
-    background: var(--lb-sheet); color: var(--lb-ink); font: 400 13px/1 var(--lb-f-ui); cursor: pointer; white-space: nowrap;
-    transition: background-color var(--lb-d-step) var(--lb-ease);
+    align-self: center; display: inline-flex; align-items: center; gap: 8px; height: 32px; margin: 0; padding: 0 8px 0 14px; box-sizing: border-box;
+    border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    color: var(--lb-ink); font: 500 13px/1 var(--lb-f-ui); cursor: pointer; white-space: nowrap;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease);
   }
-  .lb-tp:hover { background: var(--lb-page-2); }
-  .lb-tp-on { border: 1px solid var(--lb-ink); max-width: 280px; }
-  .lb-tp-idle { border: 1px solid var(--lb-rule); color: var(--lb-ink-2); }
-  .lb-tp-idle[aria-disabled='true'] { color: var(--lb-ink-4); border-color: var(--lb-rule-2); cursor: default; background: var(--lb-sheet); }
-  /* course: the timer glyph is "now" (§2.3) */
-  .lb-tp-glyph { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--lb-course); background: var(--lb-course); box-shadow: inset 0 0 0 1.5px var(--lb-sheet); }
-  .lb-tp-glyph.lb-tp-mirror { background: var(--lb-sheet); box-shadow: none; }
-  .lb-tp-clock { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lb-tp:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
+  .lb-tp:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-tp-on {
+    max-width: 280px; padding: 0 14px 0 12px; background: var(--lb-glass-thumb);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-course-p), 0 4px 14px -6px var(--lb-course-glow), var(--lb-sh-1);
+  }
+  .lb-tp-on:hover { box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-course-p), 0 6px 18px -6px var(--lb-course-glow), var(--lb-sh-2); }
+  .lb-tp-idle { color: var(--lb-ink-2); }
+  .lb-tp-idle[aria-disabled='true'], .lb-tp-idle[aria-disabled='true']:hover, .lb-tp-idle[aria-disabled='true']:active {
+    background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink-3); transform: none; cursor: default;
+  }
+  /* course: the timer glyph is "now" (§6). A solid dot with a soft halo that breathes outwards (static under reduced motion) */
+  .lb-tp-glyph {
+    position: relative; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow);
+  }
+  .lb-tp-glyph::after {
+    content: ''; position: absolute; inset: -4px; border-radius: 50%; background: var(--lb-course-p); opacity: 0;
+    animation: lb-tp-pulse calc(var(--lb-d-print) * 3) var(--lb-ease-out) infinite;
+  }
+  .lb-tp-glyph.lb-tp-mirror { background: transparent; box-shadow: inset 0 0 0 2px var(--lb-course); }
+  .lb-tp-glyph.lb-tp-mirror::after { display: none; }
+  .lb-tp-clock { font-weight: 650; font-size: 13.5px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
   .lb-tp-title { min-width: 0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; color: var(--lb-ink-2); }
-  .lb-tp-src { font-size: 11px; color: var(--lb-ink-3); padding: 1px 4px; border: 1px dotted var(--lb-ink-4); }
-  .lb-tp-head { padding: 2px 12px 6px; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-tp-head b { color: var(--lb-ink); font-weight: 600; }
-  .lb-tp-cap { font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-2); }
-  .lb-tp-pad { padding: 2px 12px 4px; }
-  .lb-tp-hint { margin-left: auto; font-size: 11px; color: var(--lb-ink-3); }
-  .lb-tp-time { flex: none; width: 38px; color: var(--lb-ink-3); font-variant-numeric: tabular-nums; }
+  .lb-tp-src { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: var(--lb-r-pill); background: var(--lb-fill-1); font-size: 10.5px; font-weight: 600; color: var(--lb-ink-3); }
+
+  /* the timer menu (inside the L3 popover: rows are inset 6 + padded 10, so text lines up at 16) */
+  .lb-tp-head { padding: 4px 16px 8px; font: 400 12.5px/1.4 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-tp-head b { color: var(--lb-ink); font-weight: 650; }
+  .lb-tp-cap { font: 600 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-tp-head .lb-tp-cap { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin-right: 2px; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); color: var(--lb-ink-2); font-size: 11px; }
+  .lb-tp-pad { padding: 4px 16px 4px; }
+  .lb-tp-hint { margin-left: auto; font-size: 11.5px; color: var(--lb-ink-3); }
+  .lb-tp-time { flex: none; width: 40px; color: var(--lb-ink-3); font-variant-numeric: tabular-nums; }
   .lb-tp-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lb-tp-none, .lb-tp-note { padding: 2px 12px 6px; font: 400 12px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-tp-none, .lb-tp-note { padding: 2px 16px 8px; font: 400 12px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-tp-phone { display: none; }
+
+  @keyframes lb-tp-pulse { 0% { opacity: .9; transform: scale(.5); } 70%, 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes lb-tp-rise { from { opacity: 0; transform: translateY(12px) scale(.98); } }
 
   @media (max-width: 1199px) { .lb-tp-on .lb-tp-title, .lb-tp-on .lb-tp-src { display: none; } }
   @media (max-width: 767px) {
     .lb-tp-phone {
-      display: flex; align-items: center; gap: 10px; position: fixed; left: 0; right: 0; z-index: 10; bottom: calc(62px + env(safe-area-inset-bottom));
-      height: 44px; padding: 0 0 0 16px; background: var(--lb-sheet); border-top: 1px solid var(--lb-ink); color: var(--lb-ink); font: 400 14px/1 var(--lb-f-ui);
+      display: flex; align-items: center; gap: 10px; position: fixed; left: 10px; right: 10px; z-index: 10; bottom: calc(62px + env(safe-area-inset-bottom));
+      height: 44px; padding: 0 4px 0 16px; box-sizing: border-box; border-radius: var(--lb-r-pill);
+      background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+      box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+      color: var(--lb-ink); font: 500 14px/1 var(--lb-f-ui);
+      animation: lb-tp-rise var(--lb-d-panel) var(--lb-ease-spring) both;
     }
+    .lb-tp-phone .lb-tp-clock { font: 650 17px/1 var(--lb-f-ui); letter-spacing: -.015em; }
     .lb-tp-phone .lb-tp-title { flex: 1; max-width: none; white-space: nowrap; }
     .lb-tp-stop {
-      flex: none; align-self: stretch; min-width: 72px; margin: 0; padding: 0 16px; border: 0; border-left: 1px solid var(--lb-rule); border-radius: 0; box-shadow: none;
-      background: var(--lb-ink); color: var(--lb-on-ink); font: 600 14px/1 var(--lb-f-ui); cursor: pointer;
+      flex: none; height: 36px; min-width: 72px; margin: 0; padding: 0 18px; border: 0; border-radius: var(--lb-r-pill);
+      background: var(--lb-accent-fill); color: var(--lb-on-accent); font: 600 14px/1 var(--lb-f-ui); cursor: pointer;
+      box-shadow: inset 0 1px 0 var(--lb-spec), 0 4px 12px -4px var(--lb-accent-glow);
+      transition: transform var(--lb-d-snap) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
     }
+    .lb-tp-stop:active { transform: scale(var(--lb-press)); box-shadow: inset 0 1px 0 var(--lb-spec); }
   }
 </style>

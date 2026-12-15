@@ -112,28 +112,32 @@
 {/if}
 
 <style>
+  /* Carried (GLASS.md §9.7): sits in an L2 card. Rows split by soft hairlines, each with an area dot in a tint halo;
+     glass buttons below. Phone: one fact row with a 44-high Move button. */
   .lb-car { min-width: 0; }
   .lb-car :where(p, ul) { margin: 0; }
-  .lb-fh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; }
-  .lb-fh b { font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-fh span { font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); white-space: nowrap; }
-  .lb-empty { font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
-  .lb-list { list-style: none; padding: 0; border-top: 1px solid var(--lb-rule); }
-  .lb-list li { display: grid; grid-template-columns: 9px 1fr auto; gap: 10px; align-items: start; padding: 5px 0; border-bottom: 1px solid var(--lb-rule-2); }
-  .lb-sq { width: 9px; height: 9px; margin-top: 4px; box-sizing: border-box; border: 1px solid var(--a); background: var(--at); }
+  .lb-fh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 6px; }
+  .lb-fh b { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-fh span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
+  .lb-empty { font: 400 13px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
+  .lb-list { list-style: none; padding: 0; }
+  .lb-list li { display: grid; grid-template-columns: 8px 1fr auto; gap: 10px; align-items: start; padding: 6px 0; border-top: 1px solid var(--lb-rule-2); }
+  .lb-list li:first-child { border-top: 0; }
+  .lb-sq { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 3px var(--at); }
   .lb-tt { display: grid; min-width: 0; }
-  .lb-t { font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-s { font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-d { font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-t { font: 500 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-s { font: 400 11.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-d { font: 600 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-more { margin-top: 4px; font: 400 12px/1.3 var(--lb-f-ui); }
-  .lb-more a { color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
+  .lb-more a { color: var(--lb-accent-ink); font-weight: 500; text-decoration: underline 1px transparent; text-underline-offset: 3px; transition: text-decoration-color var(--lb-d-hover) var(--lb-ease); }
+  .lb-more a:hover { text-decoration-color: currentColor; }
   .lb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-  .lb-note { margin-left: auto; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-note { margin-left: auto; font: 400 11.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
   /* course: would push the day over (§5.8) */
   .lb-note.lb-c { color: var(--lb-course); font-weight: 600; }
 
   .lb-prow { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; align-items: center; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--lb-rule-2); }
-  .lb-pl { font: 400 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-pl { font: 600 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-pm { display: grid; min-width: 0; font: 400 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-pm > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-pm b { font-weight: 600; color: var(--lb-ink); }

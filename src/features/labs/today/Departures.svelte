@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Departures (DESIGN §5.6): the Day Sheet's main list, borrowed from a station board and set in Survey type.
+  // Departures (DESIGN §5.6): the Day Sheet's main list, borrowed from a station board, drawn as rounded glass rows.
   // Scheduled | Actual | Line | Destination | Dur | Status | Done. The window is the last 2 departed rows, the row in
   // service and the next ones. Keys: ↑/↓ move between rows, Enter opens the row on the Line, Space starts or stops its
   // timer. The Done square ticks a Life OS task (the one allowed write) or marks a Meridian item lived.
@@ -123,57 +123,89 @@
 </section>
 
 <style>
+  /* Departures (GLASS.md §9.7): sits in an L2 card. A quiet sentence-case header, then rounded rows that take a fill
+     on hover; the row in service is white glass with a course "now" bar. The area glyph is a 20px tint square, Done
+     is a round glass checkbox (accent gradient when checked), "Boards in" is an accent pill. */
   .lb-dep { min-width: 0; }
-  .lb-dep-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; height: 20px; font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
-  .lb-more, .lb-foot a { color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; font-size: 12px; }
-  .lb-more:hover, .lb-foot a:hover { text-decoration-color: var(--lb-ink); }
-  .lb-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-tbl th {
-    height: 28px; padding: 0 6px 0 0; text-align: left; vertical-align: bottom; padding-bottom: 6px; border-bottom: 1px solid var(--lb-ink);
-    font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); white-space: nowrap;
+  .lb-dep-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 4px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-more, .lb-foot a {
+    color: var(--lb-accent-ink); font-weight: 500; font-size: 12px; text-decoration: underline 1px transparent; text-underline-offset: 3px;
+    transition: text-decoration-color var(--lb-d-hover) var(--lb-ease);
   }
-  .lb-tbl td { height: 26px; padding: 0 6px 0 0; border-bottom: 1px solid var(--lb-rule-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-tbl tbody tr { cursor: default; outline-offset: -2px; transition: background-color var(--lb-d-step) var(--lb-ease); }
-  .lb-tbl tbody tr:hover { background: var(--lb-page-2); }
+  .lb-more:hover, .lb-foot a:hover { text-decoration-color: currentColor; }
+  .lb-tbl { width: 100%; border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; margin: 0 -6px; width: calc(100% + 12px); font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-tbl th {
+    height: 26px; padding: 0 6px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--lb-rule-2);
+    font: 600 11px/1.2 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap;
+  }
+  .lb-tbl td { height: 28px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--lb-d-hover) var(--lb-ease); }
+  .lb-tbl td:first-child { border-radius: var(--lb-r-sm) 0 0 var(--lb-r-sm); }
+  .lb-tbl td:last-child { border-radius: 0 var(--lb-r-sm) var(--lb-r-sm) 0; }
+  .lb-tbl tbody tr { cursor: default; outline-offset: -1px; }
+  .lb-tbl tbody tr:hover td { background: var(--lb-fill-1); }
   .lb-c-time { width: 52px; font-weight: 600; }
+  th.lb-c-time { font-weight: 600; }
   .lb-c-act { width: 46px; color: var(--lb-ink-2); }
-  .lb-c-line { width: 24px; }
+  .lb-c-line { width: 26px; }
   .lb-c-dur { width: 52px; color: var(--lb-ink-2); display: none; }
-  .lb-c-st { width: 150px; position: relative; }
+  .lb-c-st { width: 150px; position: relative; color: var(--lb-ink-2); }
   .lb-c-done { width: 38px; text-align: right; }
   th.lb-c-done { text-align: right; }
-  .lb-sq { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; background: var(--a); color: var(--lb-on-ink); font: 600 11px/1 var(--lb-f-ui); vertical-align: middle; }
-  .lb-sq-buf { background: repeating-linear-gradient(135deg, var(--lb-a-buf) 0 1px, transparent 1px 4px); border: 1px solid var(--lb-a-buf); box-sizing: border-box; }
-  .lb-ctx { font-size: 11px; color: var(--lb-ink-3); }
+  .lb-t { font-weight: 500; }
+  .lb-sq {
+    display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; box-sizing: border-box; border-radius: var(--lb-r-xs);
+    background: var(--ap); box-shadow: inset 0 0 0 1px var(--ae); color: var(--a); font: 650 10.5px/1 var(--lb-f-ui); vertical-align: middle;
+  }
+  .lb-sq-buf { background: var(--lb-fill-1); box-shadow: none; border: 1px dotted var(--lb-edge-3); color: var(--lb-ink-3); }
+  .lb-ctx { font-size: 11.5px; color: var(--lb-ink-3); }
   .lb-fig { font-weight: 600; color: var(--lb-course); }
-  .lb-tm { color: var(--lb-ink-3); font-size: 11px; }
+  .lb-tm { color: var(--lb-ink-3); font-size: 11.5px; }
 
-  .lb-k-arrived .lb-c-st, .lb-k-drift .lb-c-st, .lb-k-ran .lb-c-st, .lb-k-moved .lb-c-st, .lb-k-ontime .lb-c-st, .lb-k-passed .lb-c-st { color: var(--lb-ink-2); }
   .lb-k-flex .lb-c-st, .lb-k-missed .lb-c-st { color: var(--lb-ink-3); }
   .lb-k-due .lb-c-st { color: var(--lb-ink); font-weight: 600; }
   .lb-k-skipped td { color: var(--lb-ink-3); }
   .lb-k-skipped .lb-t { text-decoration: line-through 1px; }
-  .lb-k-skipped .lb-sq { opacity: .45; }
+  .lb-k-skipped .lb-sq { opacity: .5; }
   /* course: at risk (over capacity) and the row in service (§5.6) */
   .lb-k-risk .lb-c-st { color: var(--lb-course); font-weight: 600; }
+  .lb-svc td, .lb-tbl tbody tr.lb-svc:hover td { background: var(--lb-glass-thumb); }
   .lb-svc .lb-c-st { font-weight: 600; color: var(--lb-ink); }
-  .lb-svc td:first-child { box-shadow: inset 3px 0 0 var(--lb-course); padding-left: 7px; }
-  .lb-pr { position: absolute; left: 0; bottom: 3px; height: 2px; background: var(--a); }
-  .lb-boards { display: inline-block; padding: 1px 6px; background: var(--lb-ink); color: var(--lb-on-ink); font-weight: 400; }
+  .lb-svc td:first-child { box-shadow: inset 3px 0 0 var(--lb-course); }
+  .lb-pr { position: absolute; left: 6px; bottom: 3px; max-width: calc(100% - 12px); height: 3px; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 0 6px var(--ag); }
+  .lb-boards {
+    display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--lb-r-pill);
+    background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); color: var(--lb-accent-ink); font-weight: 600; font-size: 11.5px;
+  }
 
-  .lb-tickb { width: 16px; height: 16px; margin: 0; padding: 0; border: 1px solid var(--lb-ink-2); border-radius: 0; background: var(--lb-sheet); box-shadow: none; cursor: pointer; vertical-align: middle; position: relative; }
+  /* Done: a round glass checkbox; checked = the accent gradient with a white tick */
+  .lb-tickb {
+    position: relative; width: 18px; height: 18px; margin: 0; padding: 0; box-sizing: border-box; border: 0; border-radius: 50%; vertical-align: middle; cursor: pointer;
+    background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1.5px var(--lb-edge-3), var(--lb-sh-1);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease-spring);
+  }
   .lb-tickb::after { content: ''; position: absolute; inset: -5px; }
-  .lb-tickb:hover { background: var(--lb-page-2); }
-  .lb-static { display: inline-block; box-sizing: border-box; cursor: default; opacity: .55; }
-  .lb-static:hover { background: var(--lb-ink); }
-  .lb-tickb.lb-on { background: var(--lb-ink); border-color: var(--lb-ink); box-shadow: inset 0 0 0 3px var(--lb-sheet); }
+  .lb-tickb::before {
+    content: ''; position: absolute; left: 6px; top: 3.5px; width: 4px; height: 8px; box-sizing: border-box;
+    border: solid var(--lb-on-accent); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg) scale(0); transition: transform var(--lb-d-step) var(--lb-ease-spring);
+  }
+  .lb-tickb:hover { box-shadow: inset 0 0 0 1.5px var(--lb-accent-glow), var(--lb-sh-1); }
+  .lb-tickb:active { transform: scale(.9); }
+  .lb-tickb.lb-on { background: var(--lb-accent-fill); box-shadow: inset 0 1px 0 var(--lb-spec), 0 3px 8px -3px var(--lb-accent-glow); }
+  .lb-tickb.lb-on::before { transform: rotate(45deg) scale(1); }
+  .lb-static { display: inline-block; cursor: default; opacity: .6; }
+  .lb-static:hover { box-shadow: inset 0 1px 0 var(--lb-spec), 0 3px 8px -3px var(--lb-accent-glow); }
 
   .lb-foot { margin: 6px 0 0; font: 400 12px/1.3 var(--lb-f-ui); }
-  .lb-empty { padding: 18px 0 8px; border-top: 1px solid var(--lb-ink); }
+  .lb-empty { margin-top: 6px; padding: 18px 16px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); }
   .lb-empty p { margin: 0; }
-  .lb-empty-t { font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-empty-s { margin-top: 2px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-link { margin: 10px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--lb-ink); font: 400 12.5px/1.3 var(--lb-f-ui); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; cursor: pointer; }
+  .lb-empty-t { font: 600 13px/1.35 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-empty-s { margin-top: 2px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-link {
+    margin: 12px 0 0; height: 28px; padding: 0 12px; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p);
+    color: var(--lb-accent-ink); font: 600 12px/1 var(--lb-f-ui); cursor: pointer; transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-link:hover { background: var(--lb-accent-p); }
+  .lb-link:active { transform: scale(var(--lb-press)); }
   .lb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (max-width: 1359px) { .lb-c-act { display: none; } }

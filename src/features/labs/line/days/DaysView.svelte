@@ -493,61 +493,86 @@
 </LbPopover>
 
 <style>
+  /* Day / Days inside the Line's L1 frame (GLASS.md §9.7): the grid is clear glass; the sticky day-header row is the
+     one bar-glass layer per scroller (blur-2), so blocks scrolling under it frost rather than collide. */
   .lb-dv { position: relative; display: flex; height: 100%; min-height: 0; min-width: 0; }
   .lb-dv-main { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-  .lb-dv-rail { flex: none; width: 220px; overflow: auto; border-right: 1px solid var(--lb-ink); background: var(--lb-page); }
+  .lb-dv-rail {
+    flex: none; width: 220px; box-sizing: border-box; overflow: auto; padding: 10px 8px 12px 10px;
+    border-right: 1px solid var(--lb-rule-2); background: transparent;
+  }
   .lb-dv-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
-  .lb-dv-head { position: sticky; top: 0; z-index: 10; display: grid; border-bottom: 1px solid var(--lb-ink); background: var(--lb-page); }
+  .lb-dv-head {
+    position: sticky; top: 0; z-index: 10; display: grid;
+    background: var(--lb-glass-bar); -webkit-backdrop-filter: var(--lb-blur-2); backdrop-filter: var(--lb-blur-2);
+    box-shadow: inset 0 -1px 0 var(--lb-edge-2), var(--lb-sh-1);
+  }
   .lb-dv-corner {
-    display: flex; flex-direction: column; gap: 2px; padding: 9px 6px 0 8px; box-sizing: border-box; height: 88px;
-    font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3);
+    display: flex; flex-direction: column; gap: 2px; padding: 10px 6px 0 10px; box-sizing: border-box; height: 88px;
+    font: 500 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3);
   }
-  .lb-dv-rel { color: var(--lb-relief-ink); }
-  .lb-dv-plan { margin-top: auto; padding-bottom: 8px; color: var(--lb-course); font-weight: 600; white-space: nowrap; }
-  .lb-dv-allday { box-sizing: border-box; height: 24px; padding: 5px 0 0 8px; border-top: 1px solid var(--lb-rule-2); font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-dv-strip { display: flex; align-items: center; gap: 4px; min-width: 0; height: 24px; padding: 0 6px; box-sizing: border-box; border-top: 1px solid var(--lb-rule-2); border-left: 1px solid var(--lb-rule); }
-  .lb-dv-strip-today { background: var(--lb-sheet); }
+  .lb-dv-rel { color: var(--lb-relief-ink); font-weight: 600; }
+  .lb-dv-plan { margin-top: auto; padding-bottom: 9px; color: var(--lb-course); font-weight: 650; white-space: nowrap; }
+  .lb-dv-allday { box-sizing: border-box; height: 26px; padding: 7px 0 0 10px; border-top: 1px solid var(--lb-rule-2); font: 500 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-dv-strip { display: flex; align-items: center; gap: 4px; min-width: 0; height: 26px; padding: 0 6px; box-sizing: border-box; border-top: 1px solid var(--lb-rule-2); border-left: 1px solid var(--lb-rule-2); }
+  .lb-dv-strip-today { background: var(--lb-accent-t); }
   .lb-dv-ad {
-    display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 18px; margin: 0; padding: 0 4px; border: 0; border-radius: 0; background: none; box-shadow: none;
-    font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 19px; margin: 0; padding: 0 8px 0 6px; box-sizing: border-box;
+    border: 0; border-radius: var(--lb-r-pill); background: var(--at); box-shadow: inset 0 0 0 1px var(--ae);
+    font: 500 11px/1 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-dv-ad i { flex: none; width: 6px; height: 6px; box-sizing: border-box; border: 1px solid var(--a); }
-  .lb-dv-ad:hover { color: var(--lb-ink); background: var(--lb-page-2); }
-  .lb-dv-ad.lb-sel { outline: 2px solid var(--lb-ink); outline-offset: -2px; color: var(--lb-ink); }
-  .lb-dv-more { flex: none; font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-dv-ad i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--a); }
+  .lb-dv-ad:hover { background: var(--ap); }
+  .lb-dv-ad:active { transform: scale(var(--lb-press)); }
+  .lb-dv-ad.lb-sel { outline: 2px solid var(--lb-focus); outline-offset: 1px; }
+  .lb-dv-more { flex: none; font: 500 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-dv-body { position: relative; display: grid; }
-  .lb-dv-nomoney { flex: none; margin: 0; padding: 5px 16px 5px 24px; border-bottom: 1px solid var(--lb-rule); background: var(--lb-page); font: 400 11px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-dv-nomoney a { color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
-  @media (max-width: 767px) { .lb-dv-nomoney { padding: 6px 16px; font-size: 12px; } }
+  .lb-dv-nomoney {
+    flex: none; margin: 8px 12px 0; padding: 6px 12px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    font: 500 11.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2);
+  }
+  .lb-dv-nomoney a { color: var(--lb-accent-ink); text-decoration: underline 1px transparent; text-underline-offset: 2px; }
+  .lb-dv-nomoney a:hover { text-decoration-color: currentColor; }
+  @media (max-width: 767px) { .lb-dv-nomoney { margin: 6px 10px 0; padding: 8px 12px; font-size: 12px; } }
 
   /* phone */
   .lb-dv-phone .lb-dv-body { padding-bottom: 0; }
-  .lb-dv-phone .lb-dv-scroll { padding-bottom: 212px; background: var(--lb-sheet); }
+  .lb-dv-phone .lb-dv-scroll { padding-bottom: 212px; }
   .lb-dv-cap {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 4px 16px; box-sizing: border-box;
-    border-bottom: 1px solid var(--lb-rule); background: var(--lb-page);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 4px 10px 4px 14px; box-sizing: border-box;
+    border-bottom: 1px solid var(--lb-rule-2);
   }
-  .lb-dv-capt { font: 400 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); min-width: 0; }
-  .lb-dv-free { color: var(--lb-ink-2); }
-  .lb-dv-over { color: var(--lb-course); font-weight: 600; }
-  .lb-dv-rf { min-height: 44px; margin: 0 0 0 8px; padding: 0 8px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--lb-course); font: 400 13.5px/1 var(--lb-f-ui); text-decoration: underline 1px; text-underline-offset: 2px; cursor: pointer; }
+  .lb-dv-capt { display: inline-flex; align-items: center; flex-wrap: wrap; font: 600 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); min-width: 0; }
+  .lb-dv-free { color: var(--lb-ink-2); font-weight: 400; }
+  .lb-dv-over { color: var(--lb-course); font-weight: 650; }
+  .lb-dv-rf {
+    position: relative; isolation: isolate; min-height: 44px; margin: 0 0 0 6px; padding: 0 12px; border: 0; border-radius: var(--lb-r-pill); background: none; box-shadow: none;
+    color: var(--lb-course); font: 600 13.5px/1 var(--lb-f-ui); cursor: pointer; transition: transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-dv-rf::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; bottom: 6px; z-index: -1; border-radius: var(--lb-r-pill); background: var(--lb-course-t); }
+  .lb-dv-rf:active { transform: scale(var(--lb-press)); }
 
-  /* empty state (§5.28): a dashed ink-4 box in the grid centre */
+  /* empty state (§5.28): a floating glass card in the grid centre */
   .lb-dv-empty {
     position: absolute; left: 50%; top: 50%; z-index: 11; transform: translate(-50%, -50%); width: min(380px, calc(100% - 32px)); box-sizing: border-box;
-    padding: 18px 20px; border: 1px dashed var(--lb-ink-4); background: var(--lb-sheet); text-align: left;
+    padding: 20px 22px; border-radius: var(--lb-r-lg); text-align: left;
+    background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+    animation: lb-dv-empty-in var(--lb-d-panel) var(--lb-ease-out) both;
   }
+  @keyframes lb-dv-empty-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 6px)) scale(.98); } to { opacity: 1; transform: translate(-50%, -50%); } }
   .lb-dv-day .lb-dv-empty, .lb-dv-days .lb-dv-empty { left: calc(50% + 29px); }
-  .lb-dv-et { font: 600 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-dv-es { margin-top: 4px; font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-dv-ea { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .lb-dv-et { font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-dv-es { margin-top: 4px; font: 400 13px/1.4 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-dv-ea { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
   /* gap / pins popovers */
-  .lb-gp-t { padding: 0 12px 4px; font: 600 15px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-gp-t span { font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-gp-s { padding: 0 12px 6px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); border-bottom: 1px solid var(--lb-rule-2); margin-bottom: 4px; }
-  .lb-gp-sq { flex: none; width: 9px; height: 9px; box-sizing: border-box; border: 1px solid var(--a, var(--lb-ink-3)); background: var(--at, transparent); }
+  .lb-gp-t { padding: 2px 14px 4px; font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-gp-t span { font: 400 12.5px/1.3 var(--lb-f-ui); letter-spacing: 0; color: var(--lb-ink-2); }
+  .lb-gp-s { margin: 0 14px 6px; padding: 0 0 8px; font: 500 11.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); border-bottom: 1px solid var(--lb-rule-2); }
+  .lb-gp-sq { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: var(--lb-r-xs); background: var(--ap, var(--lb-fill-2)); box-shadow: inset 0 0 0 1px var(--ae, var(--lb-edge-3)); }
   .lb-gp-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lb-gp-d { flex: none; color: var(--lb-ink-2); }
+  .lb-gp-d { flex: none; color: var(--lb-ink-2); font-weight: 500; }
   @media (max-width: 767px) { .lb-gp-s { font-size: 12px; } }
 </style>

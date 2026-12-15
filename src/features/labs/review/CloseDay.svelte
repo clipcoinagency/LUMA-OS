@@ -4,6 +4,7 @@
   //   Left:  comparison strips (plan over lived, verdict labels) → Ledger → this week's mini dials.
   //   Right: Day Dial 280 → Energy tonight → Mood → One line → Carried decisions → "Close the day" (Enter).
   //   After closing: the last 30 stripes, today's printing in (--lb-d-print), "Printed. Sheet 349 of 365."
+  // Glass (GLASS.md §9.7): the sheet is one L1 panel; every section is an L2 card inside it, in two columns.
   // Writes go to Meridian only (rhythm, placements, Shelf). The note is never written to the Life OS journal; that
   // option is shown as an integration boundary.
   import { untrack, type Snippet } from 'svelte';
@@ -145,7 +146,7 @@
 
   <div class="lb-cd">
     <div class="lb-cd-left">
-      <section class="lb-cd-sec lb-cd-strips" aria-label="Plan against lived">
+      <section class="lb-cd-sec lb-cd-card lb-cd-strips" aria-label="Plan against lived">
         <div class="lb-cd-hd"><h2>Plan against lived</h2>
           <span>{#if snap}{snap.items.length} planned · {rows.filter((r) => r.verdict !== 'kept' && r.verdict !== 'pending').length} changed{:else}no plan frozen{/if}</span></div>
         {#if empty}
@@ -167,14 +168,14 @@
         {/if}
       </section>
       {#if !empty}
-        <section class="lb-cd-sec lb-cd-ledger" aria-label="Ledger">
+        <section class="lb-cd-sec lb-cd-card lb-cd-ledger" aria-label="Ledger">
           <Ledger {rows} {date} />
           {#if d.unplanned.length}
             <p class="lb-cd-unpl">Unplanned time: {d.unplanned.map((u) => `${u.title} ${fmtDur((u.end ?? meridian.nowMin) - u.start)}`).join(' · ')}</p>
           {/if}
         </section>
       {/if}
-      <section class="lb-cd-sec lb-cd-week" aria-label="This week">
+      <section class="lb-cd-sec lb-cd-card lb-cd-week" aria-label="This week">
         <div class="lb-cd-hd"><h2>This week</h2><a class="lb-cd-link" href={href(reviewArg('week', date, today))}>Week review ›</a></div>
         <ol class="lb-cd-wk">
           {#each weekDays as x (x)}
@@ -183,7 +184,7 @@
               <a class="lb-cd-wd" class:lb-cd-wd-on={x === date} href={href(reviewArg('day', x, today))} aria-current={x === date ? 'date' : undefined}
                 aria-label="{fmtDayShort(x)}{k !== null ? `, ${k}% kept` : ''}{meridian.rhythmOn(x)?.closedAt ? ', closed' : ''}">
                 <span class="lb-cd-wl">{weekdayShort(x)}</span>
-                <DayDial date={x} size={28} inverted={x === date} />
+                <DayDial date={x} size={28} />
                 <span class="lb-cd-wk-k">{k !== null ? `${k}%` : x > today ? '·' : '—'}</span>
               </a>
             </li>
@@ -193,12 +194,12 @@
     </div>
 
     <div class="lb-cd-right">
-      <section class="lb-cd-sec lb-cd-dial" aria-label="Day Dial">
+      <section class="lb-cd-sec lb-cd-card lb-cd-dial" aria-label="Day Dial">
         <DayDial {date} size={dialSize} centre="kept" />
         <p class="lb-cd-dl">Outer ring plan · inner ring lived{#if d.isToday && !closed}{' '}· hand now{/if}</p>
       </section>
 
-      <div class="lb-cd-inputs">
+      <div class="lb-cd-card lb-cd-inputs">
         <section class="lb-cd-sec" aria-label="Energy tonight">
           <div class="lb-cd-hd"><h2>Energy tonight</h2><span class="lb-cd-keys"><LbKey keys={['1', '5']} sep="–" /></span></div>
           <EnergySquares {date} size="large" keys={!closed && !d.isFuture} showLine />
@@ -222,7 +223,7 @@
       </div>
 
       {#if !closed && !d.isFuture}
-        <section class="lb-cd-sec lb-cd-carry" aria-label="Carried decisions">
+        <section class="lb-cd-sec lb-cd-card lb-cd-carry" aria-label="Carried decisions">
           <div class="lb-cd-hd"><h2>Carried decisions</h2><span>{carryRows.length ? `${carryRows.length} unfinished · T S D` : 'nothing unfinished'}</span></div>
           {#if aheadRows.length}
             <p class="lb-cd-ahead">Still ahead, staying on {weekdayShort(date)}: {aheadRows.map((r) => `${r.item.title}${r.item.start !== null ? ` ${hm(r.item.start)}` : ''}`).join(' · ')}</p>
@@ -260,80 +261,111 @@
 </LbSheet>
 
 <style>
-  .lb-cd { display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
-  .lb-cd-left { min-width: 0; padding: 0 24px 16px 0; }
-  .lb-cd-right { min-width: 0; padding: 0 0 16px 24px; border-left: 1px solid var(--lb-rule); display: flex; flex-direction: column; }
-  .lb-cd-sec { padding-top: 16px; }
-  .lb-cd-sec + .lb-cd-sec, .lb-cd-inputs > .lb-cd-sec + .lb-cd-sec { margin-top: 4px; }
-  .lb-cd-ledger, .lb-cd-week { border-top: 1px solid var(--lb-rule); margin-top: 16px; }
-  .lb-cd-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 8px; }
-  .lb-cd-hd h2 { --lb-h-weight: 600; font: 600 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-cd-hd > span { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); display: inline-flex; align-items: center; gap: 4px; }
-  .lb-cd-link { font: 400 12px/1.25 var(--lb-f-ui); color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
-  .lb-cd-link:hover { text-decoration-color: var(--lb-ink); }
-  .lb-cd-empty { display: grid; gap: 10px; padding: 24px; border: 1px dashed var(--lb-ink-4); font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
+  /* two columns of L2 glass cards inside the L1 sheet (GLASS.md §3 materials, §9.7 Review) */
+  .lb-cd { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--lb-gap); align-items: stretch; }
+  .lb-cd-left, .lb-cd-right { min-width: 0; display: flex; flex-direction: column; gap: var(--lb-gap); }
+  .lb-cd-card {
+    min-width: 0; padding: 16px 18px 18px; border-radius: var(--lb-r-lg);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+  }
+  .lb-cd-inputs > .lb-cd-sec + .lb-cd-sec { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--lb-rule-2); }
+  .lb-cd-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; }
+  .lb-cd-hd h2 { --lb-h-weight: 600; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-cd-hd > span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); display: inline-flex; align-items: center; gap: 4px; }
+  .lb-cd-link {
+    font: 500 12.5px/1.25 var(--lb-f-ui); color: var(--lb-accent-ink); text-decoration: none; border-radius: var(--lb-r-xs);
+    transition: color var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-cd-link:hover { text-decoration: underline 1px; text-underline-offset: 3px; }
+  .lb-cd-empty {
+    display: grid; gap: 12px; padding: 24px; border-radius: var(--lb-r-md); border: 1px dashed var(--lb-edge-3); background: var(--lb-fill-1);
+    font: 400 var(--lb-t-body) var(--lb-f-ui); color: var(--lb-ink-2);
+  }
   .lb-cd-empty p { margin: 0; }
   .lb-cd-empty b { color: var(--lb-ink); font-weight: 600; }
   .lb-cd-empty-act { display: flex; gap: 8px; flex-wrap: wrap; }
-  .lb-cd-setplan { margin: 8px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-cd-unpl { margin: 8px 0 0; font: 400 11px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
-
-  .lb-cd-wk { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--lb-rule-2); }
-  .lb-cd-wd {
-    display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 0; text-decoration: none; color: var(--lb-ink-2);
-    border-right: 1px solid var(--lb-rule-2); transition: background-color var(--lb-d-step) var(--lb-ease);
+  .lb-cd-setplan {
+    margin: 12px 0 0; padding: 10px 10px 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    border-radius: var(--lb-r-md); background: var(--lb-accent-t); font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink);
   }
-  .lb-cd-wk li:last-child .lb-cd-wd { border-right: 0; }
-  .lb-cd-wd:hover { background: var(--lb-page-2); }
-  .lb-cd-wd-on { background: var(--lb-ink); color: var(--lb-on-ink); --lb-focus: var(--lb-on-ink); }
-  .lb-cd-wd-on:hover { background: var(--lb-ink-hover); }
-  .lb-cd-wl { font: 400 12px/1 var(--lb-f-ui); }
-  .lb-cd-wk-k { font: 600 12px/1 var(--lb-f-ui); }
+  .lb-cd-unpl { margin: 10px 0 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
 
-  .lb-cd-dial { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .lb-cd-dl { margin: 0; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-cd-note { display: block; border-bottom: 1px solid var(--lb-rule); }
-  .lb-cd-note:focus-within { border-bottom-color: var(--lb-ink); outline: 2px solid var(--lb-ink); outline-offset: 2px; }
-  .lb-cd-note input { width: 100%; height: 30px; font: 400 15px/1.3 var(--lb-f-voice); color: var(--lb-ink); }
-  .lb-cd-note input::placeholder { color: var(--lb-ink-3); opacity: 1; }
-  .lb-cd-note-saved { margin: 0; font: 400 15px/1.35 var(--lb-f-voice); color: var(--lb-ink); }
-  .lb-cd-journal { margin: 8px 0 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  /* this week: seven soft tiles; the shown day is the accent-tint selection (§7) */
+  .lb-cd-wk { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .lb-cd-wd {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 0 10px; border-radius: var(--lb-r-md); text-decoration: none; color: var(--lb-ink-3);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-cd-wd:hover { background: var(--lb-fill-1); }
+  .lb-cd-wd:active { transform: scale(var(--lb-press)); }
+  .lb-cd-wd-on, .lb-cd-wd-on:hover { background: var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
+  .lb-cd-wl { font: 500 12px/1 var(--lb-f-ui); }
+  .lb-cd-wk-k { font: 600 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-cd-wd-on .lb-cd-wk-k { color: var(--lb-accent-ink); }
+
+  .lb-cd-dial { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 20px; }
+  .lb-cd-dl { margin: 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); text-align: center; }
+  /* the one line: an input well that turns white glass with a soft ring on focus (LbInput's recipe) */
+  .lb-cd-note {
+    display: flex; align-items: center; height: 38px; padding: 0 12px; box-sizing: border-box; border-radius: var(--lb-r-md);
+    background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-cd-note:hover { background: var(--lb-fill-2); }
+  .lb-cd-note:focus-within { background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
+  .lb-cd-note input { flex: 1; min-width: 0; width: 100%; font: 500 14px/1.3 var(--lb-f-voice); color: var(--lb-ink); }
+  .lb-cd-note input::placeholder { color: var(--lb-ink-3); opacity: 1; font-weight: 400; }
+  .lb-cd-note-saved { margin: 0; padding: 10px 12px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); font: 500 14px/1.4 var(--lb-f-voice); color: var(--lb-ink); }
+  .lb-cd-journal { margin: 10px 0 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-cd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  .lb-cd-after { margin: 0 0 8px; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-cd-after { margin: 0 0 10px; padding: 8px 12px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-cd-after b { color: var(--lb-ink); font-weight: 600; }
-  /* over capacity after carrying: the course colour (§2.3) */
+  /* over capacity after carrying: the course colour (§2.3), on its tint */
+  .lb-cd-after.lb-cd-over { background: var(--lb-course-t); }
   .lb-cd-after.lb-cd-over, .lb-cd-after.lb-cd-over b { color: var(--lb-course); }
-  .lb-cd-ahead { margin: 0 0 8px; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-cd-none { margin: 0; padding: 8px 0; border-top: 1px solid var(--lb-rule); font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-cd-ahead { margin: 0 0 10px; font: 400 12px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-cd-none { margin: 0; padding: 4px 0 0; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); }
 
-  .lb-cd-act { margin-top: auto; padding-top: 20px; }
+  .lb-cd-act { margin-top: auto; padding: 4px 0 0; }
   .lb-cd-btn :global(.lb-btn) { width: 100%; justify-content: space-between; }
   .lb-cd-enter { margin-left: auto; padding-left: 8px; }
-  .lb-cd-early { margin: 6px 0 0; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-cd-printed { margin: 8px 0 0; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-cd-early { margin: 8px 2px 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-cd-printed { margin: 12px 0 0; font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); }
   .lb-cd-reopen { margin: 10px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  /* closed: the printed ribbon sits on its own card */
+  .lb-cd-act:not(.lb-cd-act-open) {
+    padding: 16px 18px 18px; border-radius: var(--lb-r-lg); background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+  }
 
-  /* tablet (§6.2): one column — strips, Dial 200 + energy + note side by side, carried, ledger */
+  /* tablet (§6.2): one column of cards — strips, Dial 200 beside energy + note, carried, close, ledger, week */
   @media (max-width: 1199px) {
-    .lb-cd { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'strips strips' 'dial inputs' 'carry carry' 'act act' 'ledger ledger' 'week week'; column-gap: 24px; }
+    .lb-cd { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'strips strips' 'dial inputs' 'carry carry' 'act act' 'ledger ledger' 'week week'; }
     .lb-cd-left, .lb-cd-right { display: contents; }
     .lb-cd-strips { grid-area: strips; }
-    .lb-cd-dial { grid-area: dial; }
+    .lb-cd-dial { grid-area: dial; justify-content: center; }
     .lb-cd-inputs { grid-area: inputs; }
-    .lb-cd-carry { grid-area: carry; border-top: 1px solid var(--lb-rule); margin-top: 16px; }
+    .lb-cd-carry { grid-area: carry; }
     .lb-cd-act { grid-area: act; }
     .lb-cd-ledger { grid-area: ledger; }
     .lb-cd-week { grid-area: week; }
   }
-  /* phone (§6.3): one column, the Close button pinned above the nav */
+  /* phone (§6.3): one column; the Close button floats on a glass bar above the dock */
   @media (max-width: 767px) {
-    .lb-cd { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'strips' 'dial' 'inputs' 'carry' 'act' 'ledger' 'week'; }
-    .lb-cd-act-open { position: sticky; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 5; background: var(--lb-sheet); padding: 12px 0; border-top: 1px solid var(--lb-ink); margin-top: 16px; }
-    .lb-cd-hd h2 { font-size: 14px; }
+    .lb-cd { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'strips' 'dial' 'inputs' 'carry' 'act' 'ledger' 'week'; gap: var(--lb-gap); }
+    .lb-cd-card { padding: 14px; }
+    .lb-cd-act-open {
+      position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 5; padding: 8px; border-radius: var(--lb-r-xl);
+      background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+      box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+    }
+    .lb-cd-act-open .lb-cd-early { margin: 6px 6px 2px; }
+    .lb-cd-hd h2 { font-size: 15px; }
     .lb-cd-hd > span, .lb-cd-dl, .lb-cd-journal, .lb-cd-early, .lb-cd-unpl { font-size: 12px; }
-    .lb-cd-note input { height: 44px; font-size: 16px; }
+    .lb-cd-note { height: 44px; border-radius: var(--lb-r-lg); }
+    .lb-cd-note input { font-size: 16px; }
     .lb-cd-link { font-size: 13px; }
     .lb-cd-hd > .lb-cd-keys { display: none; }
+    .lb-cd-wk { gap: 2px; }
   }
 </style>

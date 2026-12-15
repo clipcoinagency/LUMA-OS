@@ -4,6 +4,8 @@
   // outline; "Lived" draws the lived blocks. Moved items are joined by a 1px course diagonal from plan to lived/new
   // position, and every changed item carries a verdict label ("moved +20", "overran +45", "early −10", "skipped").
   // It is a picture: the Ledger below is its text alternative.
+  // Glass (GLASS.md §6): the plan row is tinted dashed glass under a course plan line; lived blocks are the lived
+  // tint with a crisp area edge; verdicts are course-tint pills; the now needle is a ringed course dot.
   import type { DateKey, PlanSnapshot } from '../types';
   import type { DayModel } from '../logic/day';
   import { verdictLabel, type DiffRow } from '../logic/diff';
@@ -97,17 +99,17 @@
       .map((r) => ({ x: x(r.plan!.start), text: verdictLabel(r, (d: DateKey) => weekdayShort(d)), soft: r.verdict === 'early' }))
       .sort((a, b) => a.x - b.x);
     const end = [-Infinity, -Infinity];
-    const out: { x: number; y: number; text: string; soft: boolean }[] = [];
+    const out: { x: number; y: number; w: number; text: string; soft: boolean }[] = [];
     const nx = nowXRaw();
     for (const c of changed) {
-      const wpx = c.text.length * (narrow ? 6.2 : 5.6) + 6;
+      const wpx = c.text.length * (narrow ? 6.4 : 5.9) + 12;
       // keep at least 6px clear of the now needle: step to its right (or left when there is no room)
       let lx = Math.min(c.x, LAB + plotW - wpx);
       if (nx !== null && lx < nx + 6 && lx + wpx > nx - 6) lx = nx + 6 + wpx <= LAB + plotW ? nx + 6 : nx - 6 - wpx;
       const t = lx >= end[0]! ? 0 : lx >= end[1]! ? 1 : -1;
       if (t < 0) continue;
-      end[t] = lx + wpx;
-      out.push({ x: lx, y: t === 0 ? Y.tier2 : Y.tier1, text: c.text, soft: c.soft });
+      end[t] = lx + wpx + 4;
+      out.push({ x: lx, y: t === 0 ? Y.tier2 : Y.tier1, w: wpx, text: c.text, soft: c.soft });
     }
     return out;
   });
@@ -119,10 +121,6 @@
 <div class="lb-cs" class:lb-cs-narrow={narrow} bind:clientWidth={w}>
   {#if narrow}<p class="lb-cs-rowlab">Plan{#if snapshot}{' '}· set {hm(minuteOf(snapshot.committedAt))}{/if} <span>above</span> · Lived <span>below</span></p>{/if}
   <svg width={w} height={Y.h} viewBox="0 0 {w} {Y.h}" aria-hidden="true" focusable="false">
-    <defs>
-      <pattern id="lb-cs-sleep" patternUnits="userSpaceOnUse" width="3" height="3"><line class="lb-cs-sl" x1="0.5" y1="0" x2="0.5" y2="3" /></pattern>
-      <pattern id="lb-cs-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><line class="lb-cs-hl" x1="0" y1="0" x2="0" y2="5" /></pattern>
-    </defs>
     {#if !narrow}
       <text class="lb-cs-lab" x="0" y={Y.plan + 14}>Plan</text>
       <text class="lb-cs-lab lb-cs-labc" x="0" y={Y.plan + 28}>{snapshot ? `set ${hm(minuteOf(snapshot.committedAt))}` : 'not set'}</text>
@@ -143,13 +141,14 @@
     {/if}
     <!-- sleep before waking -->
     {#if sleepEnd !== null && sleepEnd > 0}
-      <rect class="lb-cs-sleep" x={x(narrow ? 360 : 0)} y={Y.lived + 12} width={Math.max(0, x(sleepEnd) - x(narrow ? 360 : 0))} height={Y.livedH - 24} style="fill:url(#lb-cs-sleep)" />
+      <rect class="lb-cs-sleep" x={x(narrow ? 360 : 0)} y={Y.lived + 10} width={Math.max(0, x(sleepEnd) - x(narrow ? 360 : 0))} height={Y.livedH - 20} rx="6" />
     {/if}
     <!-- plan row -->
     {#each planBoxes as b (b.id)}
       <g class="lb-a-{b.area}">
-        <rect class="lb-cs-plan" x={b.x0 + 0.75} y={Y.plan + 0.75} width={Math.max(1, b.x1 - b.x0 - 1.5)} height={Y.planH - 1.5}><title>{b.title} · planned {b.range}</title></rect>
-        {#if fitText(b.title, b.x1 - b.x0 - 8, CH_PLAN)}<text class="lb-cs-t lb-cs-tplan" x={b.x0 + 4} y={Y.plan + 15}>{fitText(b.title, b.x1 - b.x0 - 8, CH_PLAN)}</text>{/if}
+        <rect class="lb-cs-plan" x={b.x0 + 1} y={Y.plan + 1} width={Math.max(1, b.x1 - b.x0 - 2)} height={Y.planH - 2} rx={Math.min(6, Math.max(0, (b.x1 - b.x0 - 2) / 2))}><title>{b.title} · planned {b.range}</title></rect>
+        <line class="lb-cs-pline" x1={b.x0 + 2} y1={Y.plan + 1} x2={Math.max(b.x0 + 2, b.x1 - 2)} y2={Y.plan + 1} />
+        {#if fitText(b.title, b.x1 - b.x0 - 8, CH_PLAN)}<text class="lb-cs-t lb-cs-tplan" x={b.x0 + 5} y={Y.plan + 18}>{fitText(b.title, b.x1 - b.x0 - 8, CH_PLAN)}</text>{/if}
       </g>
     {/each}
     {#if !snapshot}<text class="lb-cs-none" x={LAB + 8} y={Y.plan + 24}>No plan was set{day.isToday ? ' today' : ' that day'}, so only lived time is drawn.</text>{/if}
@@ -159,14 +158,14 @@
     {#each livedBoxes as b (b.id + b.x0)}
       <g class="lb-a-{b.area}">
         {#if b.area === 'buffer'}
-          <rect class="lb-cs-buf" x={b.x0} y={Y.lived} width={Math.max(1, b.x1 - b.x0 - 1)} height={Y.livedH} style="fill:url(#lb-cs-hatch)" />
+          <rect class="lb-cs-buf" x={b.x0 + 0.5} y={Y.lived + 0.5} width={Math.max(1, b.x1 - b.x0 - 2)} height={Y.livedH - 1} rx={Math.min(6, Math.max(0, (b.x1 - b.x0 - 2) / 2))} />
         {:else if b.kind === 'lived'}
-          <rect class="lb-cs-lv" class:lb-cs-pr={b.pressed} x={b.x0} y={Y.lived} width={Math.max(1, b.x1 - b.x0 - 1)} height={Y.livedH} />
-          {#if b.pressed}<rect class="lb-cs-edge" x={b.x0} y={Y.lived} width={Math.min(3, Math.max(1, b.x1 - b.x0 - 1))} height={Y.livedH} />{/if}
+          <rect class="lb-cs-lv" class:lb-cs-pr={b.pressed} x={b.x0} y={Y.lived} width={Math.max(1, b.x1 - b.x0 - 1)} height={Y.livedH} rx={Math.min(6, Math.max(0, (b.x1 - b.x0 - 1) / 2))} />
+          <rect class="lb-cs-edge" x={b.x0} y={Y.lived + 3} width={Math.min(3, Math.max(1, b.x1 - b.x0 - 1))} height={Y.livedH - 6} rx="1.5" />
         {:else}
-          <rect class="lb-cs-ahead" class:lb-cs-flex={b.kind === 'flex'} x={b.x0 + 0.5} y={Y.lived + 0.5} width={Math.max(1, b.x1 - b.x0 - 2)} height={Y.livedH - 1} />
+          <rect class="lb-cs-ahead" class:lb-cs-flex={b.kind === 'flex'} x={b.x0 + 0.5} y={Y.lived + 0.5} width={Math.max(1, b.x1 - b.x0 - 2)} height={Y.livedH - 1} rx={Math.min(6, Math.max(0, (b.x1 - b.x0 - 2) / 2))} />
         {/if}
-        {#if b.area !== 'buffer' && fitText(b.title, b.x1 - b.x0 - 10, CH)}<text class="lb-cs-t" class:lb-cs-ton={b.kind === 'lived' && !b.pressed} x={b.x0 + (b.pressed ? 6 : 4)} y={Y.lived + 15}>{fitText(b.title, b.x1 - b.x0 - 10, CH)}</text>{/if}
+        {#if b.area !== 'buffer' && fitText(b.title, b.x1 - b.x0 - 10, CH)}<text class="lb-cs-t" class:lb-cs-tah={b.kind !== 'lived'} x={b.x0 + (b.kind === 'lived' ? 8 : 6)} y={Y.lived + 17}>{fitText(b.title, b.x1 - b.x0 - 10, CH)}</text>{/if}
       </g>
     {/each}
     <!-- lived titles too long for their block: under the strip, two tiers, ink-4 leaders -->
@@ -176,11 +175,16 @@
       <text class="lb-cs-u" x={l.x} y={ty}>{l.title}</text>
     {/each}
     <!-- verdict labels -->
-    {#each labels as l, i (i)}<text class="lb-cs-v" class:lb-cs-vsoft={l.soft} x={l.x} y={l.y}>{l.text}</text>{/each}
+    {#each labels as l, i (i)}
+      <g class="lb-cs-vg" class:lb-cs-vsoft={l.soft}>
+        <rect class="lb-cs-vp" x={l.x} y={l.y - 11.5} width={l.w} height="16" rx="8" />
+        <text class="lb-cs-v" x={l.x + 6} y={l.y}>{l.text}</text>
+      </g>
+    {/each}
     <!-- now -->
     {#if nowX !== null}
       <line class="lb-cs-now" x1={nowX} y1={Y.base} x2={nowX} y2={Y.lived + Y.livedH} />
-      <circle class="lb-cs-fix" cx={nowX} cy={Y.base} r="5" /><circle class="lb-cs-fixdot" cx={nowX} cy={Y.base} r="1.5" />
+      <circle class="lb-cs-fix" cx={nowX} cy={Y.base} r="8" /><circle class="lb-cs-fixdot" cx={nowX} cy={Y.base} r="4" />
     {/if}
   </svg>
   <p class="lb-cs-sr">Plan against lived for {fmtDayShort(day.date)}. The ledger lists every change.</p>
@@ -190,42 +194,46 @@
 <style>
   .lb-cs { position: relative; width: 100%; }
   .lb-cs > svg { display: block; overflow: visible; }
-  .lb-cs-rowlab { margin: 0 0 4px; font: 400 12px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-cs-rowlab span { color: var(--lb-ink-3); }
-  .lb-cs-lab { fill: var(--lb-ink-2); font: 400 11px var(--lb-f-ui); }
-  .lb-cs-labc { fill: var(--lb-course); }
-  .lb-cs-lab3 { fill: var(--lb-ink-3); }
-  .lb-cs-base { stroke: var(--lb-ink); stroke-width: 1px; }
-  .lb-cs-tick { stroke: var(--lb-ink-4); stroke-width: 1px; }
+  .lb-cs-rowlab { margin: 0 0 6px; font: 500 12px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-cs-rowlab span { color: var(--lb-ink-3); font-weight: 400; }
+  .lb-cs-lab { fill: var(--lb-ink-2); font: 500 12px var(--lb-f-ui); }
+  .lb-cs-labc { fill: var(--lb-course); font-weight: 600; font-size: 11px; }
+  .lb-cs-lab3 { fill: var(--lb-ink-3); font-weight: 400; font-size: 11px; }
+  /* the ruler: a soft hairline with quiet ticks */
+  .lb-cs-base { stroke: var(--lb-edge-3); stroke-width: 1px; }
+  .lb-cs-tick { stroke: var(--lb-edge-3); stroke-width: 1px; stroke-linecap: round; }
   .lb-cs-hr { fill: var(--lb-ink-3); font: 400 11px var(--lb-f-ui); }
   .lb-cs-grid { stroke: var(--lb-rule-2); stroke-width: 1px; }
-  .lb-cs-break { stroke: var(--lb-ink-3); stroke-width: 1.2px; fill: none; }
+  .lb-cs-break { stroke: var(--lb-ink-4); stroke-width: 1.2px; stroke-linecap: round; fill: none; }
   .lb-cs-night { fill: var(--lb-ink-3); font: 400 11px var(--lb-f-ui); dominant-baseline: hanging; }
-  .lb-cs-sl { stroke: var(--lb-sleep); stroke-width: 1px; }
-  .lb-cs-hl { stroke: var(--lb-a-buf); stroke-width: 1px; }
-  .lb-cs-sleep { stroke: none; }
-  /* the plan is the course: dotted course outlines (§5.26) */
-  .lb-cs-plan { fill: var(--lb-sheet); stroke: var(--lb-course); stroke-width: 1.5px; stroke-dasharray: 1.5 2.5; }
+  .lb-cs-sleep { fill: var(--lb-sleep); stroke: none; }
+  /* the plan: tinted dashed glass (ahead-flexible) under the course plan line (§6) */
+  .lb-cs-plan { fill: var(--at); stroke: var(--ae); stroke-width: 1px; stroke-dasharray: 3 2.5; }
+  .lb-cs-pline { stroke: var(--lb-course); stroke-width: 2.5px; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--lb-course-glow)); }
   .lb-cs-t { fill: var(--lb-ink); font: 600 12px var(--lb-f-ui); }
-  .lb-cs-tplan { fill: var(--lb-ink-2); font-weight: 400; font-size: 11px; }
-  .lb-cs-ton { fill: var(--lb-on-ink); }
-  .lb-cs-lead { stroke: var(--lb-ink-4); stroke-width: 1px; }
-  .lb-cs-u { fill: var(--lb-ink-2); font: 400 11px var(--lb-f-ui); }
+  .lb-cs-tplan { fill: var(--lb-ink-2); font-weight: 500; font-size: 11px; }
+  .lb-cs-tah { font-weight: 500; fill: var(--lb-ink-2); }
+  .lb-cs-lead { stroke: var(--lb-ink-4); stroke-width: 1px; stroke-dasharray: 1 2; }
+  .lb-cs-u { fill: var(--lb-ink-2); font: 500 11px var(--lb-f-ui); }
   .lb-cs-none { fill: var(--lb-ink-3); font: 400 12px var(--lb-f-ui); }
   /* plan → lived: the course departs (§1, rule 3) */
-  .lb-cs-link { stroke: var(--lb-course); stroke-width: 1px; }
-  .lb-cs-lv { fill: var(--a); }
+  .lb-cs-link { stroke: var(--lb-course); stroke-width: 1.25px; stroke-linecap: round; stroke-opacity: .7; }
+  /* lived: the lived tint with a crisp area edge (§6 "lived") */
+  .lb-cs-lv { fill: var(--ap); stroke: var(--ae); stroke-width: .75px; }
   .lb-cs-lv.lb-cs-pr { fill: var(--ap); }
   .lb-cs-edge { fill: var(--a); }
-  .lb-cs-buf { stroke: var(--a); stroke-width: 1px; }
-  .lb-cs-ahead { fill: var(--lb-sheet); stroke: var(--a); stroke-width: 1px; }
-  .lb-cs-ahead.lb-cs-flex { stroke-dasharray: 4 2; }
-  /* verdicts: course for anything but kept/early (§5.26) */
+  .lb-cs-buf { fill: var(--lb-fill-1); stroke: var(--lb-edge-3); stroke-width: 1px; stroke-dasharray: 1.5 2.5; stroke-linecap: round; }
+  .lb-cs-ahead { fill: var(--lb-glass-thumb); stroke: var(--ae); stroke-width: 1px; }
+  .lb-cs-ahead.lb-cs-flex { fill: var(--at); stroke-dasharray: 3 2.5; }
+  /* verdicts: course-tint pills for anything but kept/early (§5.26); early is a neutral pill */
+  .lb-cs-vp { fill: var(--lb-course-t); }
   .lb-cs-v { fill: var(--lb-course); font: 600 11px var(--lb-f-ui); }
-  .lb-cs-v.lb-cs-vsoft { fill: var(--lb-ink-2); }
-  .lb-cs-now { stroke: var(--lb-course); stroke-width: 1.5px; }
-  .lb-cs-fix { fill: var(--lb-sheet); stroke: var(--lb-course); stroke-width: 1.5px; }
-  .lb-cs-fixdot { fill: var(--lb-course); }
+  .lb-cs-vsoft .lb-cs-vp { fill: var(--lb-fill-2); }
+  .lb-cs-vsoft .lb-cs-v { fill: var(--lb-ink-2); }
+  /* now: a course needle with a ringed dot (§6 "now needle") */
+  .lb-cs-now { stroke: var(--lb-course); stroke-width: 2px; stroke-linecap: round; }
+  .lb-cs-fix { fill: var(--lb-course-t); stroke: none; }
+  .lb-cs-fixdot { fill: var(--lb-course); stroke: var(--lb-glass-thumb); stroke-width: 1.5px; }
   /* phone: no SVG text under 12px (§2.4) */
   .lb-cs-narrow :is(.lb-cs-hr, .lb-cs-v, .lb-cs-t, .lb-cs-tplan, .lb-cs-none, .lb-cs-u) { font-size: 12px; }
   .lb-cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

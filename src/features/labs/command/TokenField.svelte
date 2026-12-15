@@ -41,15 +41,15 @@
 
 <style>
   .lb-tf { position: relative; flex: 1; min-width: 0; overflow: hidden; color: transparent; }
-  .lb-tf-md { height: 28px; font: 400 12.5px/28px var(--lb-f-ui); }
-  .lb-tf-lg { height: 52px; font: 400 18px/52px var(--lb-f-ui); }
+  .lb-tf-md { height: 32px; font: 400 13px/32px var(--lb-f-ui); }
+  .lb-tf-lg { height: 56px; font: 400 19px/56px var(--lb-f-ui); }
   .lb-tf-mirror {
     position: absolute; inset: 0 auto 0 0; white-space: pre; pointer-events: none; color: var(--lb-ink); font: inherit; letter-spacing: 0;
   }
-  .lb-tf-ph { color: var(--lb-ink-3); }
+  .lb-tf-ph { color: var(--lb-ink-3); font-weight: 400; }
   /* the input inherits "transparent" from .lb-tf (the Meridian reset sets color: inherit on inputs) */
   .lb-tf-input { position: relative; display: block; width: 100%; height: 100%; caret-color: var(--lb-ink); letter-spacing: 0; }
-  .lb-tok { text-decoration: underline 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+  .lb-tok { text-decoration: underline 2px; text-underline-offset: 5px; text-decoration-skip-ink: none; }
   .lb-tf-md .lb-tok { text-underline-offset: 3px; }
   .lb-tok-when { color: var(--lb-a-work); text-decoration-color: var(--lb-a-work); }
   .lb-tok-repeat { color: var(--lb-a-body); text-decoration-color: var(--lb-a-body); }

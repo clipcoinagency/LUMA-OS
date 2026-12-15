@@ -41,20 +41,24 @@
 </section>
 
 <style>
-  .lb-up { padding: 10px 0 12px; }
-  .lb-up-h { display: flex; justify-content: space-between; align-items: baseline; padding: 0 16px 6px; font: 600 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-up-n { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-up-e { padding: 4px 16px; font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
-  ul { list-style: none; margin: 0; padding: 0; }
+  /* Unplaced: the Day rail's Shelf list, as rounded glass rows (hover fill, press scale); the area mark is a small
+     tint square; a duration that fits a gap is ink 600. */
+  .lb-up { padding: 14px 0 4px; }
+  .lb-up-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 6px 8px; font: 650 13px/1.3 var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-up-n { font: 500 11px/1.25 var(--lb-f-ui); letter-spacing: 0; color: var(--lb-ink-3); white-space: nowrap; }
+  .lb-up-e { margin: 0 2px; padding: 12px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .lb-up-r {
-    display: grid; grid-template-columns: 9px 1fr auto; gap: 8px; align-items: start; width: 100%; margin: 0; padding: 6px 16px; box-sizing: border-box;
-    border: 0; border-bottom: 1px solid var(--lb-rule-2); border-radius: 0; background: none; box-shadow: none; text-align: left; cursor: grab; color: var(--lb-ink);
-    transition: background-color var(--lb-d-step) var(--lb-ease);
+    display: grid; grid-template-columns: 12px 1fr auto; gap: 9px; align-items: start; width: 100%; margin: 0; padding: 7px 8px 7px 7px; box-sizing: border-box;
+    border: 0; border-radius: var(--lb-r-md); background: transparent; box-shadow: none; text-align: left; cursor: grab; color: var(--lb-ink);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-up-r:hover { background: var(--lb-sheet); }
-  .lb-up-sq { width: 9px; height: 9px; margin-top: 3px; box-sizing: border-box; border: 1px solid var(--a); background: var(--at); }
-  .lb-up-t { min-width: 0; font: 400 12.5px/1.3 var(--lb-f-ui); overflow: hidden; text-overflow: ellipsis; }
-  .lb-up-s { display: block; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-up-d { font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-up-d.lb-up-fit { color: var(--lb-ink); font-weight: 600; }
+  .lb-up-r:hover { background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-up-r:active { transform: scale(var(--lb-press)); }
+  .lb-up-r[aria-disabled='true'] { cursor: grab; }
+  .lb-up-sq { width: 12px; height: 12px; margin-top: 2px; box-sizing: border-box; border-radius: var(--lb-r-xs); background: var(--ap); box-shadow: inset 0 0 0 1px var(--ae); }
+  .lb-up-t { min-width: 0; font: 500 12.5px/1.3 var(--lb-f-ui); overflow: hidden; text-overflow: ellipsis; }
+  .lb-up-s { display: block; margin-top: 1px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-up-d { font: 500 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-up-d.lb-up-fit { color: var(--lb-ink); font-weight: 650; }
 </style>

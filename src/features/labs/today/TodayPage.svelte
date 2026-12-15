@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Today — the Day Sheet (DESIGN §5.3–5.8, §6). One survey sheet per day: masthead (date, day type, Life status, plan
-  // chip), "today in one line" + Fit, "You are here", the Day Strip, the Departures table, Time / Money / Body facts,
-  // Carried, Proof habits, Goal, Echoes and the collar with the legend. Phone (< 768) is one scrolling column with the
-  // next departures, fact rows and the week's mini dials. Keys: P plan · R reflow · J/K previous/next day · T today.
+  // Today — the Day Sheet (DESIGN §5.3–5.8, §6; look: docs/labs/GLASS.md §9.7). One L1 glass panel per day holding
+  // L2 cards: masthead (date, day type, Life status, plan chip), "today in one line" + Fit, the "You are here" card,
+  // the Day Strip card, Departures and the Time / Money / Body cards, then Carried, Proof habits, Goal and Echoes, and
+  // the collar with the legend. Phone (< 768) is a column of glass panels: the day, the strip, the next departures,
+  // fact rows, the week's mini dials and an echo. Keys: P plan · R reflow · J/K previous/next day · T today.
   // Writes go through the store: tick done (the one Life OS write here), plan, reflow, timers, rhythm, placements.
   import { MediaQuery } from 'svelte/reactivity';
   import type { DateKey } from '../types';
@@ -148,10 +149,10 @@
     <DayTypeChip {date} phone={compact} />
     <StatusMenu {date} />
     {#if compact}
-      <span class="lb-pchip">Sheet {info.sheet}</span>
+      <span class="lb-pchip lb-pmuted">Sheet {info.sheet}</span>
       {#if !snapshot && !dm.isPast}<button type="button" class="lb-pchip lb-pbtn" onclick={plan}>Plan not set</button>{/if}
     {:else}
-      <button type="button" class="lb-pchip lb-pbtn" onclick={plan} disabled={dm.isPast} title={dm.isPast ? 'A past day’s plan stays as it was' : snapshot ? 'Set the plan again (P)' : 'Freeze the plan (P)'}>
+      <button type="button" class="lb-pchip lb-pbtn" class:lb-pset={!!planAt} onclick={plan} disabled={dm.isPast} title={dm.isPast ? 'A past day’s plan stays as it was' : snapshot ? 'Set the plan again (P)' : 'Freeze the plan (P)'}>
         {#if planAt}Plan set {planAt}{:else if dm.isPast}No plan was set{:else}Plan not set · P{/if}
       </button>
     {/if}
@@ -172,37 +173,41 @@
 {#if phone}
   <!-- ---------------------------------------------------------------- phone (§6.3) -->
   <article class="lb-ph" aria-label="Day sheet, {weekdayLong(date)} {dayNum(date)} {monthLong(date)}">
-    <header class="lb-ph-mast">
-      <h1 class="lb-date"><b>{weekdayLong(date)}</b> {dayNum(date)} {monthLong(date).slice(0, 3)}</h1>
-      {@render chips(true)}
-    </header>
-    <div class="lb-ph-voice">
-      <p class="lb-voice"><b>{keepFigures(hl.lead)}</b>{keepFigures(hl.rest)}</p>
-      {#if hl.template === 'blank'}
-        <p class="lb-blank">
-          {#if !sample}<LbButton size="touch" variant="outline" onclick={() => meridian.loadSample()}>Try with a sample week</LbButton>{/if}
-          <LbButton size="touch" variant="quiet" onclick={() => meridian.openCommand('add')}>Add your first item</LbButton>
-        </p>
-      {/if}
-      <Fit cap={dm.capacity} phone {canReflow} actions={false} onplan={plan} onreflow={openReflow} />
-      {#if canReflow && dm.capacity.over}
-        <span class="lb-ph-rf" bind:this={phoneReflowEl}><LbButton size="touch" variant="quiet" onclick={openReflow}>Reflow after {hm(minute)}</LbButton></span>
-      {/if}
+    <div class="lb-pcard lb-ph-hero">
+      <header class="lb-ph-mast">
+        <h1 class="lb-date"><b>{weekdayLong(date)}</b> {dayNum(date)} {monthLong(date).slice(0, 3)}</h1>
+        {@render chips(true)}
+      </header>
+      <div class="lb-ph-voice">
+        <p class="lb-voice"><b>{keepFigures(hl.lead)}</b>{keepFigures(hl.rest)}</p>
+        {#if hl.template === 'blank'}
+          <p class="lb-blank">
+            {#if !sample}<LbButton size="touch" variant="outline" onclick={() => meridian.loadSample()}>Try with a sample week</LbButton>{/if}
+            <LbButton size="touch" variant="quiet" onclick={() => meridian.openCommand('add')}>Add your first item</LbButton>
+          </p>
+        {/if}
+        <Fit cap={dm.capacity} phone {canReflow} actions={false} onplan={plan} onreflow={openReflow} />
+        {#if canReflow && dm.capacity.over}
+          <span class="lb-ph-rf" bind:this={phoneReflowEl}><LbButton size="touch" variant="outline" onclick={openReflow}>Reflow after {hm(minute)}</LbButton></span>
+        {/if}
+      </div>
     </div>
-    <div class="lb-ph-strip">
+    <div class="lb-pcard lb-ph-strip">
       <DayStrip {date} {dm} {minute} phone curve={meridian.energy.curve} learned={meridian.energy.learned} plan={snapshot?.items ?? null} {planAt} {sleep} wake={meridian.prefs.wakeMin} {bed} onopen={openOnLine} />
     </div>
-    {#if isToday}
-      <NextDepartures {dm} {minute} onopen={openOnLine} ontimer={timerOn} />
-    {:else}
-      <NextDepartures {dm} minute={dm.isPast ? 1441 : -1} onopen={openOnLine} ontimer={timerOn} />
-    {/if}
-    <div class="lb-ph-facts">
+    <div class="lb-pcard">
+      {#if isToday}
+        <NextDepartures {dm} {minute} onopen={openOnLine} ontimer={timerOn} />
+      {:else}
+        <NextDepartures {dm} minute={dm.isPast ? 1441 : -1} onopen={openOnLine} ontimer={timerOn} />
+      {/if}
+    </div>
+    <div class="lb-pcard lb-ph-facts">
       <Facts {date} {dm} variant="rows" />
       <Carried {date} variant="row" />
     </div>
-    <WeekRow {date} />
-    <Echoes items={echoes} variant="phone" />
+    <div class="lb-pcard"><WeekRow {date} /></div>
+    {#if echoes.length}<div class="lb-pcard"><Echoes items={echoes} variant="phone" /></div>{/if}
   </article>
 {:else}
   <!-- ---------------------------------------------------------------- desktop / tablet (§6.1, §6.2) -->
@@ -245,9 +250,9 @@
       {#snippet centre()}{#if desktopMq.current}<LbLegend {planAt} />{/if}{/snippet}
       {#snippet right()}
         <span class="lb-pager">
-          <button type="button" class="lb-pg" onclick={() => goDay(addDays(date, -1))} aria-label="Previous day, {fmtDayShort(addDays(date, -1))} (J)" title="J">‹</button>
+          <button type="button" class="lb-pg" onclick={() => goDay(addDays(date, -1))} aria-label="Previous day, {fmtDayShort(addDays(date, -1))} (J)" title="J"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg></button>
           {#if !isToday}<button type="button" class="lb-pg lb-pg-t" onclick={() => goDay(meridian.today)} title="T">Today</button>{/if}
-          <button type="button" class="lb-pg" onclick={() => goDay(addDays(date, 1))} aria-label="Next day, {fmtDayShort(addDays(date, 1))} (K)" title="K">›</button>
+          <button type="button" class="lb-pg" onclick={() => goDay(addDays(date, 1))} aria-label="Next day, {fmtDayShort(addDays(date, 1))} (K)" title="K"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg></button>
         </span>
         <span class="lb-surv">{surveyedText({ isToday, isPast: dm.isPast, closed: dm.closed, minute })}<span class="lb-close">{' '}· Close at {hm(meridian.prefs.closeMin)}</span></span>
         <button type="button" class="lb-ck" onclick={() => meridian.go('review', isToday ? undefined : date)} aria-label="Close the day (C)" title="Close the day"><LbKey keys="C" /></button>
@@ -259,78 +264,105 @@
 <LbReflow open={reflowOpen} {date} anchor={phone ? phoneReflowEl : reflowEl} onclose={() => (reflowOpen = false)} />
 
 <style>
+  /* Glass Day Sheet (GLASS.md §9.7): the sheet is one L1 panel (LbSheet); inside it every block of content is an L2
+     card (glass-2, no blur, rim + hairline, radius lg) separated by --lb-gap. No rules between columns: whitespace and
+     the cards do the grouping. Phone is a column of small L1 panels. */
+
   /* ---------------------------------------------------------------- shared type */
   /* doubled: the guarded reset's :-webkit-any(h1…) fallback counts 0,2,0 and would reset font-size */
-  .lb-date.lb-date { margin: 0; font: 300 var(--lb-t-date) var(--lb-f-ui); letter-spacing: -0.02em; color: var(--lb-ink); --lb-h-weight: 300; --lb-h-track: -0.02em; white-space: nowrap; }
-  .lb-date b { font-weight: 600; }
-  .lb-sub { margin: 8px 0 0; font: 400 15px/1.3 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
-  .lb-sub span { color: var(--lb-ink-3); }
-  .lb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-  .lb-pchip {
-    display: inline-flex; align-items: center; height: 24px; padding: 0 8px; margin: 0; box-sizing: border-box; border: 1px solid var(--lb-rule); border-radius: 0;
-    background: var(--lb-sheet); box-shadow: none; color: var(--lb-ink-3); font: 400 12px/1 var(--lb-f-ui); white-space: nowrap;
+  .lb-date.lb-date {
+    margin: 0; font: 300 var(--lb-t-date) var(--lb-f-ui); letter-spacing: var(--lb-track-display); color: var(--lb-ink-2);
+    --lb-h-weight: 300; --lb-h-track: var(--lb-track-display); white-space: nowrap;
   }
-  .lb-pbtn { cursor: pointer; transition: background-color var(--lb-d-step) var(--lb-ease); }
-  .lb-pbtn:hover:not(:disabled) { background: var(--lb-page-2); color: var(--lb-ink); }
-  .lb-pbtn:disabled { cursor: default; }
-  .lb-voice-lab { display: flex; justify-content: space-between; gap: 12px; margin: 0; font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
+  .lb-date b { font-weight: 650; color: var(--lb-ink); }
+  .lb-sub { margin: 10px 0 0; font: 500 14px/1.3 var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink-2); white-space: nowrap; }
+  .lb-sub span { color: var(--lb-ink-3); font-weight: 400; }
+  .lb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  /* status / plan chip: a 26-high glass pill (the LbChip recipe) */
+  .lb-pchip {
+    display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink-2); font: 500 12px/1 var(--lb-f-ui); white-space: nowrap;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-pmuted { background: var(--lb-fill-1); box-shadow: none; color: var(--lb-ink-3); }
+  .lb-pbtn { cursor: pointer; }
+  .lb-pbtn:hover:not(:disabled) { background: var(--lb-glass-thumb); color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-pbtn:active:not(:disabled) { transform: scale(var(--lb-press)); }
+  .lb-pbtn:disabled { cursor: default; background: var(--lb-fill-1); box-shadow: none; color: var(--lb-ink-3); }
+  /* course: a set plan is drawn as the course line on the strip, so its chip carries a short course dash */
+  .lb-pset::before { content: ''; width: 12px; height: 3px; border-radius: var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
+  .lb-voice-lab { display: flex; justify-content: space-between; gap: 12px; margin: 0; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-voice-lab span + span { font-weight: 400; }
   .lb-voice {
-    margin: 6px 0 0; font: 400 var(--lb-t-voice) var(--lb-f-voice); letter-spacing: -0.005em; color: var(--lb-ink); text-wrap: balance;
+    margin: 8px 0 0; font: 500 var(--lb-t-voice) var(--lb-f-voice); letter-spacing: var(--lb-track-title); color: var(--lb-ink-2); text-wrap: balance;
     display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
     font-variant-numeric: tabular-nums lining-nums;
   }
-  .lb-voice b { font-weight: 600; }
-  .lb-voice.lb-long { font-size: 20px; line-height: 1.24; }
-  .lb-blank { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .lb-voice b { font-weight: 650; color: var(--lb-ink); }
+  .lb-voice.lb-long { font-size: 19.5px; line-height: 1.3; }
+  .lb-blank { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+
+  /* ---------------------------------------------------------------- L2 card recipe (inside the L1 sheet) */
+  .lb-m-pos, .lb-band-strip, .lb-band-lower > :global(*), .lb-band-foot > .lb-cell {
+    min-width: 0; box-sizing: border-box; padding: 14px 16px; border-radius: var(--lb-r-lg);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+  }
 
   /* ---------------------------------------------------------------- desktop sheet (§6.1) */
-  .lb-wrap { padding: 12px 24px 24px; }
-  .lb-mast { display: grid; grid-template-columns: 372px minmax(0, 1fr) 330px; padding: 0 0 14px; border-bottom: 1px solid var(--lb-ink); box-sizing: border-box; }
-  .lb-m-date { min-width: 0; padding-right: 20px; }
-  .lb-m-voice { min-width: 0; padding: 0 28px; border-left: 1px solid var(--lb-rule); border-right: 1px solid var(--lb-rule); }
-  .lb-m-pos { min-width: 0; padding-left: 28px; }
-  .lb-band-strip { padding: 8px 0 0; border-bottom: 1px solid var(--lb-ink); }
-  .lb-band-lower { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); padding: 14px 0; border-bottom: 1px solid var(--lb-ink); min-height: 212px; box-sizing: border-box; }
-  .lb-band-foot { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1.1fr); padding: 16px 0 12px; min-height: 188px; box-sizing: border-box; }
-  .lb-band-lower > :global(*), .lb-band-foot > .lb-cell { padding: 0 16px; border-left: 1px solid var(--lb-rule); min-width: 0; }
-  .lb-band-lower > :global(:first-child), .lb-band-foot > .lb-cell:first-child { padding-left: 0; border-left: 0; }
-  .lb-band-lower > :global(:last-child), .lb-band-foot > .lb-cell:last-child { padding-right: 0; }
+  .lb-wrap { padding: 6px 24px 28px; }
+  .lb-mast { display: grid; grid-template-columns: 340px minmax(0, 1fr) 318px; gap: 0 28px; align-items: start; padding: 4px 0 2px; }
+  .lb-m-date { min-width: 0; padding-top: 2px; }
+  .lb-m-voice { min-width: 0; padding-top: 4px; }
+  .lb-m-pos { padding: 14px 16px 16px; }
+  .lb-band-strip { margin-top: 18px; padding: 12px 14px 8px; }
+  .lb-band-lower { display: grid; grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr)); gap: var(--lb-gap); margin-top: var(--lb-gap); }
+  .lb-band-foot { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--lb-gap); margin-top: var(--lb-gap); }
 
   /* collar right: pager, survey status, C */
-  .lb-pager { display: inline-flex; gap: 2px; margin-right: 6px; }
-  .lb-pg { min-width: 24px; height: 22px; padding: 0 4px; margin: 0; border: 1px solid var(--lb-rule); border-radius: 0; background: var(--lb-sheet); box-shadow: none; color: var(--lb-ink-2); font: 400 13px/1 var(--lb-f-ui); cursor: pointer; }
-  .lb-pg:hover { background: var(--lb-page-2); color: var(--lb-ink); }
-  .lb-pg-t { font-size: 11px; }
+  .lb-pager { display: inline-flex; gap: 4px; margin-right: 4px; }
+  .lb-pg {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 8px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink-2); font: 500 12px/1 var(--lb-f-ui); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-pg:not(.lb-pg-t) { padding: 0; }
+  .lb-pg svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .lb-pg:hover { background: var(--lb-glass-thumb); color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-pg:active { transform: scale(var(--lb-press)); }
+  .lb-pg-t { color: var(--lb-accent-ink); background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); }
   .lb-surv { white-space: nowrap; }
-  .lb-ck { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer; }
+  .lb-ck { margin: 0; padding: 0; border: 0; border-radius: var(--lb-r-xs); background: none; box-shadow: none; cursor: pointer; transition: transform var(--lb-d-snap) var(--lb-ease); }
+  .lb-ck:active { transform: scale(var(--lb-press)); }
 
   /* ---------------------------------------------------------------- tablet (§6.2) */
   @media (max-width: 1199px) {
-    .lb-wrap { padding: 12px 16px 16px; }
-    .lb-mast { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "date pos" "voice pos"; row-gap: 14px; }
+    .lb-wrap { padding: 6px 16px 20px; }
+    .lb-mast { grid-template-columns: minmax(0, 1fr) 290px; grid-template-areas: "date pos" "voice pos"; gap: 16px 20px; }
     .lb-mast.lb-dial-on { grid-template-columns: minmax(0, 1fr) 260px 136px; grid-template-areas: "date pos dial" "voice pos dial"; }
     .lb-m-date { grid-area: date; }
-    .lb-m-voice { grid-area: voice; padding: 12px 20px 0 0; border-left: 0; border-right: 0; border-top: 1px solid var(--lb-rule); }
-    .lb-m-pos { grid-area: pos; padding-left: 20px; border-left: 1px solid var(--lb-rule); }
-    .lb-m-dial { grid-area: dial; display: flex; justify-content: flex-end; align-items: flex-start; padding-left: 16px; }
-    .lb-band-lower { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 16px; }
-    .lb-band-lower > .lb-c-dep { grid-column: 1 / -1; padding: 0 0 16px; border-left: 0; border-bottom: 1px solid var(--lb-rule); }
-    .lb-band-lower > :global(:nth-child(2)) { padding-left: 0; border-left: 0; }
-    .lb-band-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+    .lb-m-voice { grid-area: voice; padding-top: 0; }
+    .lb-m-pos { grid-area: pos; align-self: stretch; }
+    .lb-m-dial { grid-area: dial; display: flex; justify-content: flex-end; align-items: flex-start; }
+    .lb-band-lower { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .lb-band-lower > .lb-c-dep { grid-column: 1 / -1; }
+    .lb-band-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .lb-close { display: none; }
-    .lb-band-foot > .lb-cell:nth-child(3) { padding-left: 0; border-left: 0; padding-top: 16px; border-top: 1px solid var(--lb-rule); }
-    .lb-band-foot > .lb-cell:nth-child(4) { padding-top: 16px; border-top: 1px solid var(--lb-rule); padding-right: 0; }
-    .lb-band-foot > .lb-cell:nth-child(2) { padding-right: 0; }
   }
 
-  /* ---------------------------------------------------------------- phone (§6.3) */
-  .lb-ph { padding: 0 16px 16px; }
-  .lb-ph-mast { padding: 12px 0 10px; border-bottom: 1px solid var(--lb-ink); }
-  .lb-ph-mast .lb-chips { margin-top: 10px; }
-  .lb-ph-mast .lb-pchip { height: 32px; font-size: 13px; padding: 0 10px; }
-  .lb-ph-voice { padding: 12px 0 14px; }
+  /* ---------------------------------------------------------------- phone (§6.3): a column of small L1 panels */
+  .lb-ph { display: grid; gap: var(--lb-gap); padding: 2px 10px 16px; }
+  .lb-pcard {
+    min-width: 0; padding: 14px; border-radius: var(--lb-r-lg);
+    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+  }
+  .lb-ph-hero { padding: 16px 16px 14px; }
+  .lb-ph-mast .lb-chips { margin-top: 12px; }
+  .lb-ph-mast .lb-pchip { height: 34px; font-size: 13px; padding: 0 13px; }
+  .lb-ph-voice { padding: 14px 0 0; }
   .lb-ph-voice .lb-voice { margin: 0; -webkit-line-clamp: 4; line-clamp: 4; }
-  .lb-ph-rf { display: block; margin-top: 10px; }
-  .lb-ph-strip { padding: 10px 0 12px; border-top: 1px solid var(--lb-rule); }
-  .lb-ph-facts { border-top: 1px solid var(--lb-rule-2); }
+  .lb-ph-rf { display: block; margin-top: 12px; }
+  .lb-ph-strip { padding: 8px 10px 10px; }
+  .lb-ph-facts { padding-top: 4px; padding-bottom: 4px; }
+  .lb-ph-facts > :global(:last-child) { border-bottom: 0; }
 </style>

@@ -46,7 +46,7 @@
     {/if}
     {#each quarters as q (q)}
       {@const hr = q % 60 === 0}
-      <line x1={phone ? sx - (hr ? 8 : 4) : sx - 2 - (hr ? 8 : 4)} x2={phone ? sx : sx - 2} y1={y(q) + 0.5} y2={y(q) + 0.5} style="stroke:var(--lb-ink-4);stroke-width:1" />
+      <line x1={phone ? sx - (hr ? 8 : 4) : sx - 2 - (hr ? 8 : 4)} x2={phone ? sx : sx - 2} y1={y(q) + 0.5} y2={y(q) + 0.5} style="stroke:var({hr ? '--lb-ink-4' : '--lb-edge-3'});stroke-width:1;stroke-linecap:round" />
     {/each}
   </svg>
   {#each hours as h (h)}
@@ -66,18 +66,24 @@
 </div>
 
 <style>
-  .lb-gut { position: relative; flex: none; box-sizing: border-box; border-right: 1px solid var(--lb-rule); background: var(--lb-page); }
+  /* The time gutter on the Line's glass: clear, a hairline on the right, calm hour figures. Now is a course pill with
+     the course dot (ringed in course tint) on the gutter's edge (GLASS.md §6 now needle). */
+  .lb-gut { position: relative; flex: none; box-sizing: border-box; border-right: 1px solid var(--lb-rule-2); background: transparent; }
   .lb-gut-svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
-  .lb-hr { position: absolute; left: 8px; transform: translateY(-50%); font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-gut-ph .lb-hr { left: 6px; font-size: 12px; }
-  .lb-pk { position: absolute; right: 12px; transform: translateY(-50%); padding: 0 2px; background: var(--lb-page); font: 400 12px/1 var(--lb-f-ui); color: var(--lb-relief-ink); }
+  .lb-hr { position: absolute; left: 10px; transform: translateY(-50%); font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: .01em; }
+  .lb-gut-ph .lb-hr { left: 8px; font-size: 12px; }
+  .lb-pk {
+    position: absolute; right: 12px; transform: translateY(-50%); padding: 1px 5px; border-radius: var(--lb-r-pill);
+    background: var(--lb-relief-2); font: 600 11px/1.2 var(--lb-f-ui); color: var(--lb-relief-ink);
+  }
   .lb-nowt {
-    position: absolute; left: 2px; z-index: 7; transform: translateY(-50%); padding: 1px 3px; background: var(--lb-page);
-    font: 600 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-course); transition: top var(--lb-d-needle) var(--lb-ease-detent);
+    position: absolute; left: 3px; z-index: 7; transform: translateY(-50%); height: 18px; padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill);
+    background: var(--lb-course); color: var(--lb-on-ink); font: 650 var(--lb-t-meta) var(--lb-f-ui); line-height: 18px;
+    box-shadow: 0 3px 10px -3px var(--lb-course-glow); transition: top var(--lb-d-needle) var(--lb-ease-spring);
   }
+  .lb-gut-ph .lb-nowt { left: 2px; padding: 0 4px; font-size: 11px; }
   .lb-fix {
-    position: absolute; right: -6px; z-index: 7; width: 11px; height: 11px; margin-top: -5.5px; box-sizing: border-box; border-radius: 50%;
-    border: 1.5px solid var(--lb-course); background: var(--lb-sheet); transition: top var(--lb-d-needle) var(--lb-ease-detent);
+    position: absolute; right: -5px; z-index: 7; width: 10px; height: 10px; margin-top: -5px; box-sizing: border-box; border-radius: 50%;
+    background: var(--lb-course); box-shadow: 0 0 0 4px var(--lb-course-t), 0 0 8px var(--lb-course-glow); transition: top var(--lb-d-needle) var(--lb-ease-spring);
   }
-  .lb-fix::after { content: ''; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: var(--lb-course); }
 </style>

@@ -1,7 +1,8 @@
 <script lang="ts">
   // The 1–5 energy tap for any `date` (DESIGN §5.7 Body column, §5.26 "Energy tonight"). Each tap is logged to
-  // Meridian's rhythm store (meridian.tapEnergy) and feeds the learned energy curve. The latest tap is ink-filled.
-  // size: 'compact' 16px squares (Day Sheet), 'large' 32px squares (Close; 44 on phone). keys: bind 1–5.
+  // Meridian's rhythm store (meridian.tapEnergy) and feeds the learned energy curve. Glass: rounded cells tinted on the
+  // relief ramp (1 calm → 5 warm); the latest tap has a crisp amber edge and halo.
+  // size: 'compact' 18px cells (Day Sheet; 28 on phone), 'large' 36px cells (Close; 44 on phone). keys: bind 1–5.
   import type { DateKey } from '../types';
   import { meridian } from '../data/store.svelte';
   import { hm } from '../logic/time';
@@ -41,23 +42,33 @@
 </span>
 
 <style>
-  .lb-en { display: inline-flex; flex-direction: column; gap: 6px; }
-  .lb-en-row { display: inline-flex; gap: 2px; }
+  .lb-en { display: inline-flex; flex-direction: column; gap: 8px; }
+  .lb-en-row { display: inline-flex; gap: 3px; }
+  /* rounded tint cells on the relief ramp: level 1 is the calmest amber, 5 the warmest (GLASS.md §9.7) */
   .lb-en-sq {
-    display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin: 0; padding: 0;
-    border: 1px solid var(--lb-rule); border-radius: 0; background: var(--lb-sheet); color: var(--lb-ink-2); box-shadow: none;
-    font: 400 11px/1 var(--lb-f-ui); cursor: pointer; transition: background-color var(--lb-d-step) var(--lb-ease);
+    display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin: 0; padding: 0;
+    border: 0; border-radius: var(--lb-r-xs); background: var(--lb-fill-1); color: var(--lb-ink-2);
+    box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    font: 500 11px/1 var(--lb-f-ui); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-en-sq:hover { background: var(--lb-page-2); }
-  .lb-en-sq.lb-en-on { background: var(--lb-ink); border-color: var(--lb-ink); color: var(--lb-on-ink); font-weight: 600; }
-  .lb-en-sq:focus-visible { --lb-focus: var(--lb-ink); }
-  .lb-en-large .lb-en-row { gap: 4px; }
-  .lb-en-large .lb-en-sq { width: 32px; height: 32px; font-size: 14px; }
-  .lb-en-line { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-en-sq:nth-child(1) { background: var(--lb-relief-1); }
+  .lb-en-sq:nth-child(2) { background: var(--lb-relief-2); }
+  .lb-en-sq:nth-child(3) { background: var(--lb-relief-3); }
+  .lb-en-sq:nth-child(4) { background: var(--lb-relief-4); }
+  .lb-en-sq:nth-child(5) { background: var(--lb-relief-5); }
+  .lb-en-sq:hover { color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-relief-edge), var(--lb-sh-1); }
+  .lb-en-sq:active { transform: scale(var(--lb-press)); }
+  /* the latest tap: a crisp amber edge, ink figure and a soft lift */
+  .lb-en-sq.lb-en-on { color: var(--lb-ink); font-weight: 700; box-shadow: var(--lb-hi-soft), inset 0 0 0 1.5px var(--lb-relief-edge), 0 0 0 3px var(--lb-relief-2), var(--lb-sh-1); }
+  .lb-en-large .lb-en-row { gap: 6px; }
+  .lb-en-large .lb-en-sq { width: 36px; height: 36px; border-radius: var(--lb-r-md); font-size: 14px; }
+  .lb-en-line { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-en-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 767px) {
-    .lb-en-compact .lb-en-sq { width: 28px; height: 28px; font-size: 12px; }
-    .lb-en-large .lb-en-sq { width: 44px; height: 44px; font-size: 15px; }
+    .lb-en-compact .lb-en-sq { width: 28px; height: 28px; font-size: 12px; border-radius: var(--lb-r-sm); }
+    .lb-en-large .lb-en-sq { width: 44px; height: 44px; font-size: 15px; border-radius: var(--lb-r-md); }
+    .lb-en-large .lb-en-row { gap: 8px; }
     .lb-en-line { font-size: 12px; }
   }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // "Today's gaps" (DESIGN §5.15): a mini Day Strip, 40 high — a 16-high row of lived (printed) and ahead (drawn)
-  // blocks over the waking window, and under it the free gaps as boxes. Clicking a gap that fits places the item at
+  // "Today's gaps" (DESIGN §5.15): a mini Day Strip — an 18-high pill track of lived and ahead blocks
+  // over the waking window, and under it the free gaps as accent-tint pills. Clicking a gap that fits places the item at
   // the gap's start. Gaps too short for the item are drawn dotted and can't be pressed. The strip is an image; the
   // gap buttons carry the full text ("17:00 to 17:45, 45 minutes free").
   import type { DateKey } from '../types';
@@ -59,26 +59,34 @@
 </div>
 
 <style>
+  /* glass (GLASS.md §6 in miniature): a pill track holding tinted blocks, the course "now" needle, and under it the free
+     gaps as accent-tint pills you can press. Gaps too short for the item are dotted outlines. */
   .lb-gs { position: relative; }
-  .lb-gs-track { position: relative; height: 16px; border-bottom: 1px solid var(--lb-rule); background: var(--lb-sheet); }
-  .lb-gs-b { position: absolute; top: 1px; bottom: 1px; display: block; box-sizing: border-box; background: var(--lb-sheet); border: 1px solid var(--a); }
-  .lb-gs-flex { border-style: dashed; }
-  .lb-gs-lived { background: var(--a); }
-  .lb-gs-buf { border: 1px solid var(--lb-a-buf); background: repeating-linear-gradient(135deg, var(--lb-a-buf) 0 1px, transparent 1px 5px); }
-  /* course: "now" (§2.3) */
-  .lb-gs-now { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 1.5px solid var(--lb-course); }
-  .lb-gs-gaps { position: relative; height: 24px; }
-  .lb-gs-gap {
-    position: absolute; top: 2px; bottom: 2px; min-width: 18px; margin: 0; padding: 0; display: grid; place-items: center; overflow: hidden;
-    border: 1px dashed var(--lb-ink-4); border-radius: 0; box-shadow: none; background: var(--lb-sheet); color: var(--lb-ink-2);
-    font: 400 11px/1 var(--lb-f-ui); cursor: pointer; transition: background-color var(--lb-d-step) var(--lb-ease);
+  .lb-gs-track { position: relative; height: 18px; border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-gs-b {
+    position: absolute; top: 3px; bottom: 3px; display: block; box-sizing: border-box; border-radius: var(--lb-r-xs);
+    background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--ae);
   }
-  .lb-gs-gap:hover { background: var(--lb-page-2); border-color: var(--lb-ink); color: var(--lb-ink); }
-  .lb-gs-gap span { white-space: nowrap; padding: 0 2px; }
-  .lb-gs-short { border-style: dotted; color: var(--lb-ink-3); cursor: default; background: transparent; }
-  .lb-gs-short:hover { background: transparent; border-color: var(--lb-ink-4); color: var(--lb-ink-3); }
-  .lb-gs-none { padding: 4px 0; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-gs-flex { background: var(--at); border: 1px dashed var(--ae); box-shadow: none; }
+  .lb-gs-lived { background: var(--ap); box-shadow: inset 2px 0 0 var(--a); }
+  .lb-gs-buf { background: var(--lb-fill-2); border: 1px dotted var(--lb-edge-3); box-shadow: none; }
+  /* course: "now" (§6) */
+  .lb-gs-now { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
+  .lb-gs-gaps { position: relative; height: 30px; }
+  .lb-gs-gap {
+    position: absolute; top: 4px; bottom: 2px; min-width: 18px; margin: 0; padding: 0; display: grid; place-items: center; overflow: hidden; box-sizing: border-box;
+    border: 0; border-radius: var(--lb-r-sm); background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p);
+    color: var(--lb-accent-ink); font: 600 11px/1 var(--lb-f-ui); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-gs-gap:hover { background: var(--lb-accent-p); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), 0 4px 12px -4px var(--lb-accent-glow); transform: translateY(var(--lb-lift)); }
+  .lb-gs-gap:active { transform: scale(var(--lb-press)); }
+  .lb-gs-gap span { white-space: nowrap; padding: 0 3px; }
+  .lb-gs-short, .lb-gs-short:hover, .lb-gs-short:active {
+    border: 1px dotted var(--lb-ink-4); background: transparent; box-shadow: none; transform: none; color: var(--lb-ink-3); font-weight: 500; cursor: default;
+  }
+  .lb-gs-none { padding: 6px 0; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-gs-axis { position: relative; height: 14px; }
-  .lb-gs-axis span { position: absolute; top: 1px; transform: translateX(-50%); font: 400 11px/1.1 var(--lb-f-ui); color: var(--lb-ink-3); }
-  @media (max-width: 767px) { .lb-gs-gaps { height: 44px; } .lb-gs-gap { font-size: 12px; } .lb-gs-axis span { font-size: 12px; } }
+  .lb-gs-axis span { position: absolute; top: 1px; transform: translateX(-50%); font: 500 10.5px/1.1 var(--lb-f-ui); color: var(--lb-ink-3); }
+  @media (max-width: 767px) { .lb-gs-gaps { height: 48px; } .lb-gs-gap { font-size: 12px; border-radius: var(--lb-r-md); } .lb-gs-axis span { font-size: 12px; } }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Line zoom 3, Month (DESIGN §5.19): weeks as rows, Mon–Sun, one ruled cell per day with the date, the capacity,
+  // Line zoom 3, Month (DESIGN §5.19): weeks as rows, Mon–Sun, one glass tile per day with the date, the capacity,
   // a stacked day bar (lived solid, planned outlined), the first fixed items and the kept % of closed days.
   // Money lens adds bill/payday markers with names and the runway line; Body/Focus make other areas recede.
   // Clicking a day (or Enter on the focused cell) opens the Days zoom on it. Keyboard: a grid with one tab stop.
@@ -160,79 +160,105 @@
 </section>
 
 <style>
-  /* the month fills the window under the toolbar (no empty band below the grid): rows share the height, 108 at least */
-  .lb-month { display: flex; flex-direction: column; padding: 0 24px 24px; box-sizing: border-box; min-height: calc(100dvh - 48px - 47px - 42px - var(--lb-banner-h, 0px)); }
-  .lb-month > .lb-grid { flex: 1; display: flex; flex-direction: column; }
-  .lb-grid > .lb-row:not(.lb-head) { flex: 1 0 108px; }
-  .lb-note { margin: 0; padding: 8px 0; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .lb-key-run { display: inline-block; width: 22px; border-top: 2px solid var(--lb-a-money); }
-  .lb-grid { border-bottom: 1px solid var(--lb-ink); }
-  .lb-row { display: grid; grid-template-columns: 48px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--lb-rule); }
-  .lb-row:last-child { border-bottom: 0; }
-  .lb-head { border-bottom: 1px solid var(--lb-ink); height: 28px; align-items: center; }
-  .lb-cap { padding-left: 10px; font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); }
-  .lb-gut { padding: 8px 0 0; font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
+  /* GLASS.md §9.7: the month is one L1 glass panel floating under the toolbar; each day is an L2 glass tile and today
+     wears an accent ring. It fills the window (no empty band below the grid): rows share the height, 104 at least. */
+  .lb-month {
+    display: flex; flex-direction: column; gap: 10px; margin: 4px 12px 12px; padding: 14px 16px 16px; box-sizing: border-box;
+    min-height: calc(100dvh - 48px - 47px - 42px - 16px - var(--lb-banner-h, 0px));
+    border-radius: var(--lb-r-xl); background: var(--lb-glass-1);
+    -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+  }
+  .lb-month > .lb-grid { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .lb-grid > .lb-row:not(.lb-head) { flex: 1 0 104px; }
+  .lb-note { margin: 0; padding: 0 2px; font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lb-key-run { display: inline-block; width: 22px; height: 2px; border-radius: var(--lb-r-pill); background: var(--lb-a-money); }
+  .lb-row { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 6px; }
+  .lb-head { height: 24px; align-items: center; }
+  .lb-cap { padding-left: 12px; font: 600 var(--lb-t-meta) var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
+  .lb-gut { padding: 12px 4px 0 0; text-align: right; font: 500 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-head .lb-gut { padding: 0; }
 
-  .lb-cell { position: relative; min-height: 108px; border-left: 1px solid var(--lb-rule); background: var(--lb-page); cursor: pointer; outline-offset: -2px; transition: background-color var(--lb-d-step) var(--lb-ease); }
-  .lb-cell:hover { background: var(--lb-page-2); }
-  .lb-today, .lb-today:hover { background: var(--lb-sheet); }
+  .lb-cell {
+    position: relative; min-height: 104px; border-radius: var(--lb-r-md); cursor: pointer;
+    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+  }
+  .lb-cell:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-cell:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  /* today: white glass with an accent ring and a soft accent glow */
+  .lb-today, .lb-today:hover { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), 0 0 0 1.5px var(--lb-accent), 0 8px 22px -8px var(--lb-accent-glow); }
+  .lb-out { background: var(--lb-fill-1); box-shadow: none; }
+  .lb-out:hover { background: var(--lb-fill-2); box-shadow: none; }
   .lb-out .lb-num { color: var(--lb-ink-3); }
-  .lb-out { background: var(--lb-page); }
-  .lb-out .lb-in { opacity: .72; }
-  /* over capacity: 3px course rule along the top (magenta: over capacity) */
-  .lb-over::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--lb-course); z-index: 1; }
-  .lb-in { position: relative; display: flex; flex-direction: column; gap: 5px; height: 100%; padding: 8px 10px 10px; box-sizing: border-box; }
+  .lb-out .lb-in { opacity: .62; }
+  /* over capacity: a glowing course pill hanging from the top edge (course: over capacity) */
+  .lb-over::before {
+    content: ''; position: absolute; left: 14px; right: 14px; top: 0; height: 3px; z-index: 1;
+    border-radius: 0 0 var(--lb-r-pill) var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 2px 8px var(--lb-course-glow);
+  }
+  .lb-in { position: relative; display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 9px 10px 11px; box-sizing: border-box; }
   .lb-money .lb-in { padding-bottom: 30px; }
-  .lb-top { display: flex; align-items: center; gap: 6px; min-height: 22px; }
-  .lb-num { font: 300 20px/1 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-today .lb-num { font-weight: 600; }
-  /* the position-fix mark: now (magenta) */
-  .lb-fix { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--lb-course); background: var(--lb-sheet); flex: none; position: relative; }
-  .lb-fix::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--lb-course); }
-  .lb-stat { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); border: 1px solid var(--lb-rule); padding: 0 4px; }
+  .lb-top { display: flex; align-items: center; gap: 6px; min-height: 24px; }
+  .lb-num { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; margin-left: -4px; font: 600 15px/1 var(--lb-f-ui); letter-spacing: -.01em; color: var(--lb-ink); }
+  /* today's date: an accent pill */
+  .lb-today .lb-num { padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill); background: var(--lb-accent-fill); color: var(--lb-on-accent); box-shadow: inset 0 1px 0 var(--lb-spec), 0 4px 10px -4px var(--lb-accent-glow); }
+  /* now (course): a dot ringed with a soft course halo */
+  .lb-fix { width: 8px; height: 8px; border-radius: 50%; background: var(--lb-course); box-shadow: 0 0 0 3px var(--lb-course-t), 0 0 8px var(--lb-course-glow); flex: none; }
+  .lb-stat { padding: 2px 8px; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); font: 500 11px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .lb-sp { flex: 1; }
   .lb-mark { display: flex; flex-direction: column; align-items: flex-end; font: 600 11px/1.25 var(--lb-f-ui); color: var(--lb-a-money); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
   .lb-mark span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .lb-capline { min-height: 14px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-dim { color: var(--lb-ink-3); }
+  .lb-capline { min-height: 14px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-dim { color: var(--lb-ink-3); font-weight: 400; }
   .lb-crs { color: var(--lb-course); }
   .lb-b { font-weight: 600; }
-  .lb-fixed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-  .lb-fixed li { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-fixed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .lb-fixed li { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-fixed .lb-t { color: var(--lb-ink); font-weight: 600; }
   .lb-fixed .lb-recede { color: var(--lb-ink-3); }
   .lb-fixed .lb-recede .lb-t { color: var(--lb-ink-3); }
   .lb-more { color: var(--lb-ink-3) !important; }
-  .lb-kept { position: absolute; right: 10px; bottom: 8px; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  /* closed days: a small "kept" pill */
+  .lb-kept { position: absolute; right: 8px; bottom: 8px; padding: 1px 7px; border-radius: var(--lb-r-pill); background: var(--lb-good-t); font: 600 10.5px/1.4 var(--lb-f-ui); color: var(--lb-good); }
   .lb-money .lb-kept { bottom: 30px; }
-  /* runway: a 2px money line along the bottom 24px of the week row, stepping on bill days */
-  .lb-run { position: absolute; left: -1px; right: 0; height: 0; border-top: 2px solid var(--lb-a-money); }
+  /* runway: a 2px money line along the bottom 24px of the week row, stepping on bill days (it bridges the tile gap) */
+  .lb-run { position: absolute; left: -7px; right: 0; height: 2px; border-radius: var(--lb-r-pill); background: var(--lb-a-money); }
   .lb-tri { position: absolute; left: 3px; font: 400 11px/1 var(--lb-f-ui); color: var(--lb-a-money); }
-  /* where the runway dips below zero (magenta: at risk) */
-  .lb-dot { position: absolute; left: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--lb-course); }
-  .lb-empty { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--lb-rule); color: var(--lb-ink-2); font: 400 13px/1.35 var(--lb-f-ui); }
-  .lb-k { display: inline-block; padding: 1px 4px; border: 1px solid var(--lb-rule); background: var(--lb-sheet); font: 400 11px/1 var(--lb-f-key); color: var(--lb-ink-2); }
+  /* where the runway dips below zero (course: at risk) */
+  .lb-dot { position: absolute; left: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--lb-course); box-shadow: 0 0 0 3px var(--lb-course-t); }
+  .lb-empty { margin: 0; padding: 2px 4px 0; color: var(--lb-ink-2); font: 400 var(--lb-t-body) var(--lb-f-ui); }
+  .lb-k {
+    display: inline-block; padding: 2px 6px; border-radius: var(--lb-r-xs); background: var(--lb-fill-2);
+    box-shadow: inset 0 0 0 1px var(--lb-edge-2), inset 0 -1px 0 var(--lb-edge-3); font: 500 11px/1 var(--lb-f-key); color: var(--lb-ink-2);
+  }
   @media (max-width: 767px) { .lb-k { font-size: 12px; } }
   .lb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (max-width: 1199px) {
-    .lb-month { padding: 0 16px 16px; }
-    .lb-row { grid-template-columns: 36px repeat(7, minmax(0, 1fr)); }
+    .lb-month { margin: 4px 8px 8px; padding: 12px; min-height: calc(100dvh - 48px - 47px - 42px - 12px - var(--lb-banner-h, 0px)); }
+    .lb-row { grid-template-columns: 32px repeat(7, minmax(0, 1fr)); column-gap: 5px; }
+    .lb-month > .lb-grid { gap: 5px; }
+    .lb-run { left: -6px; }
     .lb-cell { min-height: 96px; }
     .lb-fixed li:nth-child(2) { display: none; }
-    .lb-mark { font-weight: 400; }
+    .lb-mark { font-weight: 500; }
   }
   @media (max-width: 767px) {
-    .lb-row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .lb-month { min-height: 0; }
+    .lb-month { margin: 0 8px 8px; padding: 10px 8px; gap: 8px; min-height: 0; border-radius: var(--lb-r-lg); }
+    .lb-row { grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 4px; }
+    .lb-month > .lb-grid { gap: 4px; }
+    .lb-run { left: -5px; }
     .lb-tri { font-size: 12px; }
     .lb-gut { display: none; }
-    .lb-cap { padding-left: 6px; font-size: 12px; }
-    .lb-cell { min-height: 60px; }
-    .lb-in { padding: 6px 5px 6px; gap: 4px; }
+    .lb-cap { padding-left: 0; text-align: center; font-size: 12px; }
+    .lb-cell { min-height: 58px; border-radius: var(--lb-r-sm); }
+    .lb-in { padding: 6px 4px; gap: 6px; align-items: stretch; }
+    .lb-top { justify-content: center; min-height: 22px; }
+    .lb-num { margin-left: 0; height: 22px; min-width: 22px; font-size: 14px; }
+    .lb-sp { display: none; }
+    .lb-fix { position: absolute; right: 4px; top: 4px; width: 6px; height: 6px; }
     .lb-money .lb-in { padding-bottom: 28px; }
-    .lb-num { font-size: 17px; }
     .lb-capline, .lb-fixed, .lb-kept, .lb-stat { display: none; }
     .lb-mark { position: absolute; right: 3px; top: 5px; font-size: 12px; }
     .lb-mark span { font-size: 0; }

@@ -71,7 +71,8 @@
   .lb-ag-s4 { background: var(--lb-course); opacity: .72; }
   .lb-ag-s5 { background: var(--lb-course); box-shadow: var(--lb-hi-soft); }
   .lb-ag-none { background: var(--lb-fill-1); }
-  .lb-ag-ahead { border: 1px dashed var(--lb-edge-3); background: transparent; }
+  .lb-ag-ahead { border: 1px dashed var(--lb-edge-2); background: transparent; }
+  .lb-ag-sw.lb-ag-ahead { border-color: var(--lb-edge-3); }
   .lb-ag-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 12px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-ag-sw { display: inline-block; width: 16px; height: 10px; box-sizing: border-box; border-radius: var(--lb-r-xs); }
   .lb-ag-sw.lb-ag-none, .lb-ag-sw.lb-ag-ahead { margin-left: 8px; }

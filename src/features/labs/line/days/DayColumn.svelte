@@ -316,7 +316,7 @@
   /* a free gap: a soft neutral well with a centred label; hover invites a click (Shelf items that fit) */
   .lb-gap {
     position: absolute; z-index: 1; display: grid; place-items: center; margin: 0; padding: 0; box-sizing: border-box;
-    border: 0; border-radius: var(--lb-r-sm); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); cursor: pointer;
+    border: 0; border-radius: var(--lb-r-sm); background: var(--lb-fill-1); box-shadow: none; cursor: pointer;
     font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3);
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
@@ -364,7 +364,8 @@
   .lb-pin-lead { position: absolute; left: 10px; top: 0; width: 1px; background: var(--lb-ink-4); }
   .lb-pin-label {
     position: absolute; left: 10px; max-width: calc(100% - 12px); padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink);
+    /* solid glass: a translucent label would let the pin line strike through its text at night */
+    background: var(--lb-glass-solid); box-shadow: inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink);
     font: 500 var(--lb-t-meta) var(--lb-f-ui); line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .lb-pin:hover .lb-pin-label { box-shadow: inset 0 0 0 1px var(--ae, var(--lb-edge-3)), var(--lb-sh-1); }

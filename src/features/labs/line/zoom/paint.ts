@@ -35,13 +35,14 @@ export function parseColor(s: string): Rgb {
   return parseRgba(s).rgb;
 }
 
-/** Like parseColor, plus the alpha of "rgba(…, .5)", "rgb(… / 50%)" or "#rrggbbaa" (1 when absent). */
+/** Like parseColor, plus the alpha of "rgba(…, .5)", "rgb(… / 50%)", "#rrggbbaa" or "#rgba" (1 when absent). */
 export function parseRgba(s: string): { rgb: Rgb; a: number } {
   const t = s.trim();
   let m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(t);
   if (m) { const v = parseInt(m[1]!, 16); return { rgb: [(v >> 16) & 255, (v >> 8) & 255, v & 255], a: m[2] ? parseInt(m[2], 16) / 255 : 1 }; }
-  m = /^#([0-9a-f]{3})$/i.exec(t);
-  if (m) return { rgb: [...m[1]!].map((c) => parseInt(c + c, 16)) as Rgb, a: 1 };
+  // short forms: "#abc" and "#abcd" (the build's CSS minifier rewrites rgba(255,255,255,.6) to "#fff9")
+  m = /^#([0-9a-f]{3})([0-9a-f])?$/i.exec(t);
+  if (m) return { rgb: [...m[1]!].map((c) => parseInt(c + c, 16)) as Rgb, a: m[2] ? parseInt(m[2] + m[2], 16) / 255 : 1 };
   const r = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?/i.exec(t);
   if (r) {
     const a = r[4] === undefined ? 1 : Number(r[4]) / (r[5] ? 100 : 1);

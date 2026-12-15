@@ -59,7 +59,7 @@
 
 <section class="lb-dep" aria-label="Departures">
   <div class="lb-dep-top">
-    <span>{all.length} {dm.isToday ? 'today' : 'on this day'} · {livedN} lived{#if skipN} · {skipN} skipped{/if}</span>
+    <span>{all.length} {dm.isToday ? 'today' : 'on this day'} · {livedN} lived{#if skipN}{' '}· {skipN} skipped{/if}</span>
     <a href="#/labs/line/{date}" class="lb-more">All on the Line ›</a>
   </div>
   {#if all.length === 0}
@@ -133,7 +133,7 @@
     transition: text-decoration-color var(--lb-d-hover) var(--lb-ease);
   }
   .lb-more:hover, .lb-foot a:hover { text-decoration-color: currentColor; }
-  .lb-tbl { width: 100%; border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; margin: 0 -6px; width: calc(100% + 12px); font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); }
+  .lb-tbl { width: 100%; border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; margin: 0 -6px; width: calc(100% + 12px); font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); font-variant-numeric: tabular-nums; }
   .lb-tbl th {
     height: 26px; padding: 0 6px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--lb-rule-2);
     font: 600 11px/1.2 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap;
@@ -145,10 +145,10 @@
   .lb-tbl tbody tr:hover td { background: var(--lb-fill-1); }
   .lb-c-time { width: 52px; font-weight: 600; }
   th.lb-c-time { font-weight: 600; }
-  .lb-c-act { width: 46px; color: var(--lb-ink-2); }
+  .lb-c-act { width: 54px; color: var(--lb-ink-2); }
   .lb-c-line { width: 26px; }
   .lb-c-dur { width: 52px; color: var(--lb-ink-2); display: none; }
-  .lb-c-st { width: 150px; position: relative; color: var(--lb-ink-2); }
+  .lb-c-st { width: 140px; position: relative; color: var(--lb-ink-2); }
   .lb-c-done { width: 38px; text-align: right; }
   th.lb-c-done { text-align: right; }
   .lb-t { font-weight: 500; }

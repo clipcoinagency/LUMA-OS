@@ -42,7 +42,8 @@
   const chip = $derived(driftChip(b));
   const dur = $derived(b.end - b.start);
   const inline = $derived(height < 36 && mode !== 'days');
-  const showMeta = $derived(height >= 36 || inline);
+  // title 17 + meta 15 + padding: under ~40px a Days block would clip its time line, so it shows the title only
+  const showMeta = $derived(height >= (mode === 'days' ? 40 : 36) || inline);
   const meta = $derived(b.state === 'running'
     ? `${it.context ? `${it.context} · ` : ''}${hm(b.lived?.start ?? b.start)}–now`
     : b.state === 'missed' ? `No record · ${fmtRange(b.start, b.end)}`
@@ -86,6 +87,7 @@
   class:lb-inline={inline}
   class:lb-grab={canDrag}
   class:lb-m-day={mode === 'day'}
+  class:lb-dr={!!chip}
   {style}
   data-id={it.id}
   data-item-id={it.id}
@@ -202,7 +204,9 @@
     background: var(--lb-course-t); color: var(--lb-course); font: 650 10.5px/16px var(--lb-f-ui); white-space: nowrap;
   }
   .lb-m-day .lb-drift { top: 6px; right: 6px; height: 18px; font-size: 11.5px; line-height: 18px; }
-  .lb-st-lived:not(.lb-pressed) .lb-bt, .lb-st-running .lb-bt { padding-right: 40px; }
+  /* the title never runs under the drift chip */
+  .lb-dr .lb-ttl { padding-right: 34px; }
+  .lb-m-day.lb-dr .lb-ttl { padding-right: 46px; }
 
   /* hover: a 1px lift and a deeper shadow; press: the detent scale */
   .lb-block:hover:not(.lb-sel):not(.lb-held):not(.lb-rf-from) { transform: translateY(var(--lb-lift)); --lb-bk-out: var(--lb-sh-2); }

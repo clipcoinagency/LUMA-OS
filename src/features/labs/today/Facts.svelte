@@ -84,7 +84,7 @@
     <span class="lb-pl">Time</span>
     <span class="lb-pm">
       <b>{dm.isPast ? `${fmtDur(cap.livedMin)} lived` : gap ? `${fmtDur(gap.min)} longest gap at ${hm(gap.start)}` : cap.over ? `Over by ${fmtDur(cap.overMin)}` : 'No free gap left'}</b>
-      <span>{fmtDur(cap.livedMin)} lived of {fmtDur(cap.plannedMin)}{#if drift !== 0} · <em class="lb-c">{fmtDrift(drift)}m</em>{/if}</span>
+      <span>{fmtDur(cap.livedMin)} lived of {fmtDur(cap.plannedMin)}{#if drift !== 0}{' '}· <em class="lb-c">{fmtDrift(drift)}m</em>{/if}</span>
     </span>
     <span class="lb-pr"><span class="lb-pf" class:lb-c={time.over}>{time.fig}</span><span class="lb-pq">{dm.isPast ? 'lived' : time.over ? 'over' : 'longest gap'}</span></span>
   </div>
@@ -92,7 +92,7 @@
     <span class="lb-pl">Money</span>
     {#if money.big || money.rows.length}
       <span class="lb-pm">
-        {#if money.rows[0]}<b>{money.rows[0].label}</b><span>{money.rows[0].value}{#if money.rows[1]} · {money.rows[1].value} clear{/if}</span>{:else}<b>No bills ahead</b>{/if}
+        {#if money.rows[0]}<b>{money.rows[0].label}</b><span>{money.rows[0].value}{#if money.rows[1]}{' '}· {money.rows[1].value} clear{/if}</span>{:else}<b>No bills ahead</b>{/if}
       </span>
       <span class="lb-pr">{#if money.big}<span class="lb-pf">{money.big.fig}</span><span class="lb-pq">{money.big.qual.replace(' to spend', '')}</span>{/if}</span>
     {:else}
@@ -103,7 +103,7 @@
     <span class="lb-pl">Body</span>
     <span class="lb-pm">
       <b>{workoutText ? `${workoutText} logged` : 'No workout logged'}</b>
-      <span>{#if energy}Energy {energy.level}{:else}No energy tap yet{/if}{#if water} · water {water}{/if}</span>
+      <span>{#if energy}Energy {energy.level}{:else}No energy tap yet{/if}{#if water}{' '}· water {water}{/if}</span>
     </span>
     <span class="lb-pr">{#if sleep}<span class="lb-pf">{fmtDur(sleep.min)}</span><span class="lb-pq">slept</span>{/if}</span>
   </div>

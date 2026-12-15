@@ -47,7 +47,7 @@
         aria-disabled={!fits || undefined} title="{hm(g.start)}–{hm(g.end)} · {fmtDur(g.min)} free{fits ? '' : ' · too short'}"
         aria-label="{hm(g.start)} to {hm(g.end)}, {fmtDur(g.min)} free{fits ? `. Place here` : ', too short'}"
         onclick={() => { if (fits) onpick(g.start); }}>
-        {#if labelFits(g, fmtDur(g.min))}<span>{fmtDur(g.min)}</span>{/if}
+        {#if labelFits(g, fmtDur(g.min))}<span>{fmtDur(g.min)}</span>{:else if fits}<i class="lb-gs-plus" aria-hidden="true"></i>{/if}
       </button>
     {:else}
       <p class="lb-gs-none">No free gap {date === meridian.today ? 'left today' : 'that day'}.</p>
@@ -82,6 +82,11 @@
   .lb-gs-gap:hover { background: var(--lb-accent-p); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), 0 4px 12px -4px var(--lb-accent-glow); transform: translateY(var(--lb-lift)); }
   .lb-gs-gap:active { transform: scale(var(--lb-press)); }
   .lb-gs-gap span { white-space: nowrap; padding: 0 3px; }
+  /* a gap too narrow for its label still says "place here": a small accent plus */
+  .lb-gs-plus { position: relative; display: block; width: 8px; height: 8px; opacity: .8; }
+  .lb-gs-plus::before, .lb-gs-plus::after { content: ''; position: absolute; border-radius: var(--lb-r-pill); background: currentColor; }
+  .lb-gs-plus::before { left: 0; right: 0; top: 3px; height: 2px; }
+  .lb-gs-plus::after { top: 0; bottom: 0; left: 3px; width: 2px; }
   .lb-gs-short, .lb-gs-short:hover, .lb-gs-short:active {
     border: 1px dotted var(--lb-ink-4); background: transparent; box-shadow: none; transform: none; color: var(--lb-ink-3); font-weight: 500; cursor: default;
   }

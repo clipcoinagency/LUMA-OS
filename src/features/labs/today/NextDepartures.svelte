@@ -30,7 +30,7 @@
             {#if run}
               {@const end = b.item.end ?? b.end}
               {@const nx = after(b)}
-              <span class="lb-s">{minute > end ? `ran ${fmtDrift(minute - end)}m` : `${fmtDur(Math.max(0, end - minute))} left`}{#if nx} · then {nx.item.title} {hm(nx.start)}{/if}{#if b.drift !== null && b.drift >= 5} · <em>{Math.round(b.drift)} min behind plan</em>{/if}</span>
+              <span class="lb-s">{minute > end ? `ran ${fmtDrift(minute - end)}m` : `${fmtDur(Math.max(0, end - minute))} left`}{#if nx}{' '}· then {nx.item.title} {hm(nx.start)}{/if}{#if b.drift !== null && b.drift >= 5}{' '}· <em>{Math.round(b.drift)} min behind plan</em>{/if}</span>
             {:else if due}
               <span class="lb-s">Due now · until {hm(b.end)}</span>
             {:else if b.item.id === nextId}

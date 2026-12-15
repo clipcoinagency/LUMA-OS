@@ -92,7 +92,7 @@
      and its date is an accent pill. The capacity bar is a rounded pill; over capacity turns it course and lights a
      course cap along the top. */
   .lb-dh {
-    position: relative; box-sizing: border-box; height: 88px; padding: 9px 10px 0 12px; border-left: 1px solid var(--lb-rule-2);
+    position: relative; box-sizing: border-box; height: 88px; padding: 9px 8px 0 11px; border-left: 1px solid var(--lb-rule-2);
     display: grid; grid-template-rows: 16px 30px 16px 5px; row-gap: 3px; align-content: start; background: transparent; min-width: 0;
   }
   .lb-dh-today::before { content: ''; position: absolute; inset: 0; background: var(--lb-accent-t); opacity: .55; pointer-events: none; }
@@ -121,7 +121,7 @@
   }
   .lb-dh-today .lb-num:hover { box-shadow: inset 0 1px 0 var(--lb-spec), 0 8px 18px -6px var(--lb-accent-glow); }
   .lb-dial { display: inline-flex; flex: none; width: 28px; height: 28px; }
-  .lb-r3 { font: 500 12px/1 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
+  .lb-r3 { font: 500 11.5px/1 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
   .lb-r3 > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .lb-why { color: var(--lb-ink-3); font-weight: 400; }
   .lb-drift { color: var(--lb-course); font-weight: 650; }

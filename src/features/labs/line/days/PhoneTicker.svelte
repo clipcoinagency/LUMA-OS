@@ -1,6 +1,6 @@
 <script lang="ts">
   // Phone day ticker (DESIGN §6.3 Line, GLASS.md §9.7): the 7 days of the week, Monday first. Each cell: weekday 12
-  // ink-3, the date 19 with a 22px mini Day Dial beside it, a rounded capacity pill (accent; course when over) and a
+  // ink-3, the date 18 with an 18px mini Day Dial beside it, a rounded capacity pill (accent; course when over) and a
   // money mark (▼ bill, ▲ payday). The selected day is a white glass tile; today's date is accent. Swipe left/right to
   // change day; ←/→ on a cell too.
   import type { DateKey } from '../../types';
@@ -47,7 +47,7 @@
       {#if c.bill || c.pay}<i class="lb-tk-m" class:lb-tk-up={c.pay && !c.bill} aria-hidden="true"></i>{/if}
       <span class="lb-tk-row">
         <span class="lb-tk-n">{Number(d.slice(8, 10))}</span>
-        <span class="lb-tk-dial" aria-hidden="true"><DayDial date={d} size={22} label="" /></span>
+        <span class="lb-tk-dial" aria-hidden="true"><DayDial date={d} size={18} label="" /></span>
       </span>
       <i class="lb-tk-bar" class:lb-tk-over={c.over} aria-hidden="true"><b style="width:{c.over ? 100 : c.fill * 100}%"></b></i>
     </button>
@@ -60,23 +60,23 @@
     touch-action: pan-y; outline: none;
   }
   .lb-tk-c {
-    position: relative; display: grid; grid-template-rows: 14px 1fr 4px; row-gap: 3px; height: 66px; margin: 0; padding: 7px 6px 7px; box-sizing: border-box;
+    position: relative; display: grid; grid-template-rows: 14px 1fr 4px; row-gap: 3px; height: 66px; margin: 0; padding: 7px 4px 7px 5px; box-sizing: border-box;
     border: 0; border-radius: var(--lb-r-md); background: transparent; box-shadow: none; color: var(--lb-ink); text-align: left; cursor: pointer; min-width: 0;
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
   .lb-tk-c:active { transform: scale(var(--lb-press)); }
   .lb-tk-wd { font: 500 12px/14px var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-tk-today .lb-tk-wd { color: var(--lb-accent-ink); font-weight: 650; }
-  .lb-tk-row { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-width: 0; }
-  .lb-tk-n { font: 500 19px/1 var(--lb-f-ui); letter-spacing: -.02em; }
+  .lb-tk-row { display: flex; align-items: center; justify-content: space-between; gap: 1px; min-width: 0; }
+  .lb-tk-n { font: 500 18px/1 var(--lb-f-ui); letter-spacing: -.03em; }
   .lb-tk-today .lb-tk-n { font-weight: 700; color: var(--lb-accent-ink); }
-  .lb-tk-dial { display: inline-flex; width: 22px; height: 22px; flex: none; }
+  .lb-tk-dial { display: inline-flex; width: 18px; height: 18px; flex: none; }
   .lb-tk-bar { position: relative; display: block; height: 4px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); }
   .lb-tk-bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--lb-accent); }
   /* course: over capacity (§2.3) */
   .lb-tk-bar.lb-tk-over { background: var(--lb-course-t); }
   .lb-tk-bar.lb-tk-over b { background: var(--lb-course); }
-  .lb-tk-m { position: absolute; top: 9px; right: 6px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid var(--lb-a-money); }
+  .lb-tk-m { position: absolute; top: 10px; right: 5px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid var(--lb-a-money); }
   .lb-tk-m.lb-tk-up { border-top: 0; border-bottom: 6px solid var(--lb-a-money); }
   /* the selected day: a white glass tile */
   .lb-tk-sel { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }

@@ -47,7 +47,9 @@
   const nx = $derived(dm.isToday ? s.x(minute) : 0);
   const lB = $derived(G.lT + G.lH);
   /** an hour label the now time ("14:34") would cover is left out (the needle names the time) */
-  const underNow = (x: number) => dm.isToday && x + 16 > nx - 2 && x < nx + 46;
+  const underNow = (x: number) => dm.isToday && (nx + 46 > w
+    ? x + 16 > nx - 46 && x < nx + 4                                            // pill flipped to the needle's left
+    : x + 16 > nx - 2 && x < nx + 46);
   const cy = $derived(G.cT + G.cH - 7);
 
   // ---------------------------------------------------------------- text measuring (labels collide in pixels)
@@ -282,13 +284,15 @@
       <!-- now: the needle, the course fix ring and the time pill (course = now, §2.3) -->
       {#if dm.isToday}
         {@const nw = tw(hm(minute), 11, 600) + 12}
+        <!-- the time pill flips to the needle's left when it would run off the strip's right edge (late evening) -->
+        {@const pillX = nx + 7 + nw > w ? -(7 + nw) : 7}
         <g class="lb-needle" style="transform: translateX({nx}px)">
           <line class="lb-needle-l" x1="0" x2="0" y1={phone ? 20 : 17} y2={lB + 4} />
           <circle class="lb-fix-ring" cx="0" cy={G.base} r="8.5" />
           <circle class="lb-fix" cx="0" cy={G.base} r="4.5" />
           <circle class="lb-fix-dot" cx="0" cy={G.base} r="2" />
-          <rect class="lb-now-bg" x="7" y="0" width={nw} height="15" rx="7.5" />
-          <text class="lb-now" x={7 + nw / 2} y="11" text-anchor="middle">{hm(minute)}</text>
+          <rect class="lb-now-bg" x={pillX} y="0" width={nw} height="15" rx="7.5" />
+          <text class="lb-now" x={pillX + nw / 2} y="11" text-anchor="middle">{hm(minute)}</text>
         </g>
       {/if}
     </svg>
@@ -299,7 +303,7 @@
     <div class="lb-card lb-a-{b.item.area}" aria-hidden="true" style="left:{Math.min(Math.max(0, hover.x), Math.max(0, w - 248))}px;top:{G.lT - (phone ? 78 : 84)}px">
       <b>{b.item.title}</b>
       <span>{p ? `Planned ${fmtRange(p.start, p.end)}` : `${fmtRange(b.item.start ?? b.start, b.item.end ?? b.end)}${b.added ? ' · added after the plan' : ''}`}</span>
-      <span>{b.lived ? `Lived ${fmtRange(b.lived.start, b.state === 'running' ? minute : b.lived.end)}` : b.state === 'skipped' ? 'Skipped' : b.state === 'missed' ? 'Not marked done' : b.state === 'buffer' ? 'Buffer' : 'Ahead'}{#if b.drift !== null} · <em>{fmtDrift(b.drift)}m</em>{/if}{#if b.overrun !== null} · <em>ran {fmtDrift(b.overrun)}m</em>{/if}</span>
+      <span>{b.lived ? `Lived ${fmtRange(b.lived.start, b.state === 'running' ? minute : b.lived.end)}` : b.state === 'skipped' ? 'Skipped' : b.state === 'missed' ? 'Not marked done' : b.state === 'buffer' ? 'Buffer' : 'Ahead'}{#if b.drift !== null}{' '}· <em>{fmtDrift(b.drift)}m</em>{/if}{#if b.overrun !== null}{' '}· <em>ran {fmtDrift(b.overrun)}m</em>{/if}</span>
     </div>
   {/if}
 </div>

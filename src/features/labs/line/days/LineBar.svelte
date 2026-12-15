@@ -169,6 +169,12 @@
   .lb-sc-on .lb-sc-k { color: var(--lb-accent-ink); }
 
   .lb-lb-h { white-space: nowrap; flex: none; }
+  /* a laptop-wide frame: the zoom key figures step out (the status bar keeps "1–5 zoom") so the range stays whole */
+  @media (max-width: 1499px) {
+    .lb-lb { gap: 10px; }
+    .lb-sc-s { min-width: 0; padding: 0 10px; }
+    .lb-sc-k { display: none; }
+  }
   /* tablet: the toolbar wraps to two rows rather than squeezing */
   @media (max-width: 1023px) {
     .lb-lb:not(.lb-lb-ph) { flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }

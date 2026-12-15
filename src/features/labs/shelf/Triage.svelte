@@ -148,8 +148,10 @@
   .lb-tr-amount { color: var(--lb-a-money); }
   .lb-tr-area { color: var(--lb-a-home); }
   .lb-tr-guess { margin-left: 4px; font-weight: 400; font-size: 11px; color: var(--lb-ink-3); }
-  .lb-tr-set { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; }
-  .lb-tr-set :global(.lb-seg) { flex-wrap: wrap; }
+  /* Area / Takes: the label sits above a full-width pill track (the gliding thumb needs one line, so it never wraps) */
+  .lb-tr-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .lb-tr-set :global(.lb-seg) { display: flex; width: 100%; }
+  .lb-tr-set :global(.lb-seg button) { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px; }
   .lb-tr-lab { font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-tr-gaps { padding-top: 12px; border-top: 1px solid var(--lb-rule-2); }
   .lb-tr-h { font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); margin-bottom: 6px; }
@@ -159,7 +161,6 @@
   .lb-tr-note { display: flex; align-items: center; gap: 8px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-tr-compact { padding: 6px 18px 18px; }
   .lb-tr-compact .lb-tr-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lb-tr-compact .lb-tr-set { grid-template-columns: 1fr; }
   @media (max-width: 767px) {
     .lb-tr-kind, .lb-tr-sub, .lb-tr-facts dt, .lb-tr-lab, .lb-tr-note, .lb-tr-guess, .lb-tr-h span { font-size: 12px; }
     .lb-tr-facts dd { font-size: 14px; }

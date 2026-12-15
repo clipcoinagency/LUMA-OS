@@ -135,9 +135,11 @@
     /* phone: Item | Lived | Verdict (the verdict carries the minutes) */
     .lb-lg :is(th, td):nth-child(2), .lb-lg :is(th, td):nth-child(4) { display: none; }
     .lb-lg th:nth-child(3) { width: 104px; }
-    .lb-lg td:nth-child(3) { white-space: normal; }
-    .lb-lg-dur { display: block; font-size: 12px; }
-    .lb-lg th:nth-child(5) { width: 100px; }
+    /* the lived range stays on one line; its duration note wraps under it */
+    .lb-lg td:nth-child(3) { white-space: nowrap; padding-top: 6px; padding-bottom: 6px; }
+    .lb-lg-dur { display: block; font-size: 12px; white-space: normal; line-height: 1.3; }
+    .lb-lg th:nth-child(5) { width: 108px; }
+    .lb-lg td.lb-lg-c .lb-lg-v { margin-left: -4px; padding: 3px 7px; }
     .lb-lg td { height: 44px; padding: 0 6px; }
     .lb-lg th { font-size: 12px; padding: 0 6px 6px; }
     .lb-lg-foldbtn { height: 36px; font-size: 13px; }

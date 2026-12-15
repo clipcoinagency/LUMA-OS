@@ -98,7 +98,7 @@
           <LbButton variant="outline" disabled={busy || !fit.placed.length} onclick={moveAll} title={fit.placed.length ? 'Place what fits in today’s free gaps' : 'Nothing fits in today’s free time'}>Move all to today</LbButton>
           {#if canShelve}<LbButton variant="quiet" disabled={busy} onclick={shelve}>Shelve</LbButton>{/if}
           <!-- course: carrying would push the day over capacity (§5.8) -->
-          {#if fit.left.length || pushesOver}<span class="lb-note" class:lb-c={pushesOver}>only {fmtDur(freeMin)} free{#if fit.left.length} · {fit.left.length} won’t fit{/if}</span>{/if}
+          {#if fit.left.length || pushesOver}<span class="lb-note" class:lb-c={pushesOver}>only {fmtDur(freeMin)} free{#if fit.left.length}{' '}· {fit.left.length} won’t fit{/if}</span>{/if}
         </div>
       {/if}
     {/if}

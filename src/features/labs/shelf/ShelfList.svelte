@@ -247,6 +247,7 @@
   .lb-sl-hide:active { transform: scale(var(--lb-press)); }
   .lb-sl-sort { margin-top: 12px; }
   .lb-sl-close { align-self: center; margin: -8px -8px -8px 4px; }
+  .lb-sl-close :global(.lb-btn) { border-radius: var(--lb-r-pill); }
   .lb-sl-sort-pad { margin: 0; padding: 2px 14px 10px; }
   .lb-sl-sort :global(.lb-seg) { display: flex; width: 100%; }
   .lb-sl-sort :global(.lb-seg button) { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding: 0 6px; }

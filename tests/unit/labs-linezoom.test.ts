@@ -8,7 +8,7 @@ import { dayBar, fixedLines, focusMin, keptOf, lensKeeps, moneyMarks, runway } f
 import {
   buildYear, cellWords, dayAreaMinutes, fmtSpan, lensReading, lineAsPlan, monthFigures, placeLabels, statusRows, stripBars, yearCopy, type YearInput,
 } from '../../src/features/labs/line/zoom/year';
-import { cellRow, cellRows, lensShades, mix, paintRibbon, parseColor, STRIPE_PX, dayAt, type Palette } from '../../src/features/labs/line/zoom/paint';
+import { cellRow, cellRows, lensShades, mix, paintRibbon, parseColor, parseRgba, readPalette, STRIPE_PX, dayAt, type Palette } from '../../src/features/labs/line/zoom/paint';
 import { loupeFrom, loupeSlot, timeLens } from '../../src/features/labs/line/zoom/draw';
 import { buildDay } from '../../src/features/labs/logic/day';
 import { CELL } from '../../src/features/labs/logic/ribbon';
@@ -259,6 +259,13 @@ describe('labs Year Ribbon painting', () => {
     expect(parseColor('#abc')).toEqual([170, 187, 204]);
     expect(parseColor(' rgb(1, 2, 3) ')).toEqual([1, 2, 3]);
     expect(parseColor('nonsense')).toEqual([0, 0, 0]);
+    // the build minifies rgba() tokens to short and long hex with alpha
+    expect(parseRgba('#fff9')).toEqual({ rgb: [255, 255, 255], a: 0x99 / 255 });
+    expect(parseRgba('#0f172a13')).toEqual({ rgb: [15, 23, 42], a: 0x13 / 255 });
+    expect(parseRgba('rgba(255,255,255,.6)').a).toBeCloseTo(0.6);
+    // translucent tokens flatten over the opaque glass colour, never over black
+    const tok: Record<string, string> = { '--lb-glass-solid': '#f7f8fc', '--lb-sheet': '#fff9' };
+    expect(readPalette((n) => tok[n] ?? '').sheet).toEqual([252, 252, 254]);
     expect(mix([0, 0, 0], [100, 100, 100], 0.3)).toEqual([70, 70, 70]);
     expect(lensShades(P, 'busy')).toHaveLength(5);
   });

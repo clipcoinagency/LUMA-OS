@@ -22,8 +22,9 @@
     if (!anchor || !el) return;
     const a = anchor.getBoundingClientRect();
     const h = el.offsetHeight, w = Math.min(width, window.innerWidth - 16);
-    const bottomLimit = window.innerHeight - 16;
-    // below when it fits, else above when it fits, else as low as it can go without passing innerHeight − 16
+    // phone: keep clear of the bottom nav and the toast above it (62 + 16 + 48), so a toast never covers the actions
+    const bottomLimit = window.innerHeight - (window.innerWidth < 768 ? 126 : 16);
+    // below when it fits, else above when it fits, else as low as it can go without passing the limit
     const top = a.bottom + 4 + h <= bottomLimit ? a.bottom + 4 : a.top - 4 - h >= 8 ? a.top - 4 - h : Math.max(8, bottomLimit - h);
     const left = align === 'end' ? a.right - w : a.left;
     // an anchor below the fold (a page footer) still opens the popover inside the window

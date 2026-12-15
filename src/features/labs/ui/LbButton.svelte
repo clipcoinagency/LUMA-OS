@@ -52,4 +52,6 @@
   .lb-link:hover { text-decoration-color: var(--lb-ink); }
   .lb-btn[aria-disabled='true'] { color: var(--lb-ink-4); border-color: var(--lb-rule-2); background: var(--lb-sheet); cursor: default; }
   .lb-btn[aria-pressed='true'] { background: var(--lb-ink); color: var(--lb-on-ink); }
+  /* phone: no keyboard, so no key caps on buttons */
+  @media (max-width: 767px) { .lb-btn > :global(.lb-keys) { display: none; } }
 </style>

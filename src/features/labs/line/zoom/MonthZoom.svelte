@@ -213,6 +213,7 @@
   .lb-dot { position: absolute; left: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--lb-course); }
   .lb-empty { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--lb-rule); color: var(--lb-ink-2); font: 400 13px/1.35 var(--lb-f-ui); }
   .lb-k { display: inline-block; padding: 1px 4px; border: 1px solid var(--lb-rule); background: var(--lb-sheet); font: 400 11px/1 var(--lb-f-key); color: var(--lb-ink-2); }
+  @media (max-width: 767px) { .lb-k { font-size: 12px; } }
   .lb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (max-width: 1199px) {

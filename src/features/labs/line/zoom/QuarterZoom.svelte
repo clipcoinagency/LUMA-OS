@@ -187,6 +187,7 @@
   .lb-totals .lb-crs b { color: var(--lb-course); }
   .lb-tl { font-weight: 600; color: var(--lb-ink); }
   .lb-k { display: inline-block; padding: 1px 4px; border: 1px solid var(--lb-rule); background: var(--lb-sheet); font: 400 11px/1 var(--lb-f-key); color: var(--lb-ink-2); }
+  @media (max-width: 767px) { .lb-k { font-size: 12px; } }
   .lb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (max-width: 1199px) {

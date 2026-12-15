@@ -102,8 +102,8 @@
   // a pin label sits centred on its line; when a box ends just above the line (its meta line would be covered) and
   // there is room below, the label drops under the line instead
   const boxSpans = $derived(lay.filter((l) => !l.pin).map((l) => ({ top: l.top, bottom: l.top + l.height })));
-  // labels within 16px of each other form a stack (§5.12): stacked labels sit centred on their lines, 16px apart (a
-  // dropped label would sit on the next pin's line). A lone pin's label drops under its line when a box ends just above.
+  // labels within 16px of each other form a stack (§5.12): centred on their lines, 16px apart with ink-4 leaders. A
+  // lone pin's label drops just under its line when a box ends just above it.
   const dropOf = $derived.by(() => {
     const m = new Map<string, boolean>();
     const groups: (typeof pinLabels)[] = [];
@@ -114,6 +114,7 @@
     for (const g of groups) {
       const pl = g[0]!;
       const coversAbove = boxSpans.some((b) => b.top < pl.labelY && b.bottom > pl.labelY - 8);
+      // only a lone label drops: in a stack the next pin's line would cross a dropped label
       const roomBelow = !boxSpans.some((b) => b.top >= pl.labelY && b.top < pl.labelY + 15);
       for (const x of g) m.set(x.ids.join(), g.length === 1 && coversAbove && roomBelow);
     }
@@ -240,9 +241,9 @@
     {/if}
   {/each}
 
-  <!-- Money lens: bills and paydays as pins (they have no time; drawn at the start of the waking window) -->
+  <!-- Money lens: bills and paydays as pins (they have no time; drawn at the top of the column, above the morning) -->
   {#each moneyPins as m, i (m.id)}
-    <div class="lb-pin lb-a-money lb-pin-money" style="top:{y(Math.max(from, 540)) + i * 18}px;left:{rail}px;width:calc({areaW})" role="note"
+    <div class="lb-pin lb-a-money lb-pin-money" style="top:{y(from) + 10 + i * 18}px;left:{rail}px;width:calc({areaW})" role="note"
       aria-label="{m.direction === 'in' ? 'Payday' : 'Bill'} {m.title} {fmtMoney(m.amountMinor ?? 0, m.currency, m.direction === 'in' ? 'in' : 'out')}">
       <i class="lb-pin-line"></i>
       {#if labelled}<span class="lb-pin-label" style="top:-7px">{m.direction === 'in' ? '▲' : '▼'} {m.title} {fmtMoney(m.amountMinor ?? 0, m.currency, m.direction === 'in' ? 'in' : 'out')}</span>{/if}

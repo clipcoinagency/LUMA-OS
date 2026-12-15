@@ -13,6 +13,12 @@
   const sel = $derived(meridian.selection ? meridian.item(meridian.selection) : undefined);
   const b = $derived(drag ? becomes(drag.plannedMin, drag.capacityMin) : null);
   const z = $derived(meridian.zoom);
+  // M marks lived only where it means something (ahead, missed, or undoing a mark), as the Inspector offers it
+  const markable = $derived.by(() => {
+    if (!sel) return false;
+    const blk = meridian.day(sel.date).blocks.find((x) => x.item.id === sel.id);
+    return !blk || !!sel.done || blk.state === 'ahead-fixed' || blk.state === 'ahead-flexible' || blk.state === 'missed';
+  });
 </script>
 
 <div class="lb-stb" role="status" aria-live="polite">
@@ -20,7 +26,7 @@
     {#if drag}
       <span><LbKey keys="Esc" /> cancel</span><span>Drop on the Shelf to unschedule</span>
     {:else if sel && z <= 2}
-      <span><LbKey keys={['[', ']']} /> nudge</span><span><LbKey keys={['Shift', '[', ']']} /> resize</span><span><LbKey keys="Del" /> to Shelf</span><span><LbKey keys="Space" /> timer</span><span><LbKey keys="M" /> mark lived</span>
+      <span><LbKey keys={['[', ']']} /> nudge</span><span><LbKey keys={['Shift', '[', ']']} /> resize</span><span><LbKey keys="Del" /> to Shelf</span><span><LbKey keys="Space" /> timer</span>{#if markable}<span><LbKey keys="M" /> mark lived</span>{/if}
     {:else}
       <span><LbKey keys={['1', '5']} sep="–" /> zoom</span><span><LbKey keys={['J', 'K']} /> page</span>{#if z === 2}<span><LbKey keys={['−', '=']} /> days</span>{/if}<span><LbKey keys="L" /> lens</span><span><LbKey keys="R" /> reflow</span><span><LbKey keys="N" /> add</span>
     {/if}

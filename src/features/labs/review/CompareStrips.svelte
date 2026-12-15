@@ -35,7 +35,8 @@
   const fitText = (t: string, room: number, ch: number): string | null => {
     const n = Math.floor(room / ch);
     if (t.length <= n) return t;
-    return n >= 6 ? `${t.slice(0, n - 1).trimEnd()}…` : null;
+    // at least 6 characters of the title must show before the ellipsis
+    return n >= 7 ? `${t.slice(0, n - 1).trimEnd()}…` : null;
   };
 
   const hours = $derived.by(() => {

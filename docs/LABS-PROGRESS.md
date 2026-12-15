@@ -36,3 +36,5 @@ Also pending from the Glass push: CI on main d1abee3 (fixed two flaky e2e checks
 ## Decisions
 - Section name: Meridian (route #/labs, label "Meridian · preview"); thesis: whole life on one line of time; plan vs lived.
 - Isolation: own full-screen route outside AppShell, html[data-labs] + .lb-root tokens (--lb-*), lb- class prefix, separate IndexedDB "lifeos-labs", reads real data via domain readers, only writes: task done/new task via existing writers. Entry points: More sheet row, command palette item, Settings card (+ optional sidebar link). See docs/labs/architecture.md.
+
+- 15 Dec: builders + integration DONE (29694d0, 4794d32). Polish round 1 interrupted; WIP 31a220e. To finish sooner, polish cut to ONE round. Resumed workflow wf_e5ba2cc1-1ce (task wib5fvs2u): fix:1 → Verify (isolation proof vs main) → commit. Then show user. Don't push.

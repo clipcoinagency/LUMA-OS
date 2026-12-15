@@ -62,7 +62,10 @@
   });
 
   // ---------------------------------------------------------------- carried decisions
-  const carryRows = $derived(closed || d.isFuture ? [] : carryCandidates(d));
+  // rows still ahead today (their time has not come) stay where they are: they are listed, never carried or skipped
+  const cands = $derived(closed || d.isFuture ? [] : carryCandidates(d));
+  const carryRows = $derived(cands.filter((r) => r.why !== 'ahead'));
+  const aheadRows = $derived(cands.filter((r) => r.why === 'ahead'));
   const tday = $derived(meridian.day(target.date));
   const defaults = $derived(defaultChoices(carryRows, tday.capacity.freeMin));
   let picked = $state<Record<string, CarryChoice>>({});
@@ -80,13 +83,14 @@
     busy = true;
     try {
       const n = carryRows.length ? carryRows : null;
-      // close first, so the kept % is the day as lived (carrying moves items and would change the diff)
-      await meridian.closeDay(date, note.trim());
-      const moved = n ? await applyCarry(n, new Map(Object.entries(choices)), target.date) : null;
+      const picks = new Map(Object.entries(choices));
+      // close first, so the kept % is the day as lived (carrying moves items and would change the diff); the store keeps
+      // what carrying changed with the close, so Reopen reverses it
+      const moved = (await meridian.closeDay(date, note.trim(), n ? () => applyCarry(n, picks, target.date) : undefined)) ?? null;
       noteDraft.clear(date);
       printed = true;
       const carried = moved ? carrySummary(moved, target.label === 'Today' ? 'today' : target.label === 'Tomorrow' ? 'tomorrow' : target.label) : '';
-      lbToast.show(`Closed ${fmtDayShort(date)}${carried ? `. ${carried}` : ''}.`, { label: 'Reopen', run: () => meridian.reopenDay(date) });
+      lbToast.show(`Closed ${fmtDayShort(date)}${carried ? `. ${carried}` : ''}.`, { label: 'Undo', run: () => reopen() });
     } finally {
       busy = false;
     }
@@ -196,7 +200,7 @@
 
       <div class="lb-cd-inputs">
         <section class="lb-cd-sec" aria-label="Energy tonight">
-          <div class="lb-cd-hd"><h2>Energy tonight</h2><span class="lb-cd-keys"><LbKey keys={['1', '5']} /></span></div>
+          <div class="lb-cd-hd"><h2>Energy tonight</h2><span class="lb-cd-keys"><LbKey keys={['1', '5']} sep="–" /></span></div>
           <EnergySquares {date} size="large" keys={!closed && !d.isFuture} showLine />
         </section>
         <section class="lb-cd-sec" aria-label="Mood">
@@ -220,12 +224,15 @@
       {#if !closed && !d.isFuture}
         <section class="lb-cd-sec lb-cd-carry" aria-label="Carried decisions">
           <div class="lb-cd-hd"><h2>Carried decisions</h2><span>{carryRows.length ? `${carryRows.length} unfinished · T S D` : 'nothing unfinished'}</span></div>
+          {#if aheadRows.length}
+            <p class="lb-cd-ahead">Still ahead, staying on {weekdayShort(date)}: {aheadRows.map((r) => `${r.item.title}${r.item.start !== null ? ` ${hm(r.item.start)}` : ''}`).join(' · ')}</p>
+          {/if}
           {#if carryRows.length}
             <p class="lb-cd-after" class:lb-cd-over={after.overMin > 0}>
               {target.label} after carrying: <b>{fmtDur(after.plannedMin)} / {fmtDur(after.capacityMin)}</b>{#if after.overMin > 0}{' '}· over by {fmtDur(after.overMin)}{/if}
             </p>
             <CarryList rows={carryRows} {choices} {defaults} target={target.label} touch={vw < 1200} onchoose={(id, c) => (picked = { ...picked, [id]: c })} />
-          {:else}
+          {:else if !aheadRows.length}
             <p class="lb-cd-none">Everything planned was lived, moved or ticked.</p>
           {/if}
         </section>
@@ -240,7 +247,7 @@
         {:else}
           <div class="lb-cd-btn">
             <LbButton variant="primary" size={phone ? 'touch' : 'lg'} disabled={d.isFuture || busy} onclick={close} title={d.isFuture ? 'This day has not happened yet' : 'Enter'}>
-              {busy ? 'Closing…' : 'Close the day'}<span class="lb-cd-enter"><LbKey keys="Enter" onInk /></span>
+              {busy ? 'Closing…' : 'Close the day'}{#if !phone}<span class="lb-cd-enter"><LbKey keys="Enter" onInk /></span>{/if}
             </LbButton>
           </div>
           {#if d.isToday && meridian.nowMin < meridian.prefs.closeMin}<p class="lb-cd-early">You can close any time; the usual time is {hm(meridian.prefs.closeMin)}.</p>{/if}
@@ -297,6 +304,7 @@
   .lb-cd-after b { color: var(--lb-ink); font-weight: 600; }
   /* over capacity after carrying: the course colour (§2.3) */
   .lb-cd-after.lb-cd-over, .lb-cd-after.lb-cd-over b { color: var(--lb-course); }
+  .lb-cd-ahead { margin: 0 0 8px; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-cd-none { margin: 0; padding: 8px 0; border-top: 1px solid var(--lb-rule); font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
 
   .lb-cd-act { margin-top: auto; padding-top: 20px; }

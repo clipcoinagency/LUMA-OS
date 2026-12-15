@@ -14,6 +14,7 @@
   import LbBottomSheet from '../ui/LbBottomSheet.svelte';
   import LbReflow from '../ui/LbReflow.svelte';
   import LbButton from '../ui/LbButton.svelte';
+  import LbKey from '../ui/LbKey.svelte';
   import ShelfPanel from '../shelf/ShelfPanel.svelte';
   import DaysView from './days/DaysView.svelte';
   import Inspector from './days/Inspector.svelte';
@@ -134,7 +135,9 @@
   let barEl: HTMLDivElement | undefined = $state();
   function reflow() {
     const d = focusDate();
-    const el = document.querySelector<HTMLElement>(`.lb-root [data-date="${d}"]`) ?? barEl ?? null;
+    // anchor to that day's header (or today's), never to a column or the status bar: the preview opens under the header
+    const el = document.querySelector<HTMLElement>(`.lb-root .lb-dh[data-dh="${d}"]`) ?? document.querySelector<HTMLElement>('.lb-root .lb-dh-today')
+      ?? document.querySelector<HTMLElement>('.lb-root .lb-dv-cap') ?? barEl ?? null;
     lineLive.reflow = { date: d, el };
   }
 
@@ -172,8 +175,8 @@
       {:else if form === 'desktop' && meridian.sidePanel === 'inspector'}
         <aside class="lb-ln-side" aria-label="Inspector panel">
           <div class="lb-ln-tabs" role="tablist" aria-label="Side panel">
-            <button type="button" role="tab" aria-selected="false" class="lb-ln-tab" onclick={() => showPanel('shelf')}>Shelf <kbd>S</kbd></button>
-            <button type="button" role="tab" aria-selected="true" class="lb-ln-tab lb-ln-on">Inspector <kbd>I</kbd></button>
+            <button type="button" role="tab" aria-selected="false" class="lb-ln-tab" onclick={() => showPanel('shelf')}>Shelf <LbKey keys="S" /></button>
+            <button type="button" role="tab" aria-selected="true" class="lb-ln-tab lb-ln-on">Inspector <LbKey keys="I" /></button>
             <LbButton size="sm" variant="quiet" label="Hide the panel (\)" title="Hide the panel (\)" onclick={() => (meridian.sidePanel = null)}>×</LbButton>
           </div>
           <div class="lb-ln-scroll"><Inspector /></div>
@@ -195,8 +198,8 @@
   {#if meridian.sidePanel === 'inspector' && meridian.selection}
     <LbBottomSheet open side="right" label="Inspector" modal={false} onclose={() => (lineLive.drawerOpen = false)}>
       <div class="lb-ln-tabs">
-        <button type="button" class="lb-ln-tab" onclick={() => showPanel('shelf')}>Shelf <kbd>S</kbd></button>
-        <button type="button" class="lb-ln-tab lb-ln-on" aria-current="true">Inspector <kbd>I</kbd></button>
+        <button type="button" class="lb-ln-tab" onclick={() => showPanel('shelf')}>Shelf <LbKey keys="S" /></button>
+        <button type="button" class="lb-ln-tab lb-ln-on" aria-current="true">Inspector <LbKey keys="I" /></button>
       </div>
       <Inspector />
     </LbBottomSheet>
@@ -218,8 +221,8 @@
 <style>
   .lb-line { min-height: 0; }
   /* Day / Days: a fixed frame under the 48px app bar; the grid scrolls inside it */
-  .lb-line-grid { display: flex; flex-direction: column; height: max(480px, calc(100dvh - 48px)); }
-  .lb-line-phone.lb-line-grid { height: max(420px, calc(100dvh - 44px - env(safe-area-inset-top) - 62px - env(safe-area-inset-bottom))); }
+  .lb-line-grid { display: flex; flex-direction: column; height: max(480px, calc(100dvh - 48px - var(--lb-banner-h, 0px))); }
+  .lb-line-phone.lb-line-grid { height: max(420px, calc(100dvh - 44px - env(safe-area-inset-top) - 62px - env(safe-area-inset-bottom) - var(--lb-banner-h, 0px))); }
   .lb-ln-body { display: flex; flex: 1; min-height: 0; }
   .lb-ln-grid { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .lb-ln-grid > :global(*) { flex: 1; min-height: 0; }
@@ -232,7 +235,6 @@
     color: var(--lb-ink-2); font: 400 13px/1 var(--lb-f-ui); cursor: pointer;
   }
   .lb-ln-tab:hover { color: var(--lb-ink); }
-  .lb-ln-tab kbd { font: 400 10px/1 var(--lb-f-ui); color: var(--lb-ink-3); padding: 1px 3px; border: 1px solid var(--lb-rule); background: var(--lb-sheet); }
   .lb-ln-on { color: var(--lb-ink); font-weight: 600; }
   .lb-ln-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--lb-ink); }
 </style>

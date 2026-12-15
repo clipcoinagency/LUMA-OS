@@ -111,7 +111,7 @@
       </section>
 
       <section class="lb-rv-sec" aria-label="Energy now">
-        <div class="lb-rv-hd"><h2>Energy {date === meridian.today ? 'now' : 'that day'}</h2><span class="lb-rv-keys"><LbKey keys={['1', '5']} /></span></div>
+        <div class="lb-rv-hd"><h2>Energy {date === meridian.today ? 'now' : 'that day'}</h2><span class="lb-rv-keys"><LbKey keys={['1', '5']} sep="–" /></span></div>
         <EnergySquares {date} size="large" keys showLine />
         {#if taps.length > 1}<p class="lb-rv-taps">{taps.map((t) => `${hm(t.at)} ${t.level} ${ENERGY_WORD[t.level]}`).join(' · ')}</p>{/if}
       </section>

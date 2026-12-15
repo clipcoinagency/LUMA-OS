@@ -29,5 +29,7 @@
   .lb-box:focus-within { outline: 2px solid var(--lb-ink); outline-offset: 2px; }
   .lb-box input { flex: 1; min-width: 0; }
   .lb-mono { font-family: var(--lb-f-key); }
-  @media (max-width: 767px) { .lb-box { height: 44px; font-size: 16px; } }
+  /* no outside glyphs (DESIGN §2.6): the native clock / calendar button is hidden; the field still takes typed times */
+  .lb-box input::-webkit-calendar-picker-indicator { display: none; }
+  @media (max-width: 767px) { .lb-box { height: 44px; font-size: 16px; } .lb-lab { font-size: 12px; } }
 </style>

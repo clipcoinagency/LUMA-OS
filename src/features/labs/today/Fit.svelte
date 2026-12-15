@@ -27,14 +27,20 @@
   const aheadPct = $derived((ahead / capMin) * 100);
   /** over capacity: the track shrinks and the over run continues past its right edge (shown up to 40% of capacity) */
   const trackPct = $derived(cap.over ? (capMin / (capMin + Math.min(cap.overMin, capMin * 0.4))) * 100 : 100);
-  const fit = $derived(cap.capacityMin > 0 ? String(Math.min(999, cap.fitPct)) : '—');
+  // never past 100: the excess is the course run past the bar and the "Over" label (an over day reads "Over")
+  const fit = $derived(cap.capacityMin > 0 ? String(Math.min(100, cap.fitPct)) : '—');
   const label = $derived(cap.capacityMin > 0
-    ? `${cap.fitPct}% fit: lived ${fmtDur(cap.livedMin)}, still planned ${fmtDur(cap.aheadMin)}, ${cap.over ? `over by ${fmtDur(cap.overMin)}` : `${fmtDur(cap.freeMin)} free`}, of ${fmtDur(cap.capacityMin)} open`
+    ? `${cap.over ? 'Over capacity' : `${Math.min(100, cap.fitPct)}% fit`}: lived ${fmtDur(cap.livedMin)}, still planned ${fmtDur(cap.aheadMin)}, ${cap.over ? `over by ${fmtDur(cap.overMin)}` : `${fmtDur(cap.freeMin)} free`}, of ${fmtDur(cap.capacityMin)} open`
     : 'No open time today');
 </script>
 
 <div class="lb-fit" class:lb-phone={phone}>
-  <p class="lb-num"><FlapNumber value={fit} /><span class="lb-pct">% fit</span></p>
+  {#if cap.over}
+    <!-- course: over capacity (§2.3) -->
+    <p class="lb-num lb-num-over">Over</p>
+  {:else}
+    <p class="lb-num"><FlapNumber value={fit} /><span class="lb-pct">% fit</span></p>
+  {/if}
   <div class="lb-barwrap" role="img" aria-label={label}>
     <div class="lb-track">
       <div class="lb-bar" class:lb-over={cap.over} style="width:{trackPct}%">
@@ -59,9 +65,10 @@
 </div>
 
 <style>
-  .lb-fit { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: start; margin-top: 14px; }
+  .lb-fit { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: start; margin-top: 10px; }
   /* the flap digits are clipped boxes (no usable baseline), so "% fit" sits on the numeral's baseline by padding */
   .lb-num { margin: 0; display: flex; align-items: flex-end; gap: 4px; font: 300 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: -0.01em; color: var(--lb-ink); }
+  .lb-num-over { color: var(--lb-course); font-weight: 600; }
   .lb-pct { padding-bottom: 6px; font: 400 14px/1 var(--lb-f-ui); letter-spacing: 0; color: var(--lb-ink-2); }
   .lb-phone .lb-pct { padding-bottom: 4px; }
   .lb-barwrap { padding-top: 12px; min-width: 0; margin-right: 0; }

@@ -122,7 +122,7 @@
           {#if ws.planMin + ws.livedMin > 0}
             {#if lens === 'focus'}<span class="lb-sl">Focus&nbsp;</span><span class="lb-sv">{fmtDur(ws.focusMin)}</span>
             {:else}<span class="lb-sv">{fmtDur(ws.planMin)}</span><span class="lb-sl">&nbsp;planned</span>{/if}
-            {#if ws.overDays}<span class="lb-crs"> · {ws.overDays} over</span>{/if}
+            {#if ws.overDays}<span class="lb-crs">{' '}· {ws.overDays} over</span>{/if}
           {:else}<span class="lb-sl">—</span>{/if}
         </span>
       </div>
@@ -142,7 +142,9 @@
 </section>
 
 <style>
-  .lb-quarter { padding: 0 24px 24px; }
+  .lb-quarter { display: flex; flex-direction: column; padding: 0 24px 24px; box-sizing: border-box; min-height: calc(100dvh - 48px - 47px - 42px - var(--lb-banner-h, 0px)); }
+  .lb-quarter > .lb-grid { flex: 1; display: flex; flex-direction: column; }
+  .lb-grid > .lb-row:not(.lb-head) { flex: 1 0 28px; }
   .lb-grid { border-bottom: 1px solid var(--lb-ink); }
   .lb-row { display: grid; grid-template-columns: 48px repeat(7, minmax(0, 1fr)) 176px; border-bottom: 1px solid var(--lb-rule-2); }
   .lb-head { border-bottom: 1px solid var(--lb-ink); height: 28px; align-items: center; }
@@ -151,7 +153,7 @@
   .lb-mname { font: 600 13px/1 var(--lb-f-ui); color: var(--lb-ink); }
 
   .lb-cell {
-    position: relative; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 8px;
+    position: relative; min-height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 8px;
     border-left: 1px solid var(--lb-rule-2); background: var(--lb-page); cursor: pointer; outline-offset: -2px;
     transition: background-color var(--lb-d-step) var(--lb-ease);
   }
@@ -195,6 +197,7 @@
   }
   @media (max-width: 767px) {
     .lb-row { grid-template-columns: 34px repeat(7, minmax(0, 1fr)); }
+    .lb-quarter { min-height: 0; }
     .lb-sum, .lb-wk { display: none; }
     .lb-cap { padding-left: 4px; font-size: 12px; letter-spacing: .04em; }
     .lb-mname { font-size: 12px; }

@@ -176,6 +176,7 @@ export async function clearSample(): Promise<number> {
     for (const r of rows) if (r.sample) { os.delete((r as Record<string, IDBValidKey>)[LABS_STORES[s].keyPath]!); n++; }
   }));
   tx.objectStore('meta').delete('sampleLoaded');
+  tx.objectStore('meta').delete('sampleExtras');
   await done(tx);
   changed();
   return n;

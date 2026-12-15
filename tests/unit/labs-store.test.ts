@@ -97,6 +97,40 @@ describe('labs store', { timeout: 60_000 }, () => {
     expect(s.item(`task:${id}`)?.done).toBe(true);
   });
 
+  it('Close keeps what carrying changed, and Reopen puts it all back (no Shelf copies, no skipped flags)', async () => {
+    const s = await fresh();
+    await s.loadSample();
+    const d = s.today;
+    const before = { shelf: s.shelfItems.length, skipped: s.placements.filter((p) => p.skipped).length };
+    const it = s.day(d).blocks.find((b) => b.item.area !== 'buffer')!.item;
+    const carried = await s.closeDay(d, 'a line', async () => {
+      await s.addShelf(it.title, { title: it.title, group: 'carried', sample: true, from: it.id });
+      await s.setSkipped(it, true);
+      return 1;
+    });
+    expect(carried).toBe(1);
+    expect(s.rhythmOn(d)?.closedAt).toBeTruthy();
+    expect(s.shelfItems.length).toBe(before.shelf + 1);
+    expect(s.item(it.id)?.skipped).toBe(true);
+    await s.reopenDay(d);
+    expect(s.rhythmOn(d)?.closedAt).toBeNull();
+    expect(s.rhythmOn(d)?.note).toBe('a line');
+    expect(s.shelfItems.length).toBe(before.shelf);
+    expect(s.placements.filter((p) => p.skipped).length).toBe(before.skipped);
+    expect(s.item(it.id)?.skipped).toBeFalsy();
+  });
+
+  it('makes Saturday and Sunday Rest days (5h) unless the day is set otherwise', async () => {
+    const s = await fresh();
+    let sat = s.today;
+    while (new Date(sat + 'T12:00:00').getDay() !== 6) sat = addDays(sat, 1);
+    expect(s.dayTypeOn(sat)?.name).toBe('Rest day');
+    expect(s.capacityBaseOn(sat)).toBe(300);
+    await s.setDayType(sat, 'standard');
+    expect(s.dayTypeOn(sat)).toBeNull();
+    expect(s.capacityBaseOn(sat)).toBe(s.prefs.defaultCapacityMin);
+  });
+
   it('writes the headline from templates, and reads Proof habits and Echoes from history', async () => {
     const s = await fresh();
     expect(s.headlineOn(s.today).template).toBe('blank');
@@ -105,7 +139,10 @@ describe('labs store', { timeout: 60_000 }, () => {
     expect(h.template).not.toBe('blank');
     expect(h.lead.length).toBeGreaterThan(3);
     expect(await s.proof()).toEqual([]);                   // no Life OS history: no rows (never "0 / 30")
-    expect(await s.echoes()).toEqual([]);
+    // no Life OS history: only the two sample Echoes, each labelled sample
+    const ech = await s.echoes();
+    expect(ech).toHaveLength(2);
+    expect(ech.every((e) => e.sample)).toBe(true);
     expect(s.shelfAll().length).toBe(s.shelf.length);
   });
 

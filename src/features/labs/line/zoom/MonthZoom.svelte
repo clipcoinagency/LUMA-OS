@@ -132,7 +132,7 @@
                 {:else if lens === 'money' && d.isToday && money?.safeDailyMinor != null}
                   {fmtMoney(money.safeDailyMinor, cur)} safe today
                 {:else if c.bar.livedMin + c.bar.planMin > 0}
-                  <span class:lb-crs={d.capacity.over}>{fmtDur(d.capacity.plannedMin)} / {fmtDur(d.capacity.capacityMin)}</span>{#if d.capacity.over}<span class="lb-crs lb-b"> · over {fmtDur(d.capacity.overMin)}</span>{/if}
+                  <span class:lb-crs={d.capacity.over}>{fmtDur(d.capacity.plannedMin)} / {fmtDur(d.capacity.capacityMin)}</span>{#if d.capacity.over}<span class="lb-crs lb-b">{' '}· over {fmtDur(d.capacity.overMin)}</span>{/if}
                 {:else if !d.isPast}
                   <span class="lb-dim">{fmtDur(d.capacity.capacityMin)} open</span>
                 {/if}
@@ -160,7 +160,10 @@
 </section>
 
 <style>
-  .lb-month { padding: 0 24px 24px; }
+  /* the month fills the window under the toolbar (no empty band below the grid): rows share the height, 108 at least */
+  .lb-month { display: flex; flex-direction: column; padding: 0 24px 24px; box-sizing: border-box; min-height: calc(100dvh - 48px - 47px - 42px - var(--lb-banner-h, 0px)); }
+  .lb-month > .lb-grid { flex: 1; display: flex; flex-direction: column; }
+  .lb-grid > .lb-row:not(.lb-head) { flex: 1 0 108px; }
   .lb-note { margin: 0; padding: 8px 0; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .lb-key-run { display: inline-block; width: 22px; border-top: 2px solid var(--lb-a-money); }
   .lb-grid { border-bottom: 1px solid var(--lb-ink); }
@@ -221,6 +224,8 @@
   }
   @media (max-width: 767px) {
     .lb-row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .lb-month { min-height: 0; }
+    .lb-tri { font-size: 12px; }
     .lb-gut { display: none; }
     .lb-cap { padding-left: 6px; font-size: 12px; }
     .lb-cell { min-height: 60px; }

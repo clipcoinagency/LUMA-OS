@@ -72,11 +72,48 @@
 
   const zoom = $derived<Zoom>(meridian.zoom);
   const sampleOn = $derived(meridian.sampleLoaded);
-  const keyList = $derived(meridian.cheatOpen ? labsKeys.list() : []);
+  // the ? sheet: one row per key (the top layer's label wins), modifiers drawn in the caps ("Ctrl K", "Ctrl Shift L")
+  const keyList = $derived.by(() => {
+    if (!meridian.cheatOpen) return [];
+    const seen = new Set<string>();
+    const out: { label: string; caps: string[] }[] = [];
+    for (const k of labsKeys.list()) {
+      const caps = [...(k.mod ? ['Ctrl'] : []), ...(k.shift ? ['Shift'] : []), ...(k.key === ' ' ? ['Space'] : k.key.split(' ').map((x) => (x.length === 1 ? x.toUpperCase() : x)))];
+      const id = caps.join('+');
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({ label: k.label!, caps });
+    }
+    return out;
+  });
+  // the ? sheet opens from whichever "? All keys" button is on screen (the footer, or the Line's status bar)
+  const cheatEl = $derived.by(() => {
+    if (!meridian.cheatOpen) return cheatAnchor;
+    void meridian.page; void meridian.zoom;
+    const all = [...(root?.querySelectorAll<HTMLElement>('[data-lb-cheat]') ?? [])];
+    return all.find((e) => e.getBoundingClientRect().width > 0) ?? cheatAnchor;
+  });
+  // the Line's Day and Days zooms fill the window: no page footer there (the status bar has "? All keys"; the backup
+  // note is in About, Close and the exit menu, DESIGN §5.34)
+  const footer = $derived(!(meridian.page === 'line' && meridian.zoom <= 2));
+  // the notice strips under the app bar (the Line frame and the page height leave room for them)
+  const offerBanner = $derived(!sampleOn && meridian.offerSample && !(meridian.page === 'today' && !isDate(meridian.arg)));
+  let bannerH = $state(0);
+
+  // a new page (or another Review tab) opens at the top; J/K paging between dates keeps the scroll
+  let lastPage: string | null = null;
+  $effect(() => {
+    const arg = meridian.arg ?? '';
+    const view = meridian.page === 'review' ? (arg === 'rhythm' ? 'rhythm' : arg.startsWith('week') ? 'week' : 'day') : '';
+    const key = `${meridian.page}|${view}`;
+    if (lastPage !== null && key !== lastPage) window.scrollTo(0, 0);
+    lastPage = key;
+  });
 </script>
 
-<main id="labs-main" class="lb-root" class:lb-timer-on={!!meridian.runningTimer} bind:this={root} tabindex="-1" aria-label="Meridian (preview)">
+<main id="labs-main" class="lb-root" class:lb-timer-on={!!meridian.runningTimer} bind:this={root} tabindex="-1" aria-label="Meridian (preview)" style="--lb-banner-h:{bannerH}px">
   <LbAppBar />
+  <div class="lb-notices" bind:clientHeight={bannerH}>
   {#if app.staleWindow}
     <!-- Life OS's database was upgraded by a newer window: only a full reload is safe (App.svelte shows the same notice) -->
     <LbNotice kind="stale">
@@ -95,12 +132,15 @@
       <b>Sample week.</b> Nothing here is yours, and nothing is written to Life OS.
       {#snippet action()}<LbButton size="sm" onclick={() => meridian.clearSample()}>Clear sample</LbButton>{/snippet}
     </LbNotice>
-  {:else if meridian.offerSample}
+  {:else if offerBanner}
+    <!-- Today offers the same action in its headline, so the strip shows on the other pages only -->
     <LbNotice kind="stale">
-      Meridian found few dated things in Life OS. You can look around with a sample week; it stays in Meridian and is cleared in one click.
-      {#snippet action()}<LbButton size="sm" onclick={() => meridian.loadSample()}>Load sample week</LbButton>{/snippet}
+      Few dated things in Life OS yet. Try a sample week; it stays in Meridian.
+      {#snippet action()}<LbButton size="sm" onclick={() => meridian.loadSample()}>Try with a sample week</LbButton>{/snippet}
     </LbNotice>
   {/if}
+
+  </div>
 
   <div class="lb-page" aria-busy={!meridian.ready}>
     {#if meridian.error}
@@ -115,18 +155,20 @@
     {/if}
   </div>
 
+  {#if footer}
   <footer class="lb-boundary-note">
     <span>Preview — Meridian data is stored separately on this device and is not part of Life OS backups.</span>
     <LbButton size="sm" variant="link" onclick={() => (meridian.aboutOpen = true)}>Export or clear Meridian data</LbButton>
-    <button type="button" class="lb-cheat-btn" bind:this={cheatAnchor} onclick={() => (meridian.cheatOpen = !meridian.cheatOpen)} aria-haspopup="dialog"><LbKey keys="?" /> All keys</button>
+    <button type="button" class="lb-cheat-btn" bind:this={cheatAnchor} data-lb-cheat onclick={() => (meridian.cheatOpen = !meridian.cheatOpen)} aria-haspopup="dialog"><LbKey keys="?" /> All keys</button>
   </footer>
+  {/if}
 
   <TimerPill variant="phone" />
   <CommandBar open={meridian.commandOpen} mode={meridian.commandMode} onclose={() => meridian.closeCommand()} />
-  <LbPopover open={meridian.cheatOpen} anchor={cheatAnchor} onclose={() => (meridian.cheatOpen = false)} label="Keyboard" width={320} align="end">
+  <LbPopover open={meridian.cheatOpen} anchor={cheatEl} onclose={() => (meridian.cheatOpen = false)} label="Keyboard" width={320} align="end">
     <div class="lb-cheat">
       <p class="lb-t">Keys</p>
-      <ul>{#each keyList as k, i (i)}<li><span>{k.label}</span><LbKey keys={k.key === ' ' ? 'Space' : k.key.split(' ').map((s) => (s.length === 1 ? s.toUpperCase() : s))} /></li>{/each}</ul>
+      <ul>{#each keyList as k, i (i)}<li><span>{k.label}</span><LbKey keys={k.caps} /></li>{/each}</ul>
       <div class="lb-lg"><LbLegend /></div>
     </div>
   </LbPopover>
@@ -157,7 +199,7 @@
     --lb-f-key:"Almanac Mono",Consolas,ui-monospace,monospace;
     --lb-u:4px; --lb-s1:4px; --lb-s2:8px; --lb-s3:12px; --lb-s4:16px; --lb-s5:24px; --lb-s6:32px;
     --lb-radius:0;
-    --lb-shadow-lift:4px 4px 0 rgba(20,29,24,.14); --lb-shadow-float:6px 6px 0 rgba(20,29,24,.12);
+    --lb-shadow-lift:4px 4px 0 rgba(20,29,24,.14); --lb-shadow-float:6px 6px 0 rgba(20,29,24,.12); --lb-shadow-float-l:-6px 6px 0 rgba(20,29,24,.12);
     --lb-ease:cubic-bezier(.2,0,0,1); --lb-ease-detent:cubic-bezier(.34,1.4,.64,1);
     --lb-d-snap:90ms; --lb-d-step:120ms; --lb-d-needle:180ms; --lb-d-panel:160ms; --lb-d-flap:45ms; --lb-d-print:600ms;
     --lb-z-grid:1; --lb-z-block:2; --lb-z-rail:3; --lb-z-now:6; --lb-z-fix:7; --lb-z-select:8; --lb-z-sticky:10; --lb-z-panel:12;
@@ -188,7 +230,7 @@
       --lb-a-home:#D27A6F; --lb-a-home-p:#523A35; --lb-a-mind:#8DA3AC; --lb-a-mind-p:#3D4647; --lb-a-buf:#8E968F; --lb-a-buf-p:#3D423F;
       --lb-a-work-t:#24323B; --lb-a-body-t:#263428; --lb-a-money-t:#3A3122; --lb-a-home-t:#3A2A27; --lb-a-mind-t:#2C3335; --lb-a-buf-t:#2C302D;
       --lb-buf-lived:#8E968F; --lb-buf-lived-bg:#2C302D;
-      --lb-shadow-lift:4px 4px 0 rgba(0,0,0,.45); --lb-shadow-float:6px 6px 0 rgba(0,0,0,.45);
+      --lb-shadow-lift:4px 4px 0 rgba(0,0,0,.45); --lb-shadow-float:6px 6px 0 rgba(0,0,0,.45); --lb-shadow-float-l:-6px 6px 0 rgba(0,0,0,.45);
       color-scheme: dark;
     }
   }
@@ -249,7 +291,7 @@
   :global(:root[data-labs][data-labs] .lb-root.lb-root ::selection) { background: var(--lb-page-3); color: var(--lb-ink); }
 
   /* ---------------------------------------------------------------- shell layout */
-  .lb-page { min-height: calc(100dvh - 48px - 34px); }
+  .lb-page { min-height: calc(100dvh - 48px - 34px - var(--lb-banner-h, 0px)); }
   .lb-error { padding: 12px 24px; color: var(--lb-ink); border-bottom: 1px solid var(--lb-rule); }
   .lb-boundary-note {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 34px; padding: 6px 24px; border-top: 1px solid var(--lb-rule);
@@ -257,9 +299,9 @@
   }
   .lb-cheat-btn { margin: 0 0 0 auto; padding: 0 4px; height: 24px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--lb-ink-3); font: inherit; cursor: pointer; }
   .lb-cheat-btn:hover { color: var(--lb-ink); }
-  .lb-cheat { padding: 4px 12px; }
+  .lb-cheat { display: flex; flex-direction: column; max-height: calc(100dvh - 96px); padding: 4px 12px; box-sizing: border-box; }
   .lb-cheat .lb-t { font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-2); }
-  .lb-cheat ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 50vh; overflow: auto; }
+  .lb-cheat ul { list-style: none; margin: 6px 0 0; padding: 0; min-height: 0; flex: 1 1 auto; overflow: auto; }
   .lb-cheat li { display: flex; justify-content: space-between; gap: 12px; min-height: 24px; align-items: center; border-bottom: 1px solid var(--lb-rule-2); }
   .lb-cheat .lb-lg { margin-top: 8px; }
   #lb-layer { position: relative; z-index: 30; }
@@ -270,4 +312,5 @@
     .lb-root.lb-timer-on .lb-boundary-note { padding-bottom: calc(62px + 44px + 16px + env(safe-area-inset-bottom)); }
     .lb-cheat-btn { display: none; }
   }
+  @media (max-width: 767px) { .lb-cheat .lb-t { font-size: 12px; } }
 </style>

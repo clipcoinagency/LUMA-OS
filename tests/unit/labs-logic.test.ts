@@ -213,7 +213,9 @@ describe('labs headline templates', () => {
     expect(h.rest).toBe(" 7h 10m planned in 8h 05m of open time. Rent ($1,250) leaves tomorrow, and after it you're $212 clear until payday.");
   });
   it('over, gentle, light, rest, blank', () => {
-    expect(headline({ ...base, plannedMin: 555, overMin: 70, reflowCount: 3, reflowTo: 'Fri' })).toMatchObject({ template: 'over', lead: 'Over by 1h 10m:', rest: ' 9h 15m planned in 8h 05m of open time. Reflow moves 3 flexible items to Fri.' });
+    expect(headline({ ...base, plannedMin: 555, overMin: 70, reflowMoved: 1, reflowSpill: 2, reflowTo: 'Fri' })).toMatchObject({ template: 'over', lead: 'Over by 1h 10m:', rest: ' 9h 15m planned in 8h 05m of open time. Reflow moves 1 later and spills 2 to Fri.' });
+    // a zero clause is left out (the same preview the Reflow popover shows)
+    expect(headline({ ...base, plannedMin: 555, overMin: 70, reflowMoved: 0, reflowSpill: 4, reflowTo: 'Sat' }).rest).toBe(' 9h 15m planned in 8h 05m of open time. Reflow spills 4 to Sat.');
     expect(headline({ ...base, status: 'sick', capacityMin: 120, plannedMin: 60, fixedCount: 1 }).rest).toBe(" capacity is 2h while you're sick. 1 thing is fixed; the rest can wait.");
     expect(headline({ ...base, plannedMin: 120, freeMin: 365, shelfFitCount: 4 })).toMatchObject({ template: 'light', rest: ' 6h 05m free. 4 Shelf items fit today.' });
     expect(headline({ ...base, restDay: true, firstFixed: 780, plannedMin: 300 })).toMatchObject({ template: 'rest', lead: 'Tuesday, rest day.', rest: ' Nothing fixed until 13:00.' });

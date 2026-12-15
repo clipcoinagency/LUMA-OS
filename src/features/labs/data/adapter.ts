@@ -121,6 +121,8 @@ export interface MoneyFacts {
   billsDue: { billId: string; name: string; date: DateKey; amountMinor: number; currency: string }[];
   /** income received in range (shown as "payday" money items) */
   income: { date: DateKey; amountMinor: number; note: string }[];
+  /** the figures come from the sample week (Meridian only), not from Life OS Finance */
+  sample?: boolean;
 }
 
 export interface LifeView {

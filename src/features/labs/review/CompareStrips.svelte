@@ -8,6 +8,7 @@
   import type { DayModel } from '../logic/day';
   import { verdictLabel, type DiffRow } from '../logic/diff';
   import { compressedPos } from '../logic/ribbon';
+  import { placeLabels } from '../today/sheet';
   import { fmtDayShort, fmtRange, hm, minutesOf, weekdayShort } from '../logic/time';
   const minuteOf = (iso: string): number => Math.floor(minutesOf(new Date(iso)));
 
@@ -26,7 +27,16 @@
     return LAB + compressedPos(m, nightEnd, 0.25) * plotW;
   };
   // vertical layout
-  const Y = { base: 24, tier1: 38, tier2: 52, plan: 60, planH: 40, lived: 120, livedH: 40, h: 166 } as const;
+  const Y = { base: 24, tier1: 38, tier2: 52, plan: 60, planH: 40, lived: 120, livedH: 40, under: 182, h: 202 } as const;
+  /** approximate glyph width (px) of the strip's titles: 12/600 lived, 11/400 plan */
+  const CH = $derived(narrow ? 6.6 : 6.3);
+  const CH_PLAN = $derived(narrow ? 6.2 : 5.6);
+  /** the title as it fits in `room` px: whole, cut with an ellipsis, or null when fewer than 6 characters would show */
+  const fitText = (t: string, room: number, ch: number): string | null => {
+    const n = Math.floor(room / ch);
+    if (t.length <= n) return t;
+    return n >= 6 ? `${t.slice(0, n - 1).trimEnd()}…` : null;
+  };
 
   const hours = $derived.by(() => {
     const out: { m: number; label: boolean }[] = [];
@@ -59,6 +69,15 @@
     return out.sort((a, b) => a.x0 - b.x0);
   });
 
+  /** lived titles that don't fit inside their block go under the strip like the Day Strip's (two tiers, ink-4 leaders);
+   *  one that fits in neither tier is dropped (the Ledger lists every item) */
+  const under = $derived.by(() => {
+    const c = livedBoxes.filter((b) => b.area !== 'buffer' && fitText(b.title, b.x1 - b.x0 - 10, CH) === null)
+      .map((b) => ({ id: b.id + b.x0, x: Math.max(LAB, (b.x0 + b.x1) / 2 - 2), w: b.title.length * CH + 6, title: b.title, mid: (b.x0 + b.x1) / 2 }));
+    const tiers = placeLabels(c, { tiers: 2, gap: 8, maxX: LAB + plotW });
+    return c.filter((l) => tiers.has(l.id)).map((l) => ({ ...l, tier: tiers.get(l.id)! }));
+  });
+
   /** diagonals from the planned slot to where it was lived (or moved to) */
   const links = $derived.by(() => {
     const out: { x0: number; x1: number }[] = [];
@@ -78,18 +97,22 @@
       .sort((a, b) => a.x - b.x);
     const end = [-Infinity, -Infinity];
     const out: { x: number; y: number; text: string; soft: boolean }[] = [];
+    const nx = nowXRaw();
     for (const c of changed) {
       const wpx = c.text.length * (narrow ? 6.2 : 5.6) + 6;
-      const t = c.x >= end[0]! ? 0 : c.x >= end[1]! ? 1 : -1;
+      // keep at least 6px clear of the now needle: step to its right (or left when there is no room)
+      let lx = Math.min(c.x, LAB + plotW - wpx);
+      if (nx !== null && lx < nx + 6 && lx + wpx > nx - 6) lx = nx + 6 + wpx <= LAB + plotW ? nx + 6 : nx - 6 - wpx;
+      const t = lx >= end[0]! ? 0 : lx >= end[1]! ? 1 : -1;
       if (t < 0) continue;
-      end[t] = c.x + wpx;
-      out.push({ x: Math.min(c.x, LAB + plotW - wpx), y: t === 0 ? Y.tier2 : Y.tier1, text: c.text, soft: c.soft });
+      end[t] = lx + wpx;
+      out.push({ x: lx, y: t === 0 ? Y.tier2 : Y.tier1, text: c.text, soft: c.soft });
     }
     return out;
   });
 
-  const nowX = $derived(day.isToday && !day.closed && nowMin >= (narrow ? 360 : 0) ? x(nowMin) : null);
-  const fits = (b: Box, min = 34) => b.x1 - b.x0 >= min;
+  const nowXRaw = () => (day.isToday && !day.closed && nowMin >= (narrow ? 360 : 0) ? x(nowMin) : null);
+  const nowX = $derived(nowXRaw());
 </script>
 
 <div class="lb-cs" class:lb-cs-narrow={narrow} bind:clientWidth={w}>
@@ -125,9 +148,7 @@
     {#each planBoxes as b (b.id)}
       <g class="lb-a-{b.area}">
         <rect class="lb-cs-plan" x={b.x0 + 0.75} y={Y.plan + 0.75} width={Math.max(1, b.x1 - b.x0 - 1.5)} height={Y.planH - 1.5}><title>{b.title} · planned {b.range}</title></rect>
-        {#if fits(b)}
-          <svg x={b.x0 + 4} y={Y.plan} width={Math.max(0, b.x1 - b.x0 - 8)} height={Y.planH} overflow="hidden"><text class="lb-cs-t lb-cs-tplan" x="0" y="15">{b.title}</text></svg>
-        {/if}
+        {#if fitText(b.title, b.x1 - b.x0 - 8, CH_PLAN)}<text class="lb-cs-t lb-cs-tplan" x={b.x0 + 4} y={Y.plan + 15}>{fitText(b.title, b.x1 - b.x0 - 8, CH_PLAN)}</text>{/if}
       </g>
     {/each}
     {#if !snapshot}<text class="lb-cs-none" x={LAB + 8} y={Y.plan + 24}>No plan was set{day.isToday ? ' today' : ' that day'}, so only lived time is drawn.</text>{/if}
@@ -144,10 +165,14 @@
         {:else}
           <rect class="lb-cs-ahead" class:lb-cs-flex={b.kind === 'flex'} x={b.x0 + 0.5} y={Y.lived + 0.5} width={Math.max(1, b.x1 - b.x0 - 2)} height={Y.livedH - 1} />
         {/if}
-        {#if fits(b) && b.area !== 'buffer'}
-          <svg x={b.x0 + (b.pressed ? 6 : 4)} y={Y.lived} width={Math.max(0, b.x1 - b.x0 - 10)} height={Y.livedH} overflow="hidden"><text class="lb-cs-t" class:lb-cs-ton={b.kind === 'lived' && !b.pressed} x="0" y="15">{b.title}</text></svg>
-        {/if}
+        {#if b.area !== 'buffer' && fitText(b.title, b.x1 - b.x0 - 10, CH)}<text class="lb-cs-t" class:lb-cs-ton={b.kind === 'lived' && !b.pressed} x={b.x0 + (b.pressed ? 6 : 4)} y={Y.lived + 15}>{fitText(b.title, b.x1 - b.x0 - 10, CH)}</text>{/if}
       </g>
+    {/each}
+    <!-- lived titles too long for their block: under the strip, two tiers, ink-4 leaders -->
+    {#each under as l (l.id)}
+      {@const ty = Y.under + l.tier * 14}
+      <line class="lb-cs-lead" x1={l.mid} y1={Y.lived + Y.livedH} x2={l.mid} y2={ty - 9} />
+      <text class="lb-cs-u" x={l.x} y={ty}>{l.title}</text>
     {/each}
     <!-- verdict labels -->
     {#each labels as l, i (i)}<text class="lb-cs-v" class:lb-cs-vsoft={l.soft} x={l.x} y={l.y}>{l.text}</text>{/each}
@@ -183,6 +208,8 @@
   .lb-cs-t { fill: var(--lb-ink); font: 600 12px var(--lb-f-ui); }
   .lb-cs-tplan { fill: var(--lb-ink-2); font-weight: 400; font-size: 11px; }
   .lb-cs-ton { fill: var(--lb-on-ink); }
+  .lb-cs-lead { stroke: var(--lb-ink-4); stroke-width: 1px; }
+  .lb-cs-u { fill: var(--lb-ink-2); font: 400 11px var(--lb-f-ui); }
   .lb-cs-none { fill: var(--lb-ink-3); font: 400 12px var(--lb-f-ui); }
   /* plan → lived: the course departs (§1, rule 3) */
   .lb-cs-link { stroke: var(--lb-course); stroke-width: 1px; }
@@ -199,6 +226,6 @@
   .lb-cs-fix { fill: var(--lb-sheet); stroke: var(--lb-course); stroke-width: 1.5px; }
   .lb-cs-fixdot { fill: var(--lb-course); }
   /* phone: no SVG text under 12px (§2.4) */
-  .lb-cs-narrow :is(.lb-cs-hr, .lb-cs-v, .lb-cs-t, .lb-cs-tplan, .lb-cs-none) { font-size: 12px; }
+  .lb-cs-narrow :is(.lb-cs-hr, .lb-cs-v, .lb-cs-t, .lb-cs-tplan, .lb-cs-none, .lb-cs-u) { font-size: 12px; }
   .lb-cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

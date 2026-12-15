@@ -66,13 +66,18 @@
   const rightIn = $derived(mode === 'phone' ? 16 : 4);
   const slipped = $derived(blocks.filter((b) => b.state === 'skipped'));
   const slipLane = $derived(mode !== 'days' && slipped.length > 0);
-  const areaW = $derived(slipLane ? `68% - ${rail}px` : `100% - ${rail + rightIn}px`);
+  // Day zoom always keeps the 32% right lane (slips, notes): a block never spans the whole sheet like a generic calendar
+  const areaW = $derived(slipLane || mode === 'day' ? `68% - ${rail}px` : `100% - ${rail + rightIn}px`);
   const boxes = $derived(blocks.filter((b) => !(b.state === 'skipped' && (mode !== 'days' || !plan.length))));
   const lay = $derived(layoutColumn(boxes.map((b) => ({ id: b.item.id, start: b.start, end: b.end })), { origin: from, pxPerMin, minBoxPx: 22 }));
   const byId = $derived(new Map(boxes.map((b) => [b.item.id, b])));
   const pins = $derived(lay.filter((l) => l.pin));
   const pinLabels = $derived(stackPins(pins.map((p) => ({ id: p.id, y: p.top })), { gapPx: 16, windowPx: 48, maxGroup: 3 }));
   const labelled = $derived(width >= 90);
+  // Show: Plan — the snapshot laid out like live blocks: lanes, and a pin below 22px with the same label stacking
+  const planLay = $derived(layoutColumn(plan.map((p) => ({ id: p.itemId, start: p.start, end: p.end })), { origin: from, pxPerMin, minBoxPx: 22 }));
+  const planById = $derived(new Map(plan.map((p) => [p.itemId, p])));
+  const planPins = $derived(stackPins(planLay.filter((l) => l.pin).map((l) => ({ id: l.id, y: l.top })), { gapPx: 16, windowPx: 48, maxGroup: 3 }));
   const boxStyle = (lane: number, lanes: number, top: number, h: number) =>
     `top:${top}px;height:${h}px;left:calc(${rail}px + (${areaW}) * ${lane} / ${lanes});width:calc((${areaW}) / ${lanes} - ${lanes > 1 ? 2 : 0}px)`;
   const moving = $derived(new Set(reflowMoves.map((m) => m.id)));
@@ -97,11 +102,24 @@
   // a pin label sits centred on its line; when a box ends just above the line (its meta line would be covered) and
   // there is room below, the label drops under the line instead
   const boxSpans = $derived(lay.filter((l) => !l.pin).map((l) => ({ top: l.top, bottom: l.top + l.height })));
-  const labelTop = (labelY: number, lineY: number): number => {
-    const coversAbove = boxSpans.some((b) => b.top < labelY && b.bottom > labelY - 8);
-    const roomBelow = !boxSpans.some((b) => b.top >= labelY && b.top < labelY + 15);
-    return coversAbove && roomBelow ? labelY - lineY + 1 : labelY - lineY - 7;
-  };
+  // labels within 16px of each other form a stack (§5.12): stacked labels sit centred on their lines, 16px apart (a
+  // dropped label would sit on the next pin's line). A lone pin's label drops under its line when a box ends just above.
+  const dropOf = $derived.by(() => {
+    const m = new Map<string, boolean>();
+    const groups: (typeof pinLabels)[] = [];
+    for (const pl of pinLabels) {
+      const g = groups[groups.length - 1];
+      if (g && pl.labelY - g[g.length - 1]!.labelY <= 16) g.push(pl); else groups.push([pl]);
+    }
+    for (const g of groups) {
+      const pl = g[0]!;
+      const coversAbove = boxSpans.some((b) => b.top < pl.labelY && b.bottom > pl.labelY - 8);
+      const roomBelow = !boxSpans.some((b) => b.top >= pl.labelY && b.top < pl.labelY + 15);
+      for (const x of g) m.set(x.ids.join(), g.length === 1 && coversAbove && roomBelow);
+    }
+    return m;
+  });
+  const labelTop = (key: string, labelY: number, lineY: number): number => (dropOf.get(key) ? labelY - lineY + 1 : labelY - lineY - 7);
 </script>
 
 <div
@@ -153,10 +171,20 @@
   {/if}
 
   <!-- Show: Plan — every snapshot item as a dotted course outline -->
-  {#each plan as p (p.itemId)}
-    <div class="lb-ghost-plan" style="top:{y(p.start)}px;height:{Math.max(18, (p.end - p.start) * pxPerMin)}px;left:calc({rail}px);width:calc({areaW})" aria-hidden="true">
-      <span>{p.title}</span>
+  {#each planLay.filter((l) => !l.pin) as l (l.id)}
+    {@const p = planById.get(l.id)!}
+    <div class="lb-ghost-plan" style={boxStyle(l.lane, l.lanes, l.top, l.height)} aria-hidden="true">
+      <span class="lb-gp-ttl">{p.title}</span>{#if l.height >= 36}<span class="lb-gp-m">Plan {fmtRange(p.start, p.end)}</span>{/if}
     </div>
+  {/each}
+  {#each planPins as pl (pl.ids.join())}
+    {@const p = planById.get(pl.ids[0]!)}
+    {#if p}
+      <div class="lb-ghost-pin" style="top:{pl.y}px;left:{rail}px;width:calc({areaW})" aria-hidden="true">
+        {#if pl.labelY !== pl.y}<i class="lb-pin-lead" style="height:{pl.labelY - pl.y}px"></i>{/if}
+        {#if labelled}<span class="lb-pin-label" style="top:{pl.labelY - pl.y - 7}px">{pl.collapsed ? `${hm(p.start)} +${pl.ids.length} short items` : `${hm(p.start)} ${p.title}`}</span>{/if}
+      </div>
+    {/if}
   {/each}
 
   <!-- course brackets: the plan, drawn once and only where the lived day departed from it (§5.9) -->
@@ -204,8 +232,8 @@
           aria-label="{b.item.title}, {b.item.end === null || b.item.end <= b.item.start! ? hm(b.start) : fmtRange(b.start, b.end, true)}, {b.state.replace('ahead-', '')}" onclick={() => onselect(b.item.id)}>
           <i class="lb-pin-line"></i><i class="lb-pin-sq"></i>
           {#if labelled}
-            {#if pl.labelY !== pl.y}<i class="lb-pin-lead" style="height:{pl.labelY - pl.y}px"></i>{/if}
-            <span class="lb-pin-label" style="top:{labelTop(pl.labelY, pl.y)}px">{hm(b.start)} {b.item.title}{b.item.end !== null && b.item.end > b.item.start! ? ` · ${fmtDur(b.end - b.start)}` : ''}</span>
+            {#if pl.labelY !== pl.y}<i class="lb-pin-lead" style="height:{pl.labelY - pl.y + (dropOf.get(pl.ids.join()) ? 8 : 0)}px"></i>{/if}
+            <span class="lb-pin-label" style="top:{labelTop(pl.ids.join(), pl.labelY, pl.y)}px">{hm(b.start)} {b.item.title}{b.item.end !== null && b.item.end > b.item.start! ? ` · ${fmtDur(b.end - b.start)}` : ''}</span>
           {/if}
         </button>
       {/if}
@@ -244,6 +272,7 @@
   <!-- now needle: 1.5px course on today, 1px dotted on the other visible days -->
   {#if nowMin >= from && nowMin <= to}
     <i class="lb-now" class:lb-now-today={model.isToday} style="top:{y(nowMin)}px" aria-hidden="true"></i>
+    {#if model.isToday}<i class="lb-now-mark" style="top:{y(nowMin)}px;width:{rail}px" aria-hidden="true"></i>{/if}
   {/if}
 
   <!-- dragging: landing shadow + lifted card (clipped to this column by its overflow) -->
@@ -300,9 +329,14 @@
   .lb-skipbr::before { top: 0; }
   .lb-skipbr::after { bottom: 0; }
   .lb-ghost-plan {
-    position: absolute; z-index: 2; box-sizing: border-box; padding: 2px 6px 2px 8px; border: 1px dotted var(--lb-course); pointer-events: none;
-    font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    position: absolute; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; padding: 3px 6px 3px 8px;
+    border: 1px dotted var(--lb-course); background: var(--lb-sheet); pointer-events: none; overflow: hidden;
   }
+  .lb-gp-ttl { font: 600 12px/1.25 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-gp-m { font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-course); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-col-ph .lb-gp-m, .lb-col-ph .lb-gp-ttl { font-size: 12.5px; }
+  .lb-ghost-pin { position: absolute; z-index: 3; height: 0; border-top: 1.5px dotted var(--lb-course); pointer-events: none; }
+  .lb-ghost-pin .lb-pin-label { color: var(--lb-ink-2); }
   .lb-slip {
     position: absolute; z-index: 2; right: 4px; width: calc(32% - 8px); box-sizing: border-box; display: flex; flex-direction: column; gap: 1px;
     margin: 0; padding: 3px 6px; border: 1px dotted var(--lb-ink-4); border-radius: 0; background: var(--lb-sheet); box-shadow: none; cursor: pointer;
@@ -341,11 +375,14 @@
   .lb-leader { position: absolute; z-index: 4; width: 1px; background: var(--lb-course); pointer-events: none; }
 
   /* now (course = now) */
+  /* the needle runs UNDER the blocks (it never strikes a title through); on today a short course mark stays on top in
+     the rail, so where now is reads even across a block */
   .lb-now {
-    position: absolute; left: 0; right: 0; z-index: 6; height: 0; border-top: 1px dotted var(--lb-course); pointer-events: none;
+    position: absolute; left: 0; right: 0; z-index: 1; height: 0; border-top: 1px dotted var(--lb-course); pointer-events: none;
     transition: top var(--lb-d-needle) var(--lb-ease-detent);
   }
   .lb-now-today { border-top: 1.5px solid var(--lb-course); }
+  .lb-now-mark { position: absolute; left: 0; z-index: 6; height: 0; border-top: 2px solid var(--lb-course); margin-top: -0.25px; pointer-events: none; transition: top var(--lb-d-needle) var(--lb-ease-detent); }
 
   /* landing shadow (§3.6 landing pattern; course = where it lands, an attention mark) */
   .lb-landing {

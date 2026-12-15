@@ -15,7 +15,7 @@
     {:else}
       {#each items as e, i (i)}
         <figure class="lb-e">
-          <figcaption>{fmtDateMedium(e.date)} · {e.source}</figcaption>
+          <figcaption>{fmtDateMedium(e.date)} · {e.source}{e.sample ? ' · sample' : ''}</figcaption>
           <blockquote>{e.quoted ? `"${e.text}"` : e.text}</blockquote>
         </figure>
       {/each}
@@ -23,7 +23,7 @@
   </section>
 {:else if items[0]}
   <figure class="lb-e lb-ph">
-    <figcaption>Echo · {fmtDateMedium(items[0].date)} · {items[0].source}</figcaption>
+    <figcaption>Echo · {fmtDateMedium(items[0].date)} · {items[0].source}{items[0].sample ? ' · sample' : ''}</figcaption>
     <blockquote>{items[0].quoted ? `"${items[0].text}"` : items[0].text}</blockquote>
   </figure>
 {/if}

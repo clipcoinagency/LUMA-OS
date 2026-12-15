@@ -6,6 +6,8 @@
 //              placement, so it shows on the Shelf as carried once its date has passed; anything else (sample items)
 //              becomes a carried Shelf item and is marked skipped on this day
 //   Drop     → a Meridian Shelf item is dropped; anything else is marked skipped here (a task stays open in Life OS)
+// Rows still ahead (their time has not come yet) are never shelved or marked skipped: they move only to the target day.
+// An item that already has a Shelf row carried from it never gets a second one.
 import type { DateKey } from '../types';
 import { meridian } from '../data/store.svelte';
 import { landingSlot, type CarryChoice, type CarryRow } from './close';
@@ -22,6 +24,8 @@ export async function applyCarry(rows: CarryRow[], choices: Map<string, CarryCho
       const ok = await meridian.move(it, target, slot.start, slot.end);
       if (ok) { n.tomorrow++; continue; }
     }
+    // still ahead: it may move to the target day, but it is never shelved, dropped or marked skipped
+    if (r.why === 'ahead') continue;
     if (c === 'shelf' || c === 'tomorrow') {
       if (isShelf) {
         await meridian.unschedule(it);
@@ -29,7 +33,7 @@ export async function applyCarry(rows: CarryRow[], choices: Map<string, CarryCho
       } else if (it.sourceKind === 'task') {
         if (it.placementId) await meridian.unschedule(it);
       } else {
-        await meridian.addShelf(it.title, { title: it.title, area: it.area, durationMin: r.durMin, group: 'carried', sample: it.sample });
+        if (!meridian.shelf.some((s) => s.from === it.id)) await meridian.addShelf(it.title, { title: it.title, area: it.area, durationMin: r.durMin, group: 'carried', sample: it.sample, from: it.id });
         await meridian.setSkipped(it, true);
       }
       n.shelf++;

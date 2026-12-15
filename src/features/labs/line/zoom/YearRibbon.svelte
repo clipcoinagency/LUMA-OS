@@ -69,6 +69,11 @@
     });
   }
   const model = $derived(src && src.year === year ? modelFor(year, src.data) : null);
+  // §5.28: fewer than 7 closed days — the ribbon area says how stripes print (over the unsurveyed pattern when nothing
+  // has been lived yet either; over the drawn ribbon otherwise, so sample or lived time stays visible)
+  const closedN = $derived(model ? model.days.filter((d) => d.closed).length : 0);
+  const yearEmpty = $derived(!!model && closedN < 7 && year <= Number(meridian.today.slice(0, 4)));
+  const closeToday = () => meridian.go('review');
   const cur = $derived(src?.data.currency ?? 'USD');
   const money = (m: number) => fmtMoney(m, cur);
   const n = $derived(model?.dates.length ?? 365);
@@ -364,6 +369,14 @@
           <canvas bind:this={overlayEl} class="lb-cv lb-ov" aria-hidden="true"></canvas>
           {#if timeLens(lens)}<span class="lb-noon" aria-hidden="true" style:top="{compressedPos(720) * ribbonH}px">noon</span>{/if}
           {#if !model}<span class="lb-reading">{loadError ?? `Reading ${year}…`}</span>{/if}
+          {#if yearEmpty}
+            <div class="lb-yempty" class:lb-yempty-fill={model!.surveyed < 7}>
+              <div class="lb-yempty-box" role="note">
+                <p>Stripes print when you close a day. {closedN} closed so far.</p>
+                <LbButton size="sm" key="C" onclick={closeToday}>Close today</LbButton>
+              </div>
+            </div>
+          {/if}
           {#if hover && hoverText}<span class="lb-hovertag" aria-hidden="true" style:left="{hoverLeft}px">{hoverText}</span>{/if}
         </div>
       </div>
@@ -467,6 +480,14 @@
           <canvas bind:this={overlayEl} class="lb-cv lb-ov" aria-hidden="true"></canvas>
           {#if hereX !== null && model}<span class="lb-phere" style:top="{model.todayIx * 2}px">{fmtDayShort(model.dates[model.todayIx]!)} · you are here</span>{/if}
           {#if !model}<span class="lb-reading">{loadError ?? `Reading ${year}…`}</span>{/if}
+          {#if yearEmpty}
+            <div class="lb-yempty" class:lb-yempty-fill={model!.surveyed < 7}>
+              <div class="lb-yempty-box" role="note">
+                <p>Stripes print when you close a day. {closedN} closed so far.</p>
+                <LbButton size="sm" key="C" onclick={closeToday}>Close today</LbButton>
+              </div>
+            </div>
+          {/if}
         </div>
       </div>
     </div>
@@ -619,6 +640,10 @@
   .lb-break { position: absolute; right: -6px; transform: translateY(-50%); font: 600 11px/1 var(--lb-f-ui); color: var(--lb-ink-2); background: var(--lb-page); padding: 1px 0; letter-spacing: -.1em; }
   .lb-ribbon { position: relative; height: 100%; cursor: crosshair; box-shadow: inset 0 0 0 1px var(--lb-ink); outline-offset: 2px; }
   .lb-cv { display: block; }
+  .lb-yempty { position: absolute; inset: 1px; display: grid; place-items: center; pointer-events: none; }
+  .lb-yempty-fill { background: radial-gradient(circle at 1.5px 1.5px, var(--lb-ink-4) .75px, transparent 1px) 0 0 / 6px 6px, var(--lb-sheet); }
+  .lb-yempty-box { display: grid; justify-items: start; gap: 10px; max-width: min(360px, calc(100% - 32px)); padding: 16px 18px; border: 1px solid var(--lb-ink); outline: 1px solid var(--lb-rule); outline-offset: -4px; background: var(--lb-sheet); pointer-events: auto; }
+  .lb-yempty-box p { margin: 0; font: 400 13px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-ov { position: absolute; left: 0; top: 0; pointer-events: none; }
   .lb-noon { position: absolute; right: 6px; transform: translateY(-115%); font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); background: var(--lb-sheet); padding: 0 3px; pointer-events: none; }
   .lb-reading { position: absolute; left: 16px; top: 40%; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
@@ -763,4 +788,8 @@
   .lb-phone .lb-rows li, .lb-phone .lb-hbars li { min-height: 32px; font-size: 13.5px; }
   .lb-phone .lb-tbtn { height: 44px; font-size: 13.5px; }
   .lb-phone .lb-tables:not(.lb-sr) { grid-template-columns: 1fr; overflow-x: auto; }
+  /* phone: nothing under 12px */
+  @media (max-width: 767px) {
+    .lb-figs dt, .lb-pfigs dt, .lb-stat h3 small, .lb-kcol small, .lb-yfoot, .lb-legend, .lb-slabels span, .lb-note, .lb-noteempty, .lb-here, .lb-tables table, .lb-tables thead th { font-size: 12px; }
+  }
 </style>

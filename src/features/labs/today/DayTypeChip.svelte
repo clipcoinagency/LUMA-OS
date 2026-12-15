@@ -3,7 +3,8 @@
   // sets it for this date only (Meridian rhythm). The four starter types are saved into Meridian the first time one is
   // picked. Nothing here touches Life OS.
   import type { DateKey, DayType } from '../types';
-  import { meridian } from '../data/store.svelte';
+  import { DAY_TYPE_STARTERS, STANDARD_DAY, meridian } from '../data/store.svelte';
+  import { weekday } from '../../../lib/util/dates';
   import { fmtDur } from '../logic/time';
   import LbPopover from '../ui/LbPopover.svelte';
 
@@ -11,12 +12,7 @@
   let open = $state(false);
   let btn: HTMLButtonElement | undefined = $state();
 
-  const STARTERS: Omit<DayType, 'updatedAt'>[] = [
-    { id: 'dt_office', name: 'Office day', capacityMin: 485, defaultFor: [], frame: [] },
-    { id: 'dt_home', name: 'Home day', capacityMin: 420, defaultFor: [], frame: [] },
-    { id: 'dt_light', name: 'Light day', capacityMin: 240, defaultFor: [], frame: [] },
-    { id: 'dt_rest', name: 'Rest day', capacityMin: 120, defaultFor: [], frame: [] },
-  ];
+  const STARTERS: Omit<DayType, 'updatedAt'>[] = DAY_TYPE_STARTERS;
   const current = $derived(meridian.dayTypeOn(date));
   const options = $derived.by(() => {
     const saved = meridian.dayTypes.map((t) => ({ id: t.id, name: t.name, capacityMin: t.capacityMin, starter: null as Omit<DayType, 'updatedAt'> | null }));
@@ -27,7 +23,9 @@
   async function pick(o: (typeof options)[number] | null) {
     open = false;
     if (o?.starter) await meridian.saveDayType(o.starter);
-    await meridian.setDayType(date, o ? o.id : null);
+    // a weekend is a Rest day by default, so "Standard day" there is an explicit choice
+    const wd = weekday(date);
+    await meridian.setDayType(date, o ? o.id : wd === 0 || wd === 6 ? STANDARD_DAY : null);
   }
 </script>
 
@@ -55,6 +53,7 @@
   }
   .lb-dt:hover { background: var(--lb-page-2); }
   .lb-phone { height: 32px; font-size: 13px; padding: 0 10px; }
+  .lb-phone .lb-car { font-size: 12px; }
   .lb-car { font-size: 11px; line-height: 1; color: var(--lb-ink-2); }
   .lb-on { flex: none; width: 7px; height: 7px; border: 1px solid var(--lb-rule); }
   .lb-on.lb-sel { background: var(--lb-ink); border-color: var(--lb-ink); }

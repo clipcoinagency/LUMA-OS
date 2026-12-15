@@ -166,10 +166,11 @@ describe('labs today: carried over', () => {
   const yItems = [item('read', 1260, 1305, { date: Y, skipped: true }), item('fixed', 600, 660, { date: Y, skipped: true, movable: false }), item('ok', 540, 600, { date: Y })];
   const yesterday = buildDay({ date: Y, today: D, nowMin: 640, items: yItems, lived: [span('ok', 540, 600, Y)], snapshot: null, baseCapacityMin: 485, wake: 400, sleep: 1395 });
   const cand = (id: string, due: string | null, kind: 'carried' | 'task' = 'carried'): ShelfCandidate => ({ itemId: `task:${id}`, taskId: id, title: id, area: 'work', durationMin: 10, priority: false, kind, dueDate: due as never, createdOn: '2026-12-01' });
-  const shelf = (id: string, group: ShelfItem['group'], extra: Partial<ShelfItem> = {}): ShelfItem => ({ id, title: id, raw: id, area: 'home', durationMin: 20, group, priority: false, flexible: true, createdAt: '2026-12-15T08:00:00Z', updatedAt: '', ...extra });
+  const shelf = (id: string, group: ShelfItem['group'], extra: Partial<ShelfItem> = {}): ShelfItem => ({ id, title: id, raw: id, area: 'home', durationMin: 20, group, priority: false, flexible: true, createdAt: '2026-12-12T08:00:00Z', updatedAt: '', ...extra });
 
-  it('collects skipped movable blocks, overdue tasks and carried Shelf items', () => {
-    const rows = carriedRows({ date: D, yesterday, cands: [cand('t1', Y), cand('t2', D), cand('t3', null, 'task')], shelf: [shelf('s1', 'carried'), shelf('s2', 'manual'), shelf('s3', 'carried', { dropped: true })] });
+  it('collects skipped movable blocks, overdue tasks and carried Shelf items (only those put on the Shelf before the day)', () => {
+    const madeToday = new Date(2026, 11, 15, 9, 0).toISOString();
+    const rows = carriedRows({ date: D, yesterday, cands: [cand('t1', Y), cand('t2', D), cand('t3', null, 'task')], shelf: [shelf('s1', 'carried'), shelf('s2', 'manual'), shelf('s3', 'carried', { dropped: true }), shelf('s4', 'carried', { createdAt: madeToday })] });
     expect(rows.map((r) => [r.kind, r.id])).toEqual([['line', 'read'], ['task', 'task:t1'], ['shelf', 's1']]);
     expect(rows[0]!.sub).toBe('Skipped Mon 21:00');
     expect(rows[0]!.min).toBe(45);

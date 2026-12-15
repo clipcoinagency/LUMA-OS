@@ -10,9 +10,11 @@
   import LbKey from './LbKey.svelte';
   import LbPopover from './LbPopover.svelte';
   import LbAbout from './LbAbout.svelte';
+  import { shelfCount as unplacedCount } from '../shelf/place.svelte';
 
   let previewBtn: HTMLButtonElement | undefined = $state();
-  const shelfCount = $derived(meridian.shelf.length + (meridian.life?.shelf.length ?? 0));
+  // the same unplaced count the Shelf list shows (placed Shelf items are not on the Shelf)
+  const shelfCount = $derived(unplacedCount());
   const closeDue = $derived(meridian.nowMin >= meridian.prefs.closeMin && !meridian.rhythmOn(meridian.today)?.closedAt);
   const tabs = $derived<{ id: LabsPage; label: string; sub: string; phoneSub: string; key: string }[]>([
     { id: 'today', label: 'Today', sub: '', phoneSub: 'Sheet', key: 'T' },
@@ -41,7 +43,7 @@
     <span class="lb-ph">Search, add or go to a date…</span><LbKey keys={['Ctrl', 'K']} />
   </button>
   <TimerPill variant="bar" />
-  <button type="button" class="lb-exit" onclick={exitLabs} title="Ctrl Shift L" aria-label="Exit to Life OS">← Exit<span class="lb-exit-long"> to Life OS</span></button>
+  <button type="button" class="lb-exit" onclick={exitLabs} title="Ctrl Shift L" aria-label="Exit to Life OS">← Exit<span class="lb-exit-long">{' '}to Life OS</span></button>
 </header>
 
 <header class="lb-top">
@@ -73,6 +75,11 @@
   .lb-name { font: 600 16px/1 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-tag { margin: 0; padding: 1px 4px; border: 1px solid var(--lb-rule); border-radius: 0; background: none; color: var(--lb-ink-3); font: 400 11px/1.2 var(--lb-f-ui); cursor: pointer; box-shadow: none; }
   .lb-tag:hover { color: var(--lb-ink); border-color: var(--lb-ink-2); }
+  /* phone: 12px, and a 44×44 hit area around the small tag */
+  @media (max-width: 767px) {
+    .lb-tag { position: relative; font-size: 12px; }
+    .lb-tag::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  }
   .lb-tabs { display: flex; align-items: stretch; }
   .lb-tab {
     position: relative; display: flex; align-items: center; gap: 6px; padding: 0 16px; color: var(--lb-ink-2); font: 400 14px/1 var(--lb-f-ui); text-decoration: none;

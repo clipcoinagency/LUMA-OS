@@ -147,13 +147,13 @@ try {
 
   // ---------------------------------------------------------------- 4. sample week, About, boundary note
   check(await page.getByText('not part of Life OS backups').first().isVisible(), 'The backups boundary note is shown');
-  const offer = page.getByRole('button', { name: 'Load sample week' });
+  const offer = page.getByRole('button', { name: 'Try with a sample week' }).first();
   check(await offer.isVisible(), 'A blank workspace is offered the sample week');
   await offer.click();
   await page.getByText('Sample week.').waitFor();
   check(await page.getByRole('button', { name: 'Clear sample' }).isVisible(), 'Sample banner: "Nothing here is yours" with Clear sample');
   await page.getByRole('button', { name: 'Clear sample' }).click();
-  await page.getByRole('button', { name: 'Load sample week' }).waitFor();
+  await page.getByRole('button', { name: 'Try with a sample week' }).first().waitFor();
   check(!(await page.getByText('Sample week.').isVisible()), 'Clear sample removes it in one click');
   await page.locator('.lb-bar .lb-tag').click();
   const about = page.getByRole('dialog', { name: 'About Meridian' });
@@ -356,7 +356,7 @@ await ctx.close();
 
     // sample week: pointer drag onto the Line
     await page.goto(`${base}#/labs/line`);
-    await page.getByRole('button', { name: 'Load sample week' }).click();
+    await page.getByRole('button', { name: 'Try with a sample week' }).first().click();
     await page.getByText('Sample week.').waitFor();
     await page.locator('.lb-dh.lb-dh-today').first().waitFor();
     await focusRoot();
@@ -430,7 +430,7 @@ await ctx.close();
     await page.setViewportSize({ width: 1440, height: 900 });
     await hash('#/labs/today');
     await page.getByRole('button', { name: 'Clear sample' }).click();
-    await page.getByRole('button', { name: 'Load sample week' }).waitFor();
+    await page.getByRole('button', { name: 'Try with a sample week' }).first().waitFor();
     const left = await labsStore('placements');
     check(left.every((p) => !p.sample) && left.length > 0, 'Clear sample removes the sample and keeps your own placements', String(left.length));
   } catch (e) {

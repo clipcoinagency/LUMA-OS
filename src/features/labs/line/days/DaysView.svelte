@@ -51,6 +51,9 @@
   const points = $derived(models.map((m) => pointBlocks(m.untimed, nowMin, m)));
   const show = $derived<ShowMode>(meridian.prefs.show);
   const lens = $derived(meridian.prefs.lens);
+  // the Money lens with no Finance data: blocks keep their normal styles (nothing to show money against) and one line says why
+  const noMoney = $derived(lens === 'money' && !meridian.life?.money.financeActive);
+  const colLens = $derived(noMoney ? 'time' : lens);
   const curve = $derived(meridian.energy.curve);
   const range = $derived(gridRange(meridian.prefs.wakeMin, meridian.prefs.sleepMin,
     models.flatMap((m, i) => [...m.blocks, ...points[i]!].map((b) => ({ start: b.start, end: b.end })))));
@@ -85,7 +88,15 @@
       const s = scroller;
       if (!s) return;
       const view = s.clientHeight - headH;
-      if (zoomMemory.anchorMin !== null && zoomMemory.offsetPx !== null) {
+      // Day zoom and the phone open on now (or the selected block) at 30% of what is visible — on the phone, of what
+      // shows above the Shelf's 196px peek — never on the first hour of the waking day
+      const sel = meridian.selection ? meridian.item(meridian.selection) : null;
+      const focusMin = sel && sel.start !== null && dates.includes(sel.date) ? sel.start : todayIdx >= 0 ? nowMin : null;
+      if (mode !== 'days' && focusMin !== null) {
+        const visible = Math.max(120, s.clientHeight - (mode === 'phone' ? 196 : headH));
+        s.scrollTop = Math.max(0, (focusMin - range.from) * pxPerMin - visible * 0.3);
+        zoomMemory.anchorMin = zoomMemory.offsetPx = null;
+      } else if (zoomMemory.anchorMin !== null && zoomMemory.offsetPx !== null) {
         s.scrollTop = Math.max(0, (zoomMemory.anchorMin - range.from) * pxPerMin - zoomMemory.offsetPx);
         zoomMemory.anchorMin = zoomMemory.offsetPx = null;
       } else {
@@ -383,13 +394,16 @@
           <span class="lb-dv-capt"><b class="lb-dv-over">Over by {fmtDur(cap0.overMin)}</b>
             <button type="button" class="lb-dv-rf" onclick={() => phoneCapEl && openReflow(day0.date, phoneCapEl)}>Reflow</button></span>
         {:else}
-          <span class="lb-dv-capt">{fmtDur(cap0.plannedMin)} of {fmtDur(cap0.capacityMin)}<span class="lb-dv-free"> · {fmtDur(cap0.freeMin)} free</span></span>
+          <span class="lb-dv-capt">{fmtDur(cap0.plannedMin)} of {fmtDur(cap0.capacityMin)}<span class="lb-dv-free">{' '}· {fmtDur(cap0.freeMin)} free</span></span>
         {/if}
         <LbSegmented options={showOpts} value={show} onchange={(v) => meridian.setPrefs({ show: v })} label="Show" size="touch" />
       </div>
     {/if}
 
-    <div class="lb-dv-scroll" bind:this={scroller} use:swipe>
+    {#if noMoney}
+      <p class="lb-dv-nomoney" role="note">No Finance data yet · <a href="#/finance">Open Finance ›</a></p>
+    {/if}
+    <div class="lb-dv-scroll" bind:this={scroller} use:swipe style="--lb-stick:{mode === 'phone' ? 0 : headH}px">
       {#if mode !== 'phone'}
         <div class="lb-dv-head" bind:this={headEl} style="grid-template-columns:{cols}">
           <div class="lb-dv-corner">
@@ -421,7 +435,7 @@
         <Gutter from={range.from} to={range.to} {pxPerMin} {curve} nowMin={todayIdx >= 0 ? nowMin : null} phone={mode === 'phone'}
           wake={meridian.prefs.wakeMin} sleep={meridian.prefs.sleepMin} strip={mode !== 'day'} />
         {#each models as m, i (m.date)}
-          <DayColumn date={m.date} model={m} blocks={drawn(m, i)} from={range.from} to={range.to} {pxPerMin} {mode} {lens}
+          <DayColumn date={m.date} model={m} blocks={drawn(m, i)} from={range.from} to={range.to} {pxPerMin} {mode} lens={colLens}
             selection={meridian.selection} {nowMin} sleep={sleepFor()} plan={show === 'plan' ? (meridian.snapshotOn(m.date)?.items ?? []) : []}
             showGaps={show !== 'plan'} showBrackets={show === 'both'} moneyPins={moneyPinsFor(m)} focusSpans={focusFor(m.date)}
             landing={landingOn(m.date)} {heldId} reflowMoves={draft ? allMoves(draft.result).filter((x) => x.from.date === m.date) : []}
@@ -448,7 +462,7 @@
 <LbPopover open={!!gapPop} anchor={gapPop?.el} onclose={() => (gapPop = null)} label="Shelf items that fit this gap" width={300}>
   {#if gapPop}
     <div class="lb-gp">
-      <p class="lb-gp-t">{gapLabel(gapPop.gap.min)}<span> · {fmtRange(gapPop.gap.start, gapPop.gap.end, true)}</span></p>
+      <p class="lb-gp-t">{gapLabel(gapPop.gap.min)}<span>{' '}· {fmtRange(gapPop.gap.start, gapPop.gap.end, true)}</span></p>
       {#if gapFits.length}
         <p class="lb-gp-s">Fits here, best energy match first</p>
         {#each gapFits as f (f.row.id)}
@@ -502,6 +516,9 @@
   .lb-dv-ad.lb-sel { outline: 2px solid var(--lb-ink); outline-offset: -2px; color: var(--lb-ink); }
   .lb-dv-more { flex: none; font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-dv-body { position: relative; display: grid; }
+  .lb-dv-nomoney { flex: none; margin: 0; padding: 5px 16px 5px 24px; border-bottom: 1px solid var(--lb-rule); background: var(--lb-page); font: 400 11px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-dv-nomoney a { color: var(--lb-ink); text-decoration: underline 1px var(--lb-ink-4); text-underline-offset: 2px; }
+  @media (max-width: 767px) { .lb-dv-nomoney { padding: 6px 16px; font-size: 12px; } }
 
   /* phone */
   .lb-dv-phone .lb-dv-body { padding-bottom: 0; }
@@ -532,4 +549,5 @@
   .lb-gp-sq { flex: none; width: 9px; height: 9px; box-sizing: border-box; border: 1px solid var(--a, var(--lb-ink-3)); background: var(--at, transparent); }
   .lb-gp-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lb-gp-d { flex: none; color: var(--lb-ink-2); }
+  @media (max-width: 767px) { .lb-gp-s { font-size: 12px; } }
 </style>

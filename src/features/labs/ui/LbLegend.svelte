@@ -28,4 +28,5 @@
   .lb-relief b:nth-child(1) { background: var(--lb-relief-1); } .lb-relief b:nth-child(2) { background: var(--lb-relief-2); }
   .lb-relief b:nth-child(3) { background: var(--lb-relief-3); } .lb-relief b:nth-child(4) { background: var(--lb-relief-4); }
   .lb-relief b:nth-child(5) { background: var(--lb-relief-5); }
+  @media (max-width: 767px) { .lb-legend { font-size: 12px; } }
 </style>

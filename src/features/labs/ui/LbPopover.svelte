@@ -22,9 +22,12 @@
     if (!anchor || !el) return;
     const a = anchor.getBoundingClientRect();
     const h = el.offsetHeight, w = Math.min(width, window.innerWidth - 16);
-    const below = a.bottom + 4 + h <= window.innerHeight - 8 || a.top - 4 - h < 8;
+    const bottomLimit = window.innerHeight - 16;
+    // below when it fits, else above when it fits, else as low as it can go without passing innerHeight − 16
+    const top = a.bottom + 4 + h <= bottomLimit ? a.bottom + 4 : a.top - 4 - h >= 8 ? a.top - 4 - h : Math.max(8, bottomLimit - h);
     const left = align === 'end' ? a.right - w : a.left;
-    pos = { top: below ? a.bottom + 4 : a.top - 4 - h, left: Math.max(8, Math.min(left, window.innerWidth - w - 8)) };
+    // an anchor below the fold (a page footer) still opens the popover inside the window
+    pos = { top: Math.max(8, Math.min(top, bottomLimit - h)), left: Math.max(8, Math.min(left, window.innerWidth - w - 8)) };
   }
 
   $effect(() => {
@@ -59,7 +62,7 @@
 
 <style>
   .lb-pop {
-    position: fixed; z-index: 30; max-width: min(320px, calc(100vw - 16px)); padding: 8px 0;
+    position: fixed; z-index: 30; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 24px); overflow: auto; box-sizing: border-box; padding: 8px 0;
     background: var(--lb-sheet); color: var(--lb-ink); border: 1px solid var(--lb-ink); box-shadow: var(--lb-shadow-float);
     font: 400 12.5px/1.3 var(--lb-f-ui);
   }

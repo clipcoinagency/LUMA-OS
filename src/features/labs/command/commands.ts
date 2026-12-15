@@ -144,7 +144,7 @@ export function segments(input: string, tokens: ParseToken[]): { text: string; r
 const itemWhen = (i: CmdCtx['items'][number]) => `${fmtDayShort(i.date)}${i.start !== null && !i.allDay ? ` ${i.end !== null ? fmtRange(i.start, i.end) : hm(i.start)}` : ''}`;
 
 /** Build the result rows. The parse result is always first in add/any mode (when something parses). */
-export function buildResults(input: string, mode: CmdMode, c: CmdCtx): { parse: ParseResult | null; rows: CmdRow[]; pick: number } {
+export function buildResults(input: string, mode: CmdMode, c: CmdCtx): { parse: ParseResult | null; rows: CmdRow[]; pick: number; boundary?: boolean } {
   const q = input.trim();
   const rows: CmdRow[] = [];
   const cmds = commands(c);
@@ -214,6 +214,8 @@ export function buildResults(input: string, mode: CmdMode, c: CmdCtx): { parse: 
   }
 
   const out = strip(rows.slice(0, 9));
+  // a phrase that names an integration boundary ("sync google") selects that disabled row, so Enter files nothing
+  if (out[0]?.id === 'boundary') return { parse: null, rows: out, pick: 0, boundary: true };
   // Plain words that name a command ("zoom days", "reflow", "sample") select that command rather than creating a
   // Shelf item called "zoom days". The parse result stays the first row (§5.22) and is one ↑ away.
   const plain = !p.tokens.some((t) => t.kind !== 'tag');

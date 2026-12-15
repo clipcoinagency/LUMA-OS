@@ -103,6 +103,8 @@ export interface ShelfItem {
   /** Set once the user files it into Life OS with "Make task" (the created task id). */
   taskId?: string | null;
   dropped?: boolean;
+  /** the Line item it was carried from (Close / Shelve), so carrying the same item twice never makes a second row */
+  from?: string;
   sample?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -159,8 +161,16 @@ export interface RhythmDay {
   /** Close the day. */
   closedAt: string | null;
   keptPct: number | null;
+  /** what Close changed while carrying (reversed by Reopen): the records to put back and the ids to delete */
+  carryUndo?: CarryUndo | null;
   sample?: boolean;
   updatedAt: string;
+}
+
+/** The reverse of a set of Meridian writes (Close carry, Move all, Shelve): put these back, delete these ids. */
+export interface CarryUndo {
+  placements: { put: Placement[]; del: string[] };
+  shelf: { put: ShelfItem[]; del: string[] };
 }
 
 export interface FrameBlock { title: string; area: Area; start: number; end: number; flexible: boolean }

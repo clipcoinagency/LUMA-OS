@@ -20,5 +20,12 @@
   .lb-sample .lb-txt { padding-left: 12px; }
   .lb-txt { flex: 1; min-width: 0; }
   .lb-txt :global(b) { font-weight: 600; }
-  @media (max-width: 767px) { .lb-notice { padding-right: 16px; font-size: 13px; } .lb-stale { padding-left: 13px; } }
+  /* phone: the strip grows with its text and the action takes its own row (never clipped under the top bar) */
+  @media (max-width: 767px) {
+    .lb-notice { min-height: 28px; height: auto; flex-wrap: wrap; row-gap: 6px; padding: 6px 16px 8px 0; font-size: 13px; }
+    .lb-stale { padding-left: 13px; }
+    .lb-txt { flex: 1 1 calc(100% - 24px); }
+    .lb-act { flex: 1 0 100%; padding-left: 0; }
+    .lb-sample .lb-act { padding-left: 20px; }
+  }
 </style>

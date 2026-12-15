@@ -50,12 +50,12 @@
   const dialLabel = $derived(`${weekdayShort(d)}: ${fmtDur(cap.plannedMin)} planned, ${fmtDur(cap.livedMin)} lived`);
 </script>
 
-<div class="lb-dh" class:lb-dh-today={model.isToday} class:lb-dh-over={over} class:lb-dh-act={active} class:lb-dh-closed={model.closed} bind:this={host} role="group" data-lb-zoom-anchor={model.isToday ? "" : undefined}
+<div class="lb-dh" class:lb-dh-today={model.isToday} class:lb-dh-over={over} class:lb-dh-act={active} class:lb-dh-closed={model.closed} bind:this={host} data-dh={d} role="group" data-lb-zoom-anchor={model.isToday ? "" : undefined}
   aria-label="{fmtDayShort(d)}{model.isToday ? ', today' : ''}: {fmtDur(planned)} planned of {fmtDur(cap.capacityMin)}{over ? `, over by ${fmtDur(overMin)}` : ''}">
   <div class="lb-r1">
-    <span class="lb-wd">{model.isToday ? 'Today' : weekdayShort(d)}{#if type}<span class="lb-type"> · {type.name}</span>{/if}</span>
+    <span class="lb-wd">{model.isToday ? 'Today' : weekdayShort(d)}{#if type}<span class="lb-type">{' '}· {type.name.replace(/ day$/i, '')}</span>{/if}</span>
     {#if lens === 'money'}
-      {#if safe}<span class="lb-safe">{safe}</span>{/if}
+      {#if safe}<span class="lb-safe">{safe}</span>{:else if !money?.financeActive}<span class="lb-safe" aria-label="No Finance data">—</span>{/if}
     {:else if marker}
       <span class="lb-money">{marker.text}</span>
     {:else if safe}
@@ -79,7 +79,7 @@
         <button type="button" class="lb-rf" onclick={() => host && onreflow(d, host)}><LbKey keys="R" />Reflow</button>
       {/if}
     {:else}
-      <span>{fmtDur(planned)} / {fmtDur(cap.capacityMin)}{#if cap.reason}<span class="lb-why"> · {STATUS_LABEL[cap.reason]}</span>{/if}</span>
+      <span>{fmtDur(planned)} / {fmtDur(cap.capacityMin)}{#if cap.reason}<span class="lb-why">{' '}· {STATUS_LABEL[cap.reason]}</span>{/if}</span>
       {#if drift !== null && drift !== 0}<span class="lb-drift">{drift > 0 ? '+' : '−'}{fmtDur(Math.abs(drift))}</span>
       {:else if skipped}<span class="lb-skip">{skipped} skipped</span>{/if}
     {/if}

@@ -102,6 +102,9 @@
   <div class="lb-bs-layer" use:portal>
     {#if isModal}
       <div class="lb-bs-scrim" aria-hidden="true" onpointerdown={() => onclose?.()}></div>
+    {:else if side === 'right'}
+      <!-- the tablet drawer is not modal (cards drag from it onto the grid): a light veil, no pointer capture -->
+      <div class="lb-bs-veil" aria-hidden="true"></div>
     {/if}
     <div
       bind:this={el}
@@ -134,9 +137,11 @@
     animation: lb-bs-up var(--lb-d-panel) var(--lb-ease);
   }
   .lb-bs-bottom.lb-bs-nav { bottom: calc(62px + env(safe-area-inset-bottom)); }
+  /* the tablet drawer sits under the app bar (Exit, tabs and the timer stay in reach) and the notice strips */
+  .lb-bs-veil { position: absolute; left: 0; right: 304px; top: calc(48px + var(--lb-banner-h, 0px)); bottom: 0; z-index: 12; background: var(--lb-page); opacity: .35; pointer-events: none; }
   .lb-bs-right {
-    top: 0; right: 0; bottom: 0; width: 304px; max-width: 100vw; background: var(--lb-page); border-left: 1px solid var(--lb-ink);
-    box-shadow: var(--lb-shadow-float); animation: lb-bs-in var(--lb-d-panel) var(--lb-ease);
+    top: calc(48px + var(--lb-banner-h, 0px)); right: 0; bottom: 0; width: 304px; max-width: 100vw; background: var(--lb-page); border-left: 1px solid var(--lb-ink);
+    box-shadow: var(--lb-shadow-float-l); animation: lb-bs-in var(--lb-d-panel) var(--lb-ease);
   }
   .lb-bs-handle {
     display: grid; place-items: center; flex: none; width: 100%; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 0;

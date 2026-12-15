@@ -49,11 +49,30 @@ describe('labs database', () => {
 
 describe('labs sample week', () => {
   const s = makeSample('2026-12-15', 640, at);
-  it('is a week around today, every record marked sample, deterministic', () => {
+  it('covers this Monday to Sunday (and three days either side of today), every record marked sample, deterministic', () => {
     const dates = [...new Set(s.placements.map((p) => p.date))].sort();
-    expect(dates).toEqual(['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']);
+    expect(dates).toEqual(['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
     for (const r of [...s.placements, ...s.shelf, ...s.timers, ...s.rhythm]) expect(r.sample).toBe(true);
     expect(makeSample('2026-12-15', 640, at)).toEqual(s);
+  });
+  it('looks like a real week: a distinct plan per weekday, Thursday about an hour over, a lighter weekend', () => {
+    const titles = (d: string) => s.placements.filter((p) => p.date === d).map((p) => p.title).join('|');
+    const wk = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'].map(titles);
+    expect(new Set(wk).size).toBe(5);
+    const planned = (d: string) => s.placements.filter((p) => p.date === d && p.area !== 'buffer').reduce((n, p) => n + p.end - p.start, 0);
+    expect(planned('2026-12-17') - 485).toBeGreaterThanOrEqual(45);
+    expect(planned('2026-12-17') - 485).toBeLessThanOrEqual(90);
+    expect(planned('2026-12-19')).toBeLessThanOrEqual(300);
+    expect(planned('2026-12-20')).toBeLessThanOrEqual(300);
+  });
+  it('brings sample money, Echoes and a goal step (Meridian only), and a Shelf put together over the week', () => {
+    expect(s.extras.bills.map((b) => [b.name, b.date])).toEqual([['Rent', '2026-12-16'], ['Disney+', '2026-12-19']]);
+    expect(s.extras.income.map((i) => [i.note, i.date, i.amountMinor])).toEqual([['Payday', '2026-12-18', 214000]]);
+    expect(s.extras.echoes).toHaveLength(2);
+    expect(s.extras.goal.next).toBeTruthy();
+    const days = new Set(s.shelf.map((x) => new Date(x.createdAt).getDate()));
+    expect(days.size).toBeGreaterThan(1);
+    expect(s.shelf.every((x) => new Date(x.createdAt) < new Date(2026, 11, 15))).toBe(true);
   });
   it('lives only in the past: timers end before now, one item skipped', () => {
     for (const t of s.timers) expect(t.date <= '2026-12-15').toBe(true);

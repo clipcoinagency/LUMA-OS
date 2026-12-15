@@ -129,7 +129,7 @@ describe('Meridian isolation guards', () => {
         if (!tokenFile) for (const m of css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) bad.push(`${rel(f)}: hex colour ${m[0]} outside the token block`);
         for (const m of css.matchAll(/box-shadow\s*:\s*([^;}]+)/g)) {
           for (const part of splitTop(m[1]!)) {
-            if (!/^(none|var\(--lb-shadow-(lift|float)\)|inset\b.*)$/.test(part)) bad.push(`${rel(f)}: box-shadow ${part}`);
+            if (!/^(none|var\(--lb-shadow-(lift|float|float-l)\)|inset\b.*)$/.test(part)) bad.push(`${rel(f)}: box-shadow ${part}`);
           }
         }
         for (const m of css.matchAll(/(?<!repeating-)linear-gradient\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)) {

@@ -167,7 +167,12 @@ describe('labs command bar', () => {
     expect(rf.rows[rf.pick]!.action).toEqual({ type: 'run', id: 'reflow' });
     expect(buildResults('call Mum sat 6pm 20m', 'any', ctx).pick).toBe(0);
     expect(buildResults('passport photos #home', 'any', ctx).pick).toBe(0);
-    expect(buildResults('sync google calendar', 'any', ctx).pick).toBe(1);
+    // an integration boundary phrase selects its disabled row (Enter does nothing) and parses to nothing
+    const sg = buildResults('sync google', 'any', ctx);
+    expect(sg.pick).toBe(0);
+    expect(sg.rows[0]).toMatchObject({ id: 'boundary', disabled: true });
+    expect(sg.boundary).toBe(true);
+    expect(sg.parse).toBeNull();
     expect(buildResults('zoom days', 'add', ctx).pick).toBe(0);
   });
   it('empty input shows the pages and the main actions', () => {

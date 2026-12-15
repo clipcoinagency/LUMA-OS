@@ -55,7 +55,7 @@
     shelf: props.open ? rowsNow().map((r) => ({ id: r.id, title: r.title, durationMin: r.durationMin })) : [],
     sampleLoaded: meridian.sampleLoaded, timerRunning: !!meridian.runningTimer, shelfShown: meridian.sidePanel === 'shelf',
   });
-  const res = $derived(props.open ? buildResults(text, props.mode, ctx) : { parse: null, rows: [] as CmdRow[], pick: 0 });
+  const res = $derived(props.open ? buildResults(text, props.mode, ctx) : { parse: null, rows: [] as CmdRow[], pick: 0, boundary: false });
   const rows = $derived(res.rows);
   const parse = $derived(res.parse);
   const facts = $derived(parse ? parseFacts(parse) : null);
@@ -195,7 +195,12 @@
         <button type="button" class="lb-cmd-esc" onclick={close} aria-label="Close the command bar"><LbKey keys="Esc" /></button>
       </div>
 
-      {#if facts}
+      {#if res.boundary}
+        <dl class="lb-cmd-facts" aria-label="Parsed">
+          <div><dt>Becomes</dt><dd>Not in this preview</dd></div>
+          <div><dt>Amount</dt><dd>—</dd></div><div><dt>Repeats</dt><dd>—</dd></div><div><dt>Next</dt><dd>—</dd></div><div class="lb-cmd-area"><dt>Area</dt><dd>—</dd></div>
+        </dl>
+      {:else if facts}
         <dl class="lb-cmd-facts" aria-label="Parsed">
           <div><dt>Becomes</dt><dd>{facts.becomes}</dd></div>
           <div><dt>Amount</dt><dd class="lb-v-amount">{facts.amount}</dd></div>
@@ -288,6 +293,10 @@
   .lb-cmd-on .lb-cmd-text { color: var(--lb-on-ink); font-weight: 600; }
   .lb-cmd-off { cursor: default; }
   .lb-cmd-off .lb-cmd-text { color: var(--lb-ink-3); }
+  /* a selected boundary row: not an action, so no ink fill (Enter does nothing) — a page tint with an ink rule */
+  .lb-cmd-on.lb-cmd-off { background: var(--lb-page-2); box-shadow: inset 3px 0 0 var(--lb-ink); }
+  .lb-cmd-on.lb-cmd-off .lb-cmd-kind { color: var(--lb-ink-2); opacity: 1; }
+  .lb-cmd-on.lb-cmd-off .lb-cmd-text { color: var(--lb-ink); font-weight: 600; }
   .lb-cmd-none { padding: 12px 16px; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink-3); }
 
   .lb-cmd-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 8px 16px; border-top: 1px solid var(--lb-rule); font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: .01em; }
@@ -304,6 +313,7 @@
     .lb-cmd-facts { grid-template-columns: repeat(3, auto); gap: 8px 18px; }
     .lb-cmd-area { justify-items: start; text-align: left; }
     .lb-cmd-facts dt { font-size: 12px; } .lb-cmd-facts dd { font-size: 14px; }
+    .lb-cmd-mode, .lb-cmd-guess, .lb-cmd-why { font-size: 12px; }
     .lb-cmd-cons { flex-wrap: wrap; font-size: 13.5px; }
     .lb-cmd-row { grid-template-columns: 72px minmax(0, 1fr) auto; min-height: 48px; }
     .lb-cmd-kind { font-size: 12px; } .lb-cmd-text { font-size: 15px; white-space: normal; }

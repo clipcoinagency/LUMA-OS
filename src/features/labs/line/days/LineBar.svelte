@@ -95,10 +95,14 @@
 
     <span class="lb-lb-sp"></span>
 
-    <div class="lb-lb-lens" class:lb-lb-hint={moneyHint}>
-      <span class="lb-lb-lab">Lens <LbKey keys="L" /></span>
-      <LbSegmented options={lensOpts} value={meridian.prefs.lens} onchange={(v) => meridian.setPrefs({ lens: v })} label="Lens" />
-    </div>
+    <!-- the Year has its own lens (DESIGN §6.1 Line, Year: no lens switcher in the toolbar) -->
+    {#if z !== 5}
+      <div class="lb-lb-lens" class:lb-lb-hint={moneyHint}>
+        <span class="lb-lb-lab">Lens</span>
+        <LbSegmented options={lensOpts} value={meridian.prefs.lens} onchange={(v) => meridian.setPrefs({ lens: v })} label="Lens" />
+        <LbKey keys="L" />
+      </div>
+    {/if}
     {#if showAvail && form === 'desktop'}
       <div class="lb-lb-show">
         <span class="lb-lb-lab">Show</span>
@@ -120,7 +124,8 @@
     border-bottom: 1px solid var(--lb-ink); background: var(--lb-page); flex-wrap: nowrap; min-width: 0;
   }
   .lb-lb-tt { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex: 0 1 auto; }
-  .lb-lb-h { margin: 0; font: 600 20px/1.2 var(--lb-f-ui); --lb-h-color: var(--lb-ink); color: var(--lb-ink); letter-spacing: -.005em; }
+  /* doubled class: the 20/600 title holds against the looks' heading rules (the guarded reset takes weight from --lb-h-weight) */
+  .lb-lb-h.lb-lb-h { --lb-h-weight: 600; margin: 0; font: 600 20px/1.2 var(--lb-f-ui); --lb-h-color: var(--lb-ink); color: var(--lb-ink); letter-spacing: -.005em; }
   .lb-lb-r { font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-lb-pg, .lb-lb-st { display: inline-flex; align-items: center; gap: 4px; flex: none; }
   .lb-lb-n { min-width: 22px; text-align: center; font: 600 13px/1 var(--lb-f-ui); color: var(--lb-ink); }
@@ -159,7 +164,7 @@
 
   /* phone: one 48px row — title, week, Today (when away), the view menu (zoom + lens) */
   .lb-lb-ph { gap: 10px; min-height: 48px; padding: 2px 16px; border-bottom: 1px solid var(--lb-ink); }
-  .lb-lb-ph .lb-lb-h { font-size: 18px; }
+  .lb-lb-ph .lb-lb-h.lb-lb-h { font-size: 18px; }
   .lb-lb-ph .lb-lb-r { font-size: 13px; min-width: 0; }
   .lb-lb-menu {
     min-height: 44px; margin: 0; padding: 0 10px; border: 1px solid var(--lb-rule); border-radius: 0; background: var(--lb-sheet); box-shadow: none;

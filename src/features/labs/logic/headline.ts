@@ -13,9 +13,12 @@ export interface HeadlineInput {
   freeMin: number;
   status: LifeStatus;
   fixedCount: number;
-  /** number of flexible items Reflow would move, and the day it spills to ("Fri") */
-  reflowCount?: number;
+  /** what Reflow would do (the same preview the popover shows): items moved later today, items spilled to another
+   *  day (and that day, "Fri", when they all land on one), items sent back to the Shelf */
+  reflowMoved?: number;
+  reflowSpill?: number;
   reflowTo?: string | null;
+  reflowShelf?: number;
   /** first fixed item's start (rest day template) */
   firstFixed?: number | null;
   restDay?: boolean;
@@ -54,7 +57,11 @@ export function headline(i: HeadlineInput): Headline {
     return { template: 'blank', lead: 'A blank sheet.', rest: ` Meridian fills itself from Life OS; you have ${i.datedCount} dated ${i.datedCount === 1 ? 'thing' : 'things'} so far.` };
   }
   if (i.overMin > 0) {
-    const reflow = i.reflowCount ? ` Reflow moves ${i.reflowCount} flexible ${i.reflowCount === 1 ? 'item' : 'items'}${i.reflowTo ? ` to ${i.reflowTo}` : ' later'}.` : '';
+    const parts: string[] = [];
+    if (i.reflowMoved) parts.push(`moves ${i.reflowMoved} later`);
+    if (i.reflowSpill) parts.push(`spills ${i.reflowSpill} to ${i.reflowTo ?? 'later days'}`);
+    if (i.reflowShelf) parts.push(`sends ${i.reflowShelf} back to the Shelf`);
+    const reflow = parts.length ? ` Reflow ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0]}.` : '';
     return { template: 'over', lead: `Over by ${fmtDur(i.overMin)}:`, rest: ` ${planned} planned in ${open} of open time.${reflow}${money}` };
   }
   if (i.status === 'sick' || i.status === 'low') {

@@ -84,6 +84,7 @@
   class:lb-oni={onInk}
   class:lb-inline={inline}
   class:lb-grab={canDrag}
+  class:lb-m-day={mode === 'day'}
   {style}
   data-id={it.id}
   data-item-id={it.id}
@@ -121,6 +122,12 @@
   .lb-bt { position: relative; display: block; min-width: 0; padding-right: 2px; }
   .lb-ttl { display: block; font: 600 var(--lb-t-row) var(--lb-f-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lb-meta { display: block; margin-top: 1px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--bk-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Day zoom (§6.1): a larger title, and a block cut off at the top of the grid keeps its title in view (overflow: clip
+     is not a scroll container, so the title sticks to the grid under the day header) */
+  .lb-m-day { overflow: clip; }
+  .lb-m-day .lb-bt { position: sticky; top: var(--lb-stick, 0px); }
+  .lb-m-day .lb-ttl { font: 600 15px/1.25 var(--lb-f-ui); }
+  .lb-m-day .lb-meta { font: 400 12.5px/1.3 var(--lb-f-ui); margin-top: 2px; }
   .lb-inline .lb-bt { display: flex; align-items: baseline; gap: 10px; }
   .lb-inline .lb-ttl { flex: 0 1 auto; }
   .lb-inline .lb-meta { flex: 0 1 auto; margin: 0; }

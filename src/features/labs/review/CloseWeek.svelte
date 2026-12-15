@@ -85,9 +85,10 @@
     if (busy || !carryRows.length) return;
     busy = true;
     try {
-      const n = await applyCarry(carryRows, new Map(Object.entries(choices)), target.date);
+      const picks = new Map(Object.entries(choices));
+      const { result: n, undo } = await meridian.tracked(() => applyCarry(carryRows, picks, target.date));
       picked = {};
-      lbToast.show(`Carried: ${carrySummary(n, target.label)}.`);
+      lbToast.show(`Carried: ${carrySummary(n, target.label)}.`, { label: 'Undo', run: () => meridian.revert(undo) });
     } finally { busy = false; }
   }
 

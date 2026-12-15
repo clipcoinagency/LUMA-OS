@@ -148,5 +148,5 @@
   .lb-tr-compact { padding: 4px 16px 16px; }
   .lb-tr-compact .lb-tr-facts { grid-template-columns: repeat(2, auto); }
   .lb-tr-compact .lb-tr-set { grid-template-columns: 1fr; }
-  @media (max-width: 767px) { .lb-tr-kind, .lb-tr-sub, .lb-tr-facts dt, .lb-tr-lab, .lb-tr-note { font-size: 12px; } .lb-tr-facts dd { font-size: 14px; } }
+  @media (max-width: 767px) { .lb-tr-kind, .lb-tr-sub, .lb-tr-facts dt, .lb-tr-lab, .lb-tr-note, .lb-tr-guess, .lb-tr-h span { font-size: 12px; } .lb-tr-facts dd { font-size: 14px; } }
 </style>

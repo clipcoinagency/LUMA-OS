@@ -90,6 +90,6 @@
     .lb-st-chip { height: 32px; font-size: 13px; }
     .lb-st-caret { font-size: 12px; }
     .lb-st-menu .lb-st-row { min-height: 48px; }
-    .lb-st-e { font-size: 12px; }
+    .lb-st-e, .lb-st-head, .lb-st-foot, .lb-st-on { font-size: 12px; }
   }
 </style>

@@ -46,6 +46,8 @@
   const phone = $derived(phoneMq.current);
   const tabletLand = $derived(tabletMq.current && landMq.current);
   const desktopMq = new MediaQuery('min-width: 1200px');
+  // a window under 1000px tall keeps the whole sheet above the fold: fewer departure rows (the rest are on the Line)
+  const shortWin = new MediaQuery('max-height: 999px');
 
   const clock = new MinuteClock();
   $effect(() => clock.start());
@@ -68,13 +70,14 @@
     ? pastHeadline({ weekday: weekdayLong(date), keptPct: dm.diff.keptPct, livedMin: dm.capacity.livedMin, plannedMin: dm.capacity.plannedMin, skipped: dm.skippedCount, blocks: dm.blocks })
     : meridian.headlineOn(date));
   /** a long sentence (over + money clause) steps down a size so it still fits the three lines */
-  const longHl = $derived(hl.lead.length + hl.rest.length > 130);
+  const longHl = $derived(hl.lead.length + hl.rest.length > 96);
   const rh = $derived(meridian.rhythmOn(date));
   const wellness = $derived(meridian.life?.wellness.find((w) => w.date === date));
   const sleep = $derived(sleepFor(rh, wellness));
   const bed = $derived(meridian.rhythmOn(addDays(date, 1))?.sleepStart ?? meridian.prefs.sleepMin);
   const reflow = $derived(dm.isPast ? null : meridian.reflowPreview(date));
-  const canReflow = $derived(!!reflow && !reflow.noop);
+  // over capacity with nothing flexible left: the preview still opens, to say so (Shelve or shorten a fixed item)
+  const canReflow = $derived(!!reflow && (!reflow.noop || dm.capacity.over));
   const risk = $derived(new Set(dm.capacity.over && reflow ? [...reflow.spills.map((s) => s.id), ...reflow.toShelf.map((s) => s.id)] : []));
   const sample = $derived(meridian.sampleLoaded);
 
@@ -91,6 +94,7 @@
   let echoLoading = $state(true);
   $effect(() => {
     const d = date;
+    void meridian.sampleExtras;           // the sample week brings its own (labelled) Echoes
     let live = true;
     echoLoading = true;
     void meridian.echoes(d, 2).then((r) => { if (live) { echoes = r; echoLoading = false; } }).catch(() => { if (live) echoLoading = false; });
@@ -145,7 +149,7 @@
     <StatusMenu {date} />
     {#if compact}
       <span class="lb-pchip">Sheet {info.sheet}</span>
-      {#if !snapshot && !dm.isPast}<button type="button" class="lb-pchip lb-pbtn" onclick={plan}>Plan not set · P</button>{/if}
+      {#if !snapshot && !dm.isPast}<button type="button" class="lb-pchip lb-pbtn" onclick={plan}>Plan not set</button>{/if}
     {:else}
       <button type="button" class="lb-pchip lb-pbtn" onclick={plan} disabled={dm.isPast} title={dm.isPast ? 'A past day’s plan stays as it was' : snapshot ? 'Set the plan again (P)' : 'Freeze the plan (P)'}>
         {#if planAt}Plan set {planAt}{:else if dm.isPast}No plan was set{:else}Plan not set · P{/if}
@@ -227,7 +231,7 @@
       </div>
 
       <div class="lb-band-lower">
-        <div class="lb-cell lb-c-dep"><Departures {date} {dm} {minute} {risk} plan={snapshot?.items ?? null} onopen={openOnLine} ontimer={timerOn} maxAhead={6} /></div>
+        <div class="lb-cell lb-c-dep"><Departures {date} {dm} {minute} {risk} plan={snapshot?.items ?? null} onopen={openOnLine} ontimer={timerOn} maxAhead={shortWin.current ? 4 : 6} /></div>
         <Facts {date} {dm} />
       </div>
 
@@ -245,7 +249,7 @@
           {#if !isToday}<button type="button" class="lb-pg lb-pg-t" onclick={() => goDay(meridian.today)} title="T">Today</button>{/if}
           <button type="button" class="lb-pg" onclick={() => goDay(addDays(date, 1))} aria-label="Next day, {fmtDayShort(addDays(date, 1))} (K)" title="K">›</button>
         </span>
-        <span class="lb-surv">{surveyedText({ isToday, isPast: dm.isPast, closed: dm.closed, minute })}<span class="lb-close"> · Close at {hm(meridian.prefs.closeMin)}</span></span>
+        <span class="lb-surv">{surveyedText({ isToday, isPast: dm.isPast, closed: dm.closed, minute })}<span class="lb-close">{' '}· Close at {hm(meridian.prefs.closeMin)}</span></span>
         <button type="button" class="lb-ck" onclick={() => meridian.go('review', isToday ? undefined : date)} aria-label="Close the day (C)" title="Close the day"><LbKey keys="C" /></button>
       {/snippet}
     </LbSheet>
@@ -271,22 +275,22 @@
   .lb-pbtn:disabled { cursor: default; }
   .lb-voice-lab { display: flex; justify-content: space-between; gap: 12px; margin: 0; font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
   .lb-voice {
-    margin: 10px 0 0; font: 400 var(--lb-t-voice) var(--lb-f-voice); letter-spacing: -0.005em; color: var(--lb-ink); text-wrap: balance;
+    margin: 6px 0 0; font: 400 var(--lb-t-voice) var(--lb-f-voice); letter-spacing: -0.005em; color: var(--lb-ink); text-wrap: balance;
     display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
     font-variant-numeric: tabular-nums lining-nums;
   }
   .lb-voice b { font-weight: 600; }
-  .lb-voice.lb-long { font-size: 21px; line-height: 1.24; }
+  .lb-voice.lb-long { font-size: 20px; line-height: 1.24; }
   .lb-blank { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
 
   /* ---------------------------------------------------------------- desktop sheet (§6.1) */
   .lb-wrap { padding: 12px 24px 24px; }
-  .lb-mast { display: grid; grid-template-columns: 372px minmax(0, 1fr) 330px; padding: 0 0 14px; border-bottom: 1px solid var(--lb-ink); min-height: 156px; box-sizing: border-box; }
+  .lb-mast { display: grid; grid-template-columns: 372px minmax(0, 1fr) 330px; padding: 0 0 14px; border-bottom: 1px solid var(--lb-ink); box-sizing: border-box; }
   .lb-m-date { min-width: 0; padding-right: 20px; }
   .lb-m-voice { min-width: 0; padding: 0 28px; border-left: 1px solid var(--lb-rule); border-right: 1px solid var(--lb-rule); }
   .lb-m-pos { min-width: 0; padding-left: 28px; }
-  .lb-band-strip { padding: 14px 0 6px; border-bottom: 1px solid var(--lb-ink); }
-  .lb-band-lower { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); padding: 16px 0; border-bottom: 1px solid var(--lb-ink); min-height: 272px; box-sizing: border-box; }
+  .lb-band-strip { padding: 8px 0 0; border-bottom: 1px solid var(--lb-ink); }
+  .lb-band-lower { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); padding: 14px 0; border-bottom: 1px solid var(--lb-ink); min-height: 212px; box-sizing: border-box; }
   .lb-band-foot { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1.1fr); padding: 16px 0 12px; min-height: 188px; box-sizing: border-box; }
   .lb-band-lower > :global(*), .lb-band-foot > .lb-cell { padding: 0 16px; border-left: 1px solid var(--lb-rule); min-width: 0; }
   .lb-band-lower > :global(:first-child), .lb-band-foot > .lb-cell:first-child { padding-left: 0; border-left: 0; }

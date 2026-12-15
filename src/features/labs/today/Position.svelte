@@ -34,16 +34,16 @@
     <p class="lb-lab"><svg class="lb-fix" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" /><circle class="lb-dot" cx="6.5" cy="6.5" r="2" /></svg>You are here</p>
     <p class="lb-now"><span class="lb-fig">{hm(minute)}</span><span class="lb-q" class:lb-c={!run && dm.capacity.over}>{qualifier}</span></p>
     {#if run}
-      <p class="lb-run lb-a-{run.item.area}"><b>{run.item.title}</b>{#if run.item.context}<span> · {run.item.context}</span>{:else}<span> · {AREA_LABEL[run.item.area]}</span>{/if}</p>
+      <p class="lb-run lb-a-{run.item.area}"><b>{run.item.title}</b>{#if run.item.context}<span>{' '}· {run.item.context}</span>{:else}<span>{' '}· {AREA_LABEL[run.item.area]}</span>{/if}</p>
       <div class="lb-prog lb-a-{run.item.area}">
         <span>{fmtDur(left)} left</span>
         <span class="lb-pbar" role="progressbar" aria-label="{run.item.title} progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog)}><i style="width:{prog}%"></i></span>
         <span>till {hm(end)}</span>
       </div>
     {:else if freeTimer}
-      <p class="lb-run lb-a-{freeTimer.area}"><b>{freeTimer.title}</b><span> · timer since {hm(minuteOfIsoOn(freeTimer.startedAt, date))}</span></p>
+      <p class="lb-run lb-a-{freeTimer.area}"><b>{freeTimer.title}</b><span>{' '}· timer since {hm(minuteOfIsoOn(freeTimer.startedAt, date))}</span></p>
     {:else if due}
-      <p class="lb-run lb-a-{due.item.area}"><b>{due.item.title}</b><span> · planned {hm(due.start)}–{hm(due.end)}</span></p>
+      <p class="lb-run lb-a-{due.item.area}"><b>{due.item.title}</b><span>{' '}· planned {hm(due.start)}–{hm(due.end)}</span></p>
       <button type="button" class="lb-start" onclick={onstart}>Start {due.item.title} <span class="lb-k">· Space</span></button>
     {:else}
       <p class="lb-free">{#if next}Free until {hm(next.start)} · {fmtDur(Math.max(0, next.start - minute))}{:else}Free for the rest of the day{/if}</p>

@@ -37,7 +37,7 @@
 
 <style>
   .lb-wk :where(p, ol) { margin: 0; }
-  .lb-h { padding: 14px 0 8px; font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); }
+  .lb-h { padding: 14px 0 8px; font: 600 12px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); }
   ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); }
   .lb-c { width: 100%; min-height: 76px; margin: 0; padding: 6px 0; display: grid; justify-items: center; gap: 4px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--lb-ink); cursor: pointer; }
   .lb-wd { font: 400 12px/1.2 var(--lb-f-ui); color: var(--lb-ink-3); }

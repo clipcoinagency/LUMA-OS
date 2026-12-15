@@ -27,6 +27,7 @@
     meridian.reflowDraft = { date, result: r };
     return () => { if (meridian.reflowDraft?.result === r) meridian.reflowDraft = null; };
   });
+  const cap = $derived(meridian.day(date).capacity);
   const from = $derived(date === meridian.today ? hm(meridian.nowMin) : hm(meridian.prefs.wakeMin));
   const spillDays = $derived.by(() => {
     const m = new Map<DateKey, { title: string; min: number }[]>();
@@ -50,7 +51,12 @@
     <div class="lb-rf">
       <p class="lb-rf-t">Reflow after {from}</p>
       {#if result.noop}
-        <p class="lb-rf-row">Nothing flexible lies after {from}. Fixed items never move.</p>
+        {#if cap.over}
+          <!-- course: over capacity (§2.3) -->
+          <p class="lb-rf-note"><b class="lb-rf-c">Over by {fmtDur(cap.overMin)}</b>; nothing after {from} is flexible. Shelve or shorten a fixed item.</p>
+        {:else}
+          <p class="lb-rf-note">Nothing flexible lies after {from}. Fixed items never move.</p>
+        {/if}
       {:else}
         <p class="lb-rf-row"><span>Moves later</span><b>{result.moves.length} flexible {result.moves.length === 1 ? 'item' : 'items'}</b></p>
         <p class="lb-rf-row"><span>Fixed stays</span><b>{result.fixedCount}</b></p>
@@ -68,8 +74,8 @@
         {/each}
       {/if}
       <div class="lb-rf-acts">
-        <LbButton variant="primary" key="Enter" disabled={result.noop} onclick={accept}>Accept</LbButton>
-        <LbButton variant="quiet" key="Esc" onclick={onclose}>Cancel</LbButton>
+        {#if !result.noop}<LbButton variant="primary" key="Enter" onclick={accept}>Accept</LbButton>{/if}
+        <LbButton variant={result.noop ? 'outline' : 'quiet'} key={result.noop ? undefined : 'Esc'} onclick={onclose}>{result.noop ? 'Close' : 'Cancel'}</LbButton>
       </div>
     </div>
   {/if}
@@ -82,6 +88,8 @@
   .lb-rf-row b { color: var(--lb-ink); font-weight: 600; }
   .lb-rf-list { list-style: none; margin: 0; padding: 0 0 0 12px; }
   .lb-rf-list li { display: flex; justify-content: space-between; gap: 12px; min-height: 22px; align-items: center; color: var(--lb-ink-2); font-size: 12px; }
+  .lb-rf-note { margin: 0 0 4px; color: var(--lb-ink-2); line-height: 1.35; }
+  .lb-rf-c { color: var(--lb-course); font-weight: 600; }
   .lb-rf-over { margin-top: 6px; color: var(--lb-course); font-weight: 600; }
   .lb-rf-acts { display: flex; gap: 8px; margin-top: 10px; }
 </style>

@@ -26,7 +26,7 @@
         {@const due = !run && b.start <= minute}
         <li class="lb-a-{b.item.area}" class:lb-run={run}>
           <button type="button" class="lb-main" onclick={() => onopen(b.item.id)} aria-label="Open {b.item.title} on the Line">
-            <span class="lb-t">{#if !run}<span class="lb-tm">{hm(b.start)}</span>{/if}{b.item.title}{#if run && b.item.context}<span class="lb-ctx"> · {b.item.context}</span>{/if}</span>
+            <span class="lb-t">{#if !run}<span class="lb-tm">{hm(b.start)}</span>{/if}{b.item.title}{#if run && b.item.context}<span class="lb-ctx">{' '}· {b.item.context}</span>{/if}</span>
             {#if run}
               {@const end = b.item.end ?? b.end}
               {@const nx = after(b)}
@@ -50,7 +50,7 @@
 
 <style>
   .lb-nd :where(p, ul) { margin: 0; }
-  .lb-h { padding: 14px 0 6px; font: 600 11px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); border-top: 1px solid var(--lb-ink); }
+  .lb-h { padding: 14px 0 6px; font: 600 12px/1.2 var(--lb-f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-ink-3); border-top: 1px solid var(--lb-ink); }
   .lb-none { padding: 10px 0 12px; font: 400 14px/1.35 var(--lb-f-ui); color: var(--lb-ink-2); border-bottom: 1px solid var(--lb-rule-2); }
   ul { list-style: none; padding: 0; }
   li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--lb-rule-2); }

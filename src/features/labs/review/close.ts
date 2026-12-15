@@ -34,10 +34,22 @@ export function storyClause(r: DiffRow, fmtDay: (d: DateKey) => string): string 
 
 /** "Deep work ran 20 min late and Pricing deck moved to 15:00." — the two biggest changes (rows come sorted by |Δ|). */
 export function closeStory(rows: DiffRow[], fmtDay: (d: DateKey) => string): string | null {
-  const clauses = rows.map((r) => storyClause(r, fmtDay)).filter((c): c is string => !!c);
+  // skipped rows group into one clause ("A and B were skipped"), at the place of the first one
+  const clauses: { text: string; rows: number }[] = [];
+  const skipped = rows.filter((r) => r.verdict === 'skipped').map((r) => r.title);
+  let skipAt = -1;
+  for (const r of rows) {
+    if (r.verdict === 'skipped') { if (skipAt < 0) { skipAt = clauses.length; clauses.push({ text: '', rows: skipped.length }); } continue; }
+    const c = storyClause(r, fmtDay);
+    if (c) clauses.push({ text: c, rows: 1 });
+  }
+  if (skipAt >= 0) {
+    const names = skipped.length === 1 ? skipped[0]! : `${skipped.slice(0, -1).join(', ')} and ${skipped[skipped.length - 1]!}`;
+    clauses[skipAt]!.text = `${names} ${skipped.length === 1 ? 'was' : 'were'} skipped`;
+  }
   if (!clauses.length) return rows.some((r) => r.plan && r.verdict === 'kept') ? 'Everything ran as planned.' : null;
-  const more = clauses.length - 2;
-  const head = clauses.slice(0, 2).join(' and ');
+  const more = clauses.slice(2).reduce((n, c) => n + c.rows, 0);
+  const head = clauses.slice(0, 2).map((c) => c.text).join(clauses.length > 1 && clauses[1]!.rows > 1 ? ', and ' : ' and ');
   return `${head}${more > 0 ? `; ${more} more ${more === 1 ? 'change' : 'changes'} below` : ''}.`;
 }
 

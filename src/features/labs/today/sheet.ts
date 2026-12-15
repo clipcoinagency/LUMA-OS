@@ -1,6 +1,6 @@
 // Day Sheet logic (DESIGN §5.3–5.8): pure helpers the Today components draw from. No DOM, no clock — every
 // function takes "now" and the data it needs, so it is unit-tested (tests/unit/labs-today.test.ts).
-import type { DateKey } from '../../../lib/util/dates';
+import { toDateKey, type DateKey } from '../../../lib/util/dates';
 import type { Goal, WellnessDay } from '../../../lib/db/schema';
 import type { Area, PlanSnapshotItem, RhythmDay, ShelfItem } from '../types';
 import type { DayBlock, DayModel } from '../logic/day';
@@ -232,8 +232,10 @@ export function carriedRows(i: { date: DateKey; yesterday: DayModel | null; cand
     out.push({ id: c.itemId, title: c.title, area: c.area, min: c.durationMin, kind: 'task', cand: c, sub: `Task · due ${fmtDayShort(c.dueDate)}` });
   }
   for (const s of i.shelf) {
-    if (s.group !== 'carried' || s.dropped || s.taskId || s.createdAt.slice(0, 10) > i.date) continue;
-    out.push({ id: s.id, title: s.title, area: s.area, min: s.durationMin, kind: 'shelf', shelf: s, sub: `Shelf · since ${fmtDayShort(s.createdAt.slice(0, 10) as DateKey)}` });
+    // only what was put on the Shelf before this day is carried over (its origin day, in local time)
+    const made = toDateKey(new Date(s.createdAt));
+    if (s.group !== 'carried' || s.dropped || s.taskId || made >= i.date) continue;
+    out.push({ id: s.id, title: s.title, area: s.area, min: s.durationMin, kind: 'shelf', shelf: s, sub: `Shelf · since ${fmtDayShort(made)}` });
   }
   return out;
 }

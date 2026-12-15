@@ -22,7 +22,7 @@
     {:else if sel && z <= 2}
       <span><LbKey keys={['[', ']']} /> nudge</span><span><LbKey keys={['Shift', '[', ']']} /> resize</span><span><LbKey keys="Del" /> to Shelf</span><span><LbKey keys="Space" /> timer</span><span><LbKey keys="M" /> mark lived</span>
     {:else}
-      <span><LbKey keys={['1', '5']} /> zoom</span><span><LbKey keys={['J', 'K']} /> page</span>{#if z === 2}<span><LbKey keys={['−', '=']} /> days</span>{/if}<span><LbKey keys="L" /> lens</span><span><LbKey keys="R" /> reflow</span><span><LbKey keys="N" /> add</span>
+      <span><LbKey keys={['1', '5']} sep="–" /> zoom</span><span><LbKey keys={['J', 'K']} /> page</span>{#if z === 2}<span><LbKey keys={['−', '=']} /> days</span>{/if}<span><LbKey keys="L" /> lens</span><span><LbKey keys="R" /> reflow</span><span><LbKey keys="N" /> add</span>
     {/if}
   </span>
   <span class="lb-stb-r">
@@ -34,6 +34,7 @@
       <span class="lb-stb-live">Resizing {rs.title} · {hm(rs.start)}–{hm(rs.end)} · {fmtDur(rs.end - rs.start)}</span>
     {/if}
     <span class="lb-stb-off">Offline · saved on this device</span>
+    <button type="button" class="lb-stb-keys" data-lb-cheat aria-haspopup="dialog" onclick={() => (meridian.cheatOpen = !meridian.cheatOpen)}><LbKey keys="?" /> All keys</button>
   </span>
 </div>
 
@@ -44,10 +45,12 @@
   }
   .lb-stb-k { display: inline-flex; gap: 14px; min-width: 0; overflow: hidden; }
   .lb-stb-k > span { display: inline-flex; align-items: center; gap: 5px; }
-  .lb-stb-r { display: inline-flex; gap: 16px; min-width: 0; }
+  .lb-stb-r { display: inline-flex; align-items: center; gap: 16px; min-width: 0; }
   .lb-stb-live { color: var(--lb-ink); overflow: hidden; text-overflow: ellipsis; }
   .lb-stb-live b { font-weight: 600; }
   .lb-stb-over { color: var(--lb-course); }
   .lb-stb-off { flex: none; }
+  .lb-stb-keys { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 22px; margin: 0; padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--lb-ink-3); font: inherit; cursor: pointer; }
+  .lb-stb-keys:hover { color: var(--lb-ink); }
   @media (max-width: 1199px) { .lb-stb { padding: 0 12px 0 16px; } }
 </style>

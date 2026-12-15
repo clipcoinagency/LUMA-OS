@@ -5,7 +5,7 @@
 import { changes } from '../../../lib/db/changes.svelte';
 import { router } from '../../../lib/router.svelte';
 import { addDays, eachDay, today as todayKey, toDateKey, weekday, type DateKey } from '../../../lib/util/dates';
-import type { Area, DayType, LabsPage, LabsPrefs, LifeStatus, MItem, Placement, PlanSnapshot, RhythmDay, ShelfItem, TimerSession, Zoom } from '../types';
+import type { Area, CarryUndo, DayType, LabsPage, LabsPrefs, LifeStatus, MItem, Placement, PlanSnapshot, RhythmDay, ShelfItem, TimerSession, Zoom } from '../types';
 import { LABS_PAGES } from '../types';
 import { buildDay, type DayModel } from '../logic/day';
 import { effectiveStatus } from '../logic/status';
@@ -21,13 +21,23 @@ import { echoes as findEchoes, type Echo } from '../logic/echoes';
 import { fitsToday } from '../logic/gaps';
 import { weekdayLong, weekdayShort } from '../logic/time';
 import { clearAllLabs, clearSample as dbClearSample, closeLabsDB, exportLabs, getMeta, lbatch, ldelete, lgetAll, lput, onLabsChange, setMeta } from './db';
-import { makeSample } from './sample';
+import { makeSample, type SampleExtras } from './sample';
+import type { GoalView } from '../today/sheet';
 import { lbToast } from '../ui/toast.svelte';
 
 export const DEFAULT_PREFS: LabsPrefs = {
   id: 'prefs', wakeMin: 400, sleepMin: 1395, closeMin: 1320, defaultCapacityMin: 485, daysCount: 7,
   lens: 'time', show: 'both', shelfSort: 'fits', shelfDocked: true, yearLens: 'lived', updatedAt: '',
 };
+/** The starter day types (§5.3). Rest is also the default for Saturday and Sunday (5h, DESIGN §5.13 "Sun · Rest"). */
+export const DAY_TYPE_STARTERS: Omit<DayType, 'updatedAt'>[] = [
+  { id: 'dt_office', name: 'Office day', capacityMin: 485, defaultFor: [], frame: [] },
+  { id: 'dt_home', name: 'Home day', capacityMin: 420, defaultFor: [], frame: [] },
+  { id: 'dt_light', name: 'Light day', capacityMin: 240, defaultFor: [], frame: [] },
+  { id: 'dt_rest', name: 'Rest day', capacityMin: 300, defaultFor: [0, 6], frame: [] },
+];
+/** A day explicitly set to the standard capacity (so a weekend can be a standard day). */
+export const STANDARD_DAY = 'standard';
 /** Below this many dated Life OS things in the loaded range, Meridian offers the sample week. */
 export const SAMPLE_THRESHOLD = 20;
 /** The morning plan freezes automatically on the first open after this minute (04:00). */
@@ -84,6 +94,8 @@ export class MeridianStore {
   snapshots = $state<PlanSnapshot[]>([]);
   dayTypes = $state<DayType[]>([]);
   sampleLoaded = $state(false);
+  /** sample money, Echoes and goal (meta `sampleExtras`), only while the sample week is loaded */
+  sampleExtras = $state<SampleExtras | null>(null);
   /** the last reflow applied (for Undo) */
   lastReflow = $state<ReflowResult | null>(null);
   /** a Reflow preview being shown (ui/LbReflow sets it while open): the Line draws original → proposed positions */
@@ -170,7 +182,7 @@ export class MeridianStore {
       const raw = await fetchLife(this.from, this.to, this.today);
       this.raw = raw;
       this.lastRaw = { lastResetAt: raw.lastResetAt, lastRestoreAt: raw.lastRestoreAt };
-      this.life = buildLife(raw, { placements: this.placements, shelf: this.shelfItems, timers: this.timers }, this.today);
+      this.life = this.withSample(buildLife(raw, { placements: this.placements, shelf: this.shelfItems, timers: this.timers }, this.today));
       this.stale = false;
       this.error = null;
     } catch (e) {
@@ -188,7 +200,7 @@ export class MeridianStore {
   async reloadLabs(): Promise<void> {
     if (!this.raw) { await this.reload(); return; }
     await this.readLabs();
-    this.life = buildLife(this.raw, { placements: this.placements, shelf: this.shelfItems, timers: this.timers }, this.today);
+    this.life = this.withSample(buildLife(this.raw, { placements: this.placements, shelf: this.shelfItems, timers: this.timers }, this.today));
   }
 
   /** Run a Meridian write, then refresh (the one path every Meridian write goes through). */
@@ -199,11 +211,41 @@ export class MeridianStore {
   }
 
   private async readLabs(): Promise<void> {
-    const [placements, shelf, timers, rhythm, snapshots, dayTypes, sample] = await Promise.all([
-      lgetAll('placements'), lgetAll('shelf'), lgetAll('timers'), lgetAll('rhythm'), lgetAll('snapshots'), lgetAll('daytypes'), getMeta<boolean>('sampleLoaded'),
+    const [placements, shelf, timers, rhythm, snapshots, dayTypes, sample, extras] = await Promise.all([
+      lgetAll('placements'), lgetAll('shelf'), lgetAll('timers'), lgetAll('rhythm'), lgetAll('snapshots'), lgetAll('daytypes'), getMeta<boolean>('sampleLoaded'), getMeta<SampleExtras>('sampleExtras'),
     ]);
     this.placements = placements; this.shelfItems = shelf; this.timers = timers; this.rhythm = rhythm;
     this.snapshots = snapshots; this.dayTypes = dayTypes; this.sampleLoaded = !!sample;
+    this.sampleExtras = sample ? (extras ?? null) : null;
+  }
+
+  /** Sample money (bills, payday, the safe figure) joins the view while the sample week is loaded — Meridian only.
+   *  Real Finance figures win when Life OS has them; the sample bills and payday still show as sample items. */
+  private withSample(v: LifeView): LifeView {
+    const x = this.sampleExtras;
+    if (!x) return v;
+    const inRange = (d: DateKey) => d >= v.from && d <= v.to;
+    const bills = x.bills.filter((b) => inRange(b.date));
+    const income = x.income.filter((i) => inRange(i.date));
+    const items: MItem[] = [
+      ...bills.map((b): MItem => ({ id: `bill:${b.id}@${b.date}`, sourceKind: 'bill', sourceId: `${b.id}@${b.date}`, title: b.name, area: 'money', date: b.date, start: null, end: null, allDay: true, flexible: false, movable: false, amountMinor: b.amountMinor, currency: x.currency, direction: 'out', sample: true })),
+      ...income.map((i): MItem => ({ id: `payday:${i.id}`, sourceKind: 'payday', sourceId: i.id, title: i.note, area: 'money', date: i.date, start: null, end: null, allDay: true, flexible: false, movable: false, amountMinor: i.amountMinor, currency: x.currency, direction: 'in', sample: true })),
+    ];
+    const m = v.money;
+    const money = m.financeActive
+      ? { ...m, billsDue: [...m.billsDue, ...bills.map((b) => ({ billId: b.id, name: b.name, date: b.date, amountMinor: b.amountMinor, currency: x.currency }))], income: [...m.income, ...income.map((i) => ({ date: i.date, amountMinor: i.amountMinor, note: i.note }))] }
+      : { currency: x.currency, financeActive: true, safeDailyMinor: x.safeDailyMinor, todayLeftMinor: x.todayLeftMinor, availableMinor: x.availableMinor, sample: true,
+        billsDue: bills.map((b) => ({ billId: b.id, name: b.name, date: b.date, amountMinor: b.amountMinor, currency: x.currency })), income: income.map((i) => ({ date: i.date, amountMinor: i.amountMinor, note: i.note })) };
+    return { ...v, items: [...v.items, ...items], money };
+  }
+
+  /** The sample goal (Today's Goal column) while the sample week is loaded and Life OS has no active goal. */
+  sampleGoal(): GoalView | null {
+    const g = this.sampleExtras?.goal;
+    if (!g) return null;
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const pct = g.done / g.of;
+    return { id: 'sample-goal', title: g.title, meta: `${g.done} of ${g.of} milestones · ${Math.round(pct * 100)}% · on pace · sample`, pct, pace: 'on pace', due: `due ${months[Number(g.due.slice(5, 7)) - 1]} ${g.due.slice(0, 4)}`, next: g.next };
   }
 
   /** §5.35: Meridian data is cleared when Life OS was reset or restored since Meridian last looked. */
@@ -241,8 +283,17 @@ export class MeridianStore {
   statusOn(date: DateKey): { status: LifeStatus; since: DateKey | null } { return effectiveStatus(date, this.rhythm); }
   dayTypeOn(date: DateKey): DayType | null {
     const r = this.rhythmOn(date);
-    if (r?.dayTypeId) return this.dayTypes.find((d) => d.id === r.dayTypeId) ?? null;
-    return this.dayTypes.find((d) => d.defaultFor.includes(weekday(date))) ?? null;
+    if (r?.dayTypeId) return this.dayTypes.find((d) => d.id === r.dayTypeId) ?? (r.dayTypeId === STANDARD_DAY ? null : this.starter(r.dayTypeId));
+    const wd = weekday(date);
+    const own = this.dayTypes.find((d) => d.defaultFor.includes(wd));
+    if (own) return own;
+    // Saturday and Sunday are Rest days (5h) unless the user chose otherwise
+    if (wd === 0 || wd === 6) return this.dayTypes.find((d) => d.id === 'dt_rest') ?? this.starter('dt_rest');
+    return null;
+  }
+  private starter(id: string): DayType | null {
+    const s = DAY_TYPE_STARTERS.find((x) => x.id === id);
+    return s ? { ...s, updatedAt: '' } : null;
   }
   capacityBaseOn(date: DateKey): number { return this.dayTypeOn(date)?.capacityMin ?? this.prefs.defaultCapacityMin; }
 
@@ -268,9 +319,9 @@ export class MeridianStore {
     const status = this.statusOn(date).status;
     const fixed = d.blocks.filter((b) => !b.item.flexible && b.state !== 'buffer');
     const reflow = d.capacity.over ? this.reflowPreview(date) : null;
-    // name the day only when every item Reflow moves lands on it (else the sentence says "later")
+    // the sentence is written from the same preview the Reflow popover shows; the spill day is named when all land on one
     const spillDays = new Set(reflow?.spills.map((s) => s.to.date) ?? []);
-    const spillDay = reflow && spillDays.size === 1 && !reflow.moves.length && !reflow.toShelf.length ? [...spillDays][0]! : null;
+    const spillDay = reflow && spillDays.size === 1 ? [...spillDays][0]! : null;
     const type = this.dayTypeOn(date);
     const fits = fitsToday(d.gaps, this.shelfAll(), 30);
     const soon = (x: DateKey) => x >= date && x <= addDays(date, 2);
@@ -280,7 +331,7 @@ export class MeridianStore {
     const pay = m?.income.filter((x) => soon(x.date))[0];
     return writeHeadline({
       weekday: weekdayLong(date), plannedMin: d.capacity.plannedMin, capacityMin: d.capacity.capacityMin, overMin: d.capacity.overMin,
-      freeMin: d.capacity.freeMin, status, fixedCount: fixed.length, reflowCount: reflow?.movedCount, reflowTo: spillDay ? weekdayShort(spillDay) : null,
+      freeMin: d.capacity.freeMin, status, fixedCount: fixed.length, reflowMoved: reflow?.moves.length, reflowSpill: reflow?.spills.length, reflowShelf: reflow?.toShelf.length, reflowTo: spillDay ? weekdayShort(spillDay) : null,
       firstFixed: fixed[0]?.start ?? null, restDay: !!type && /rest/i.test(type.name), shelfFitCount: [...fits.values()].filter(Boolean).length,
       datedCount: this.sampleLoaded ? undefined : this.life?.datedCount,
       money: m && (bill || pay) ? {
@@ -299,7 +350,12 @@ export class MeridianStore {
 
   /** Echoes for `date` (async: reads notes, workouts and finished goals of earlier years and months). */
   async echoes(date: DateKey = this.today, limit = 2): Promise<Echo[]> {
-    return findEchoes(await fetchEchoSource(), date, limit);
+    const real = findEchoes(await fetchEchoSource(), date, limit);
+    const x = this.sampleExtras;
+    if (!x || real.length >= limit || date !== this.today) return real;
+    const ty = Number(date.slice(0, 4)), tm = Number(date.slice(5, 7));
+    const smp: Echo[] = x.echoes.filter((e) => e.date < date).map((e) => ({ ...e, sample: true, yearsAgo: e.date.slice(5) === date.slice(5) ? ty - Number(e.date.slice(0, 4)) : 0, monthsAgo: (ty - Number(e.date.slice(0, 4))) * 12 + (tm - Number(e.date.slice(5, 7))) }));
+    return [...real, ...smp].slice(0, limit);
   }
 
   // ---------------------------------------------------------------- placing on the Line (Meridian-only records)
@@ -463,13 +519,43 @@ export class MeridianStore {
   async saveDayType(t: Omit<DayType, 'updatedAt'>): Promise<void> { await this.commit(lput('daytypes', { ...t, updatedAt: nowIso() })); }
   async deleteDayType(id: string): Promise<void> { await this.commit(ldelete('daytypes', id)); }
 
-  /** Close the day (§5.26): records kept % and the note in Meridian only (never a Life OS journal entry). */
-  async closeDay(date: DateKey, note = ''): Promise<void> {
-    await this.patchRhythm(date, { closedAt: nowIso(), keptPct: this.day(date).diff.keptPct, note });
+  /** Close the day (§5.26): records kept % and the note in Meridian only (never a Life OS journal entry). `carry`
+   *  applies the carried decisions after the close is recorded; what it changed is kept with the close, so Reopen
+   *  puts every placement, skipped flag and Shelf row back as it was. */
+  async closeDay<T>(date: DateKey, note = '', carry?: () => Promise<T>): Promise<T | undefined> {
+    await this.patchRhythm(date, { closedAt: nowIso(), keptPct: this.day(date).diff.keptPct, note, carryUndo: null });
+    if (!carry) return undefined;
+    const { result, undo } = await this.tracked(carry);
+    await this.patchRhythm(date, { carryUndo: undo });
+    return result;
   }
-  /** Reopen a closed day (Review "Reopen"): clears the close; the note and taps stay. Meridian only. */
+  /** Reopen a closed day (Review "Reopen"): clears the close and reverses its carried decisions; the note and taps
+   *  stay. Meridian only. */
   async reopenDay(date: DateKey): Promise<void> {
-    await this.patchRhythm(date, { closedAt: null, keptPct: null });
+    const u = this.rhythmOn(date)?.carryUndo;
+    if (u) await this.revert(u);
+    await this.patchRhythm(date, { closedAt: null, keptPct: null, carryUndo: null });
+  }
+
+  // ---------------------------------------------------------------- undoable groups of Meridian writes
+
+  /** Run `fn` (Meridian writes only) and return how to reverse exactly what it changed in placements and the Shelf. */
+  async tracked<T>(fn: () => Promise<T>): Promise<{ result: T; undo: CarryUndo }> {
+    const snap = <X>(xs: X[]) => xs.map((x) => $state.snapshot(x) as X);
+    const p0 = snap(this.placements), s0 = snap(this.shelfItems);
+    const result = await fn();
+    const rev = <X extends { id: string; updatedAt: string }>(before: X[], after: X[]) => {
+      const was = new Map(before.map((x) => [x.id, x]));
+      const now = new Map(after.map((x) => [x.id, x]));
+      const put = before.filter((x) => { const n = now.get(x.id); return !n || n.updatedAt !== x.updatedAt || JSON.stringify(n) !== JSON.stringify(x); });
+      const del = after.filter((x) => !was.has(x.id)).map((x) => x.id);
+      return { put, del };
+    };
+    return { result, undo: { placements: rev(p0, snap(this.placements)), shelf: rev(s0, snap(this.shelfItems)) } };
+  }
+  /** Put back what `tracked` recorded. */
+  async revert(u: CarryUndo): Promise<void> {
+    await this.commit(lbatch([{ store: 'placements', put: u.placements.put, del: u.placements.del }, { store: 'shelf', put: u.shelf.put, del: u.shelf.del }]));
   }
 
   // ---------------------------------------------------------------- reflow
@@ -497,13 +583,22 @@ export class MeridianStore {
       puts.push({ ...(p ?? { id: newLabsId('pl'), sourceKind: it.sourceKind, sourceId: it.sourceId, flexible: it.flexible, area: it.area, title: it.title, sample: it.sample, createdAt: at }), date: m.to.date, start: m.to.start, end: m.to.end, updatedAt: at });
     }
     for (const s of r.toShelf) { const it = this.item(s.id); const p = it && this.placementFor(it); if (p) dels.push(p.id); }
-    await this.commit(lbatch([{ store: 'placements', put: puts, del: dels }]));
+    // tracked: Undo puts back exactly what changed, including placements sent back to the Shelf (deleted)
+    const { undo } = await this.tracked(() => this.commit(lbatch([{ store: 'placements', put: puts, del: dels }])));
     this.lastReflow = r;
+    this.lastReflowUndo = undo;
     lbToast.show(`Reflowed ${r.movedCount} ${r.movedCount === 1 ? 'item' : 'items'}.`, { label: 'Undo', run: () => this.undoReflow() });
   }
+  private lastReflowUndo: CarryUndo | null = null;
   async undoReflow(): Promise<void> {
     const r = this.lastReflow;
     if (!r) return;
+    if (this.lastReflowUndo) {
+      await this.revert(this.lastReflowUndo);
+      this.lastReflow = null;
+      this.lastReflowUndo = null;
+      return;
+    }
     const at = nowIso();
     const puts: Placement[] = [];
     for (const u of undoMoves(r)) {
@@ -528,7 +623,7 @@ export class MeridianStore {
     await this.commit(lbatch([
       { store: 'placements', put: s.placements }, { store: 'shelf', put: s.shelf }, { store: 'timers', put: s.timers }, { store: 'rhythm', put: s.rhythm },
       { store: 'snapshots', put: s.snapshots },
-      { store: 'meta', put: [{ key: 'sampleLoaded', value: true }] },
+      { store: 'meta', put: [{ key: 'sampleLoaded', value: true }, { key: 'sampleExtras', value: s.extras }] },
     ]));
     // the sample is the first thing timed today: freeze the plan now, as the next open after 04:00 would (marked sample)
     await this.autoCommit();

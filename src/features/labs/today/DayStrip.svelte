@@ -28,12 +28,16 @@
   } = $props();
 
   let w = $state(0);
+  let vh = $state(900);
   const uid = `lbs${Math.random().toString(36).slice(2, 7)}`;
 
   // ---------------------------------------------------------------- geometry
   const G = $derived(phone
     ? { label: 0, base: 32, rT: 36, rH: 32, unit: 6, cT: 70, cH: 14, lT: 86, lH: 80, tiers: 1, t0: 184, tStep: 0, H: 192, font: 12 }
-    : { label: 72, base: 38, rT: 42, rH: 56, unit: 10, cT: 100, cH: 20, lT: 122, lH: 64, tiers: 2, t0: 205, tStep: 16, H: 230, font: 12.5 });
+    // §5.5 rows: ruler 24 · relief 56 · course 20 · blocks 64 · labels 20 (a second label tier only on a tall window)
+    : vh >= 1000
+      ? { label: 72, base: 24, rT: 24, rH: 56, unit: 10, cT: 80, cH: 20, lT: 100, lH: 64, tiers: 2, t0: 178, tStep: 16, H: 200, font: 12.5 }
+      : { label: 72, base: 24, rT: 24, rH: 56, unit: 10, cT: 80, cH: 20, lT: 100, lH: 64, tiers: 1, t0: 178, tStep: 16, H: 184, font: 12.5 });
   const wakeAt = $derived(sleep?.end ?? wake);
   const from = $derived(phone ? 360 : 0);
   const s = $derived(stripScale({ x0: G.label + (phone ? 1 : 4), x1: Math.max(G.label + 40, w - (phone ? 1 : 6)), from, to: 1440, nightEnd: phone ? null : nightEndFor(wakeAt), gap: 12 }));
@@ -41,6 +45,8 @@
   const now = $derived(dm.isToday ? minute : dm.isPast ? Infinity : -Infinity);
   const nx = $derived(dm.isToday ? s.x(minute) : 0);
   const lB = $derived(G.lT + G.lH);
+  /** an hour label the now time ("14:34") would cover is left out (the needle names the time) */
+  const underNow = (x: number) => dm.isToday && x + 16 > nx - 2 && x < nx + 46;
   const cy = $derived(G.cT + G.cH - 7);
 
   // ---------------------------------------------------------------- text measuring (labels collide in pixels)
@@ -123,10 +129,11 @@
   const blockClass = (b: DayBlock) => `lb-a-${b.item.area} lb-s-${b.state}${b.pressed ? ' lb-s-pressed' : ''}`;
 </script>
 
+<svelte:window bind:innerHeight={vh} />
 <div class="lb-strip" class:lb-phone={phone} bind:clientWidth={w} style="height:{G.H}px" role="img" aria-label={summary}>
   {#if !phone}
-    <p class="lb-rl" style="top:{G.rT + 4}px">Energy<br /><span class="lb-rl-r">{learned ? 'learned' : 'default'}</span></p>
-    <p class="lb-rl" style="top:{G.cT}px">Plan<br />{#if planAt}<span class="lb-rl-c">set {planAt}</span>{:else}<span>not set{dm.isPast ? '' : ' · P'}</span>{/if}</p>
+    <p class="lb-rl" style="top:{G.rT + 6}px">Energy<br /><span class="lb-rl-r">{learned ? 'learned' : 'default'}</span></p>
+    <p class="lb-rl" style="top:{G.cT - 4}px">Plan<br />{#if planAt}<span class="lb-rl-c">set {planAt}</span>{:else}<span>not set{dm.isPast ? '' : ' · P'}</span>{/if}</p>
     <p class="lb-rl" style="top:{G.lT + 12}px"><span class="lb-rl-2">Lived</span><br /><span class="lb-rl-2">&amp; ahead</span></p>
   {/if}
   {#if w > 0}
@@ -143,7 +150,7 @@
       {#each ticks as t (t.min)}
         <line class="lb-tick" class:lb-tick-h={t.hour} x1={t.x} x2={t.x} y1={G.base - (t.hour ? 8 : 4)} y2={G.base} />
         {#if t.hour && !phone}<line class="lb-grid" x1={t.x} x2={t.x} y1={G.base} y2={lB} />{/if}
-        {#if t.label}<text class="lb-hr" x={t.x + 2} y={G.base - 10}>{t.label}</text>{/if}
+        {#if t.label && !underNow(t.x)}<text class="lb-hr" x={t.x + 2} y={G.base - 10}>{t.label}</text>{/if}
       {/each}
       <line class="lb-base" x1={s.x0} x2={s.x1} y1={G.base} y2={G.base} />
 
@@ -247,7 +254,7 @@
       <!-- now: SBB needle and position fix (course = now, §2.3) -->
       {#if dm.isToday}
         <g class="lb-needle" style="transform: translateX({nx}px)">
-          <line class="lb-needle-l" x1="0" x2="0" y1={phone ? 18 : 16} y2={lB + 4} />
+          <line class="lb-needle-l" x1="0" x2="0" y1={phone ? 18 : 14} y2={lB + 4} />
           <circle class="lb-fix" cx="0" cy={G.base} r="5.5" />
           <circle class="lb-fix-dot" cx="0" cy={G.base} r="2.3" />
           <rect class="lb-knock" x="7" y={phone ? 1 : 1} width={tw(hm(minute), 11, 600) + 6} height="14" />

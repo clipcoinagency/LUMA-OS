@@ -42,6 +42,17 @@ describe('Close story', () => {
     expect(closeStory(r.rows, () => '')).toBe('Everything ran as planned.');
     expect(closeStory([], () => '')).toBeNull();
   });
+  it('groups skipped items into one clause with the right verb', () => {
+    const r = diffPlan({
+      date: D, plan: snap([['Inbox and admin', 915, 960], ['Spanish, chapter 9', 1230, 1275]]).items, lived: [],
+      current: [
+        { id: 'Inbox and admin', date: D, start: 915, end: 960, title: 'Inbox and admin', area: 'work', skipped: true },
+        { id: 'Spanish, chapter 9', date: D, start: 1230, end: 1275, title: 'Spanish, chapter 9', area: 'mind', skipped: true },
+      ],
+      now: Infinity,
+    });
+    expect(closeStory(r.rows, () => '')).toBe('Inbox and admin and Spanish, chapter 9 were skipped.');
+  });
   it('words a move to another day with its weekday', () => {
     const r = diffPlan({ date: D, plan: snap([['A', 600, 660]]).items, lived: [], current: [{ id: 'A', date: '2026-12-18', start: 600, end: 660, title: 'A', area: 'work' }], now: Infinity });
     expect(storyClause(r.rows[0]!, () => 'Fri')).toBe('A moved to Fri');
@@ -188,7 +199,7 @@ describe('sample week plans (Review needs something to compare)', () => {
       return diffPlan({ date, plan: snapshot.items, lived, current, now: Infinity }).rows;
     };
     const y = verdicts('2026-12-14');
-    expect(y.find((r) => r.title === 'Pricing review')).toMatchObject({ verdict: 'late', startDelta: 30 });
+    expect(y.find((r) => r.title === 'Team planning')).toMatchObject({ verdict: 'late', startDelta: 30 });
     expect(verdicts('2026-12-13').some((r) => r.verdict === 'skipped')).toBe(true);
     expect(s.timers.some((t) => t.date === '2026-12-15' && t.title === 'Inbox and admin')).toBe(false);
     expect(s.timers.some((t) => t.date === '2026-12-15' && t.title === 'Pricing review')).toBe(true);

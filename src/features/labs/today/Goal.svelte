@@ -8,7 +8,8 @@
   import { goalView } from './sheet';
 
   let { date, dm }: { date: DateKey; dm: DayModel } = $props();
-  const g = $derived(goalView(meridian.life?.goals ?? [], date));
+  // the sample week brings a sample goal (labelled "sample" in its line) when Life OS has no active goal
+  const g = $derived(goalView(meridian.life?.goals ?? [], date) ?? meridian.sampleGoal());
   const onLine = $derived.by(() => {
     if (!g) return null;
     const keys = [g.next, g.title].filter((x): x is string => !!x).map((x) => x.toLowerCase());

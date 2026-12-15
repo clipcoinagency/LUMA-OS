@@ -16,7 +16,10 @@
 
   const isToday = $derived(date === meridian.today);
   const yesterday = $derived(addDays(date, -1));
-  const rows = $derived(carriedRows({ date, yesterday: meridian.day(yesterday), cands: meridian.life?.shelf ?? [], shelf: meridian.shelf }));
+  // a row already placed on this day (or later) is no longer carried: Move all takes it off this list
+  const placedKeys = $derived(new Set(meridian.placements.filter((p) => p.date >= date).map((p) => `${p.sourceKind}:${p.sourceId}`)));
+  const isPlaced = (r: CarriedRow) => r.kind === 'shelf' ? placedKeys.has(`shelf:${r.shelf?.id}`) : r.kind === 'task' ? placedKeys.has(`task:${r.cand?.taskId}`) : placedKeys.has(r.id);
+  const rows = $derived(carriedRows({ date, yesterday: meridian.day(yesterday), cands: meridian.life?.shelf ?? [], shelf: meridian.shelf }).filter((r) => !isPlaced(r)));
   const head = $derived(carriedHead(rows, weekdayLong(yesterday)));
   const todayGaps = $derived(meridian.day(meridian.today).gaps);
   const fit = $derived(fitCarried(rows, todayGaps));
@@ -36,13 +39,16 @@
     if (busy || !fit.placed.length) return;
     busy = true;
     try {
-      for (const p of fit.placed) {
-        const r = p.row;
-        const target: MItem | ShelfItem | undefined = r.kind === 'line' ? r.block!.item : r.kind === 'shelf' ? r.shelf : taskItem(r);
-        if (target) await meridian.place(target, meridian.today, p.start, p.end);
-      }
-      const n = fit.placed.length;
-      lbToast.show(`Moved ${n} carried ${n === 1 ? 'item' : 'items'} to today${fit.left.length ? `; ${fit.left.length} didn’t fit` : ''}.`);
+      const placed = fit.placed, left = fit.left.length;
+      const { undo } = await meridian.tracked(async () => {
+        for (const p of placed) {
+          const r = p.row;
+          const target: MItem | ShelfItem | undefined = r.kind === 'line' ? r.block!.item : r.kind === 'shelf' ? r.shelf : taskItem(r);
+          if (target) await meridian.place(target, meridian.today, p.start, p.end);
+        }
+      });
+      const n = placed.length;
+      lbToast.show(`Moved ${n} carried ${n === 1 ? 'item' : 'items'} to today${left ? `; ${left} didn’t fit` : ''}.`, { label: 'Undo', run: () => meridian.revert(undo) });
     } finally { busy = false; }
   }
 
@@ -51,18 +57,21 @@
     busy = true;
     try {
       let n = 0;
-      for (const r of rows) {
+      const list = [...rows];
+      const { undo } = await meridian.tracked(async () => {
+      for (const r of list) {
         if (r.kind === 'shelf' && r.shelf) { await meridian.updateShelf(r.shelf.id, { group: 'manual' }); n++; }
         else if (r.kind === 'line' && r.block) {
           const it = r.block.item;
           // a sample or Shelf block goes back to the Shelf as a Shelf item; a task falls back to its Life OS date
-          if (it.sourceKind === 'sample') await meridian.addShelf(it.title, { title: it.title, area: it.area, durationMin: r.min, group: 'manual', sample: true });
+          if (it.sourceKind === 'sample' && !meridian.shelf.some((x) => x.from === it.id)) await meridian.addShelf(it.title, { title: it.title, area: it.area, durationMin: r.min, group: 'manual', sample: true, from: it.id });
           if (it.sourceKind === 'shelf') { const s = meridian.shelfItems.find((x) => x.id === it.sourceId); if (s) await meridian.updateShelf(s.id, { group: 'manual' }); }
           await meridian.unschedule(it);
           n++;
         }
       }
-      lbToast.show(`Shelved ${n} ${n === 1 ? 'item' : 'items'}.`);
+      });
+      lbToast.show(`Shelved ${n} ${n === 1 ? 'item' : 'items'}.`, { label: 'Undo', run: () => meridian.revert(undo) });
     } finally { busy = false; }
   }
   const shown = $derived(rows.slice(0, max));
@@ -72,7 +81,7 @@
   <section class="lb-car" aria-labelledby="lb-car-h">
     <p class="lb-fh"><b id="lb-car-h">{head.title}</b><span>{head.meta}</span></p>
     {#if rows.length === 0}
-      <p class="lb-empty">Nothing carried over. Yesterday’s plan is settled.</p>
+      <p class="lb-empty">Nothing carried over.</p>
     {:else}
       <ul class="lb-list">
         {#each shown as r (r.id)}

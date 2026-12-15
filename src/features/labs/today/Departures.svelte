@@ -98,13 +98,13 @@
             <td class="lb-c-time">{hm(sched)}</td>
             <td class="lb-c-act">{actual !== null ? hm(actual) : ''}</td>
             <td class="lb-c-line"><span class="lb-sq" class:lb-sq-buf={b.item.area === 'buffer'} aria-hidden="true">{AREA_LETTER[b.item.area]}</span></td>
-            <td class="lb-c-dest"><span class="lb-t">{b.item.title}</span>{#if b.item.context}<span class="lb-ctx"> · {b.item.context}</span>{/if}{#if b.added && b.state !== 'buffer'}<span class="lb-ctx"> · added</span>{/if}</td>
+            <td class="lb-c-dest"><span class="lb-t">{b.item.title}</span>{#if b.item.context}<span class="lb-ctx">{' '}· {b.item.context}</span>{/if}{#if b.added && b.state !== 'buffer'}<span class="lb-ctx">{' '}· added</span>{/if}</td>
             <td class="lb-c-dur">{fmtDur((b.item.end ?? b.end) - (b.item.start ?? b.start))}</td>
             <td class="lb-c-st">
               {#if st.kind === 'next'}<span class="lb-boards">{st.text}</span>
               {:else if st.fig}{st.text.slice(0, st.text.lastIndexOf(st.fig))}<b class="lb-fig">{st.fig}</b>
               {:else}{st.text}{/if}
-              {#if timerOn(b)}<span class="lb-tm"> · timing</span>{/if}
+              {#if timerOn(b)}<span class="lb-tm">{' '}· timing</span>{/if}
               {#if st.kind === 'service'}<i class="lb-pr" style="width:{Math.round(b.progress * 100)}%" aria-hidden="true"></i>{/if}
             </td>
             <td class="lb-c-done">

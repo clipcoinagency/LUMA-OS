@@ -178,7 +178,12 @@
 
     <div class="lb-in-acts">
       <LbButton key="Space" onclick={timer}>{timerOn ? 'Stop' : 'Start timer'}</LbButton>
-      <LbButton key="M" onclick={() => it && meridian.toggleDone(it)}>{doneWord}</LbButton>
+      <!-- Mark lived only where it means something: still ahead, or missed (or to undo a mark); lived time is stated -->
+      {#if !block || it.done || block.state === 'ahead-fixed' || block.state === 'ahead-flexible' || block.state === 'missed'}
+        <LbButton key="M" onclick={() => it && meridian.toggleDone(it)}>{doneWord}</LbButton>
+      {:else if lived && block.state === 'lived'}
+        <span class="lb-in-lived">Lived {fmtRange(lived.start, lived.end)}</span>
+      {/if}
       {#if it.placementId}
         <LbButton key="Del" onclick={() => it && backToShelf(it)}>Back to Shelf</LbButton>
       {:else if !timed && it.movable}
@@ -242,6 +247,7 @@
   .lb-in-link:hover { text-decoration-color: var(--lb-ink); }
 
   .lb-in-note { display: block; margin-top: 12px; }
+  .lb-in-lived { display: inline-flex; align-items: center; min-height: 28px; font: 400 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-in-nl { display: block; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-in-note input { display: block; width: 100%; height: 26px; border-bottom: 1px solid var(--lb-rule) !important; font: 400 14px/1.35 var(--lb-f-voice) !important; }
   .lb-in-note input:focus { border-bottom-color: var(--lb-ink) !important; }

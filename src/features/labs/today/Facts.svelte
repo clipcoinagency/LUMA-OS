@@ -18,7 +18,7 @@
   const drift = $derived(totalDrift(dm.blocks));
   const time = $derived.by(() => {
     if (dm.isPast) return { fig: fmtDur(cap.livedMin), qual: 'lived', sub: `${fmtDur(cap.plannedMin)} planned` };
-    if (gap) return { fig: fmtDur(gap.min), qual: `free, ${fmtRange(gap.start, gap.end, true)}`, sub: `${fmtDur(cap.freeMin)} open in all` };
+    if (gap) return { fig: fmtDur(gap.min), qual: `longest gap, ${fmtRange(gap.start, gap.end, true)}`, sub: `${fmtDur(cap.freeMin)} open in all` };
     if (cap.over) return { fig: fmtDur(cap.overMin), qual: 'over capacity', sub: 'no free gap left', over: true };
     return { fig: '0m', qual: 'free', sub: 'no free gap left' };
   });
@@ -40,8 +40,8 @@
     <p class="lb-fh"><b id="lb-f-time">Time</b><span>waking day {fmtRange(meridian.prefs.wakeMin, meridian.prefs.sleepMin, true)}</span></p>
     <p class="lb-big"><span class="lb-fig" class:lb-c={time.over}>{time.fig}</span><span class="lb-q">{time.qual}</span></p>
     <dl class="lb-rows">
-      <div><dt>Open time</dt><dd>{fmtDur(cap.capacityMin)}{#if cap.reason}<span class="lb-why"> · {STATUS_LABEL[cap.reason]}</span>{/if}</dd></div>
-      <div><dt>Planned</dt><dd class:lb-c={cap.over}>{fmtDur(cap.plannedMin)}{#if cap.over}<span class="lb-why lb-c"> · over {fmtDur(cap.overMin)}</span>{/if}</dd></div>
+      <div><dt>Open time</dt><dd>{fmtDur(cap.capacityMin)}{#if cap.reason}<span class="lb-why">{' '}· {STATUS_LABEL[cap.reason]}</span>{/if}</dd></div>
+      <div><dt>Planned</dt><dd class:lb-c={cap.over}>{fmtDur(cap.plannedMin)}{#if cap.over}<span class="lb-why lb-c">{' '}· over {fmtDur(cap.overMin)}</span>{/if}</dd></div>
       <div><dt>{dm.isToday ? 'Lived so far' : 'Lived'}</dt><dd>{fmtDur(cap.livedMin)}</dd></div>
       <!-- course: drift figures (§2.3) -->
       <div><dt>Drift from plan</dt><dd class:lb-c={drift !== 0}>{#if !meridian.snapshotOn(date)}<span class="lb-none">No plan set</span>{:else if drift === 0}0m{:else}{fmtDrift(drift)}m{/if}</dd></div>
@@ -49,7 +49,7 @@
   </section>
 
   <section class="lb-fact" aria-labelledby="lb-f-money">
-    <p class="lb-fh"><b id="lb-f-money">Money</b><span>from Finance</span></p>
+    <p class="lb-fh"><b id="lb-f-money">Money</b><span>{meridian.life?.money.sample ? 'sample · not your Finance' : 'from Finance'}</span></p>
     {#if money.big}
       <p class="lb-big"><span class="lb-fig">{money.big.fig}</span><span class="lb-q">{money.big.qual}</span></p>
     {:else}
@@ -83,10 +83,10 @@
   <div class="lb-prow">
     <span class="lb-pl">Time</span>
     <span class="lb-pm">
-      <b>{dm.isPast ? `${fmtDur(cap.livedMin)} lived` : gap ? `${fmtDur(gap.min)} free at ${hm(gap.start)}` : cap.over ? `Over by ${fmtDur(cap.overMin)}` : 'No free gap left'}</b>
+      <b>{dm.isPast ? `${fmtDur(cap.livedMin)} lived` : gap ? `${fmtDur(gap.min)} longest gap at ${hm(gap.start)}` : cap.over ? `Over by ${fmtDur(cap.overMin)}` : 'No free gap left'}</b>
       <span>{fmtDur(cap.livedMin)} lived of {fmtDur(cap.plannedMin)}{#if drift !== 0} · <em class="lb-c">{fmtDrift(drift)}m</em>{/if}</span>
     </span>
-    <span class="lb-pr"><span class="lb-pf" class:lb-c={time.over}>{time.fig}</span><span class="lb-pq">{dm.isPast ? 'lived' : time.over ? 'over' : 'free'}</span></span>
+    <span class="lb-pr"><span class="lb-pf" class:lb-c={time.over}>{time.fig}</span><span class="lb-pq">{dm.isPast ? 'lived' : time.over ? 'over' : 'longest gap'}</span></span>
   </div>
   <div class="lb-prow">
     <span class="lb-pl">Money</span>

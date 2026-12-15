@@ -27,6 +27,9 @@
   const quarters = $derived(Array.from({ length: Math.floor((to - from) / 15) + 1 }, (_, k) => from + k * 15));
   const steps = $derived(energySteps(curve, from, to));
   const pd = $derived(peakAndDip(curve, Math.max(from, wake), Math.min(to, sleep)));
+  // phone: an hour label never sits under the peak / dip label
+  const pkMins = $derived(phone && strip ? [(pd.peak.start + pd.peak.end) / 2, ...(pd.dip ? [(pd.dip.start + pd.dip.end) / 2] : [])] : []);
+  const clearOfPk = (h: number) => !pkMins.some((m) => Math.abs(y(h) - y(m)) < 12);
   const wOf = (lv: number) => 2 + ((lv - 1) / 4) * (SW - 2);
   // the strip hugs the gutter's right rule (phone: right of the hour labels)
   const sx = $derived(phone ? W - SW : W - SW - 1);
@@ -47,7 +50,7 @@
     {/each}
   </svg>
   {#each hours as h (h)}
-    {#if h > from && h < to && (nowMin === null || Math.abs(h - nowMin) > 12)}
+    {#if h > from && h < to && (nowMin === null || Math.abs(h - nowMin) > 12) && clearOfPk(h)}
       <span class="lb-hr" style="top:{y(h)}px">{String(Math.floor(h / 60)).padStart(2, '0')}</span>
     {/if}
   {/each}

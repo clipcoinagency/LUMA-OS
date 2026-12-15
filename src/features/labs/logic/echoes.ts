@@ -8,7 +8,7 @@ export interface EchoSource {
   goalsDone: { completedOn: DateKey; title: string }[];
 }
 
-export interface Echo { date: DateKey; source: 'Journal' | 'Notes' | 'Fitness' | 'Goals'; text: string; quoted: boolean; yearsAgo: number; monthsAgo: number }
+export interface Echo { date: DateKey; source: 'Journal' | 'Notes' | 'Fitness' | 'Goals'; text: string; quoted: boolean; yearsAgo: number; monthsAgo: number; sample?: boolean }
 
 const firstLine = (s: string, max = 140): string => {
   const line = s.split('\n').map((x) => x.trim()).find(Boolean) ?? '';

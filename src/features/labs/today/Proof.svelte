@@ -39,7 +39,7 @@
   .lb-l { font: 500 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-cells { display: flex; gap: 2px; height: 12px; min-width: 0; }
   .lb-cells i { flex: 1; min-width: 2px; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); box-sizing: border-box; }
-  .lb-cells i.lb-on { background: var(--lb-good); }
+  .lb-cells i.lb-on { background: var(--lb-good); box-shadow: inset 0 1px 0 var(--lb-spec-2), 0 0 5px var(--lb-good-glow); }
   /* course: today's cell — ring while not done, fill once done (§5.8) */
   .lb-cells i.lb-today { background: var(--lb-course-t); box-shadow: inset 0 0 0 1px var(--lb-course); }
   .lb-cells i.lb-today.lb-on { background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }

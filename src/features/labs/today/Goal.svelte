@@ -5,6 +5,7 @@
   import type { DayModel } from '../logic/day';
   import { meridian } from '../data/store.svelte';
   import { hm } from '../logic/time';
+  import LbLiquid from '../ui/LbLiquid.svelte';
   import { goalView } from './sheet';
 
   let { date, dm }: { date: DateKey; dm: DayModel } = $props();
@@ -23,7 +24,7 @@
     <p class="lb-t">{g.title}</p>
     <p class="lb-m">{g.meta}</p>
     <div class="lb-bar" role="progressbar" aria-label="{g.title} progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(g.pct * 100)}>
-      <i class="lb-fill" style="width:{g.pct * 100}%"></i>
+      <LbLiquid value={g.pct} thick={10} />
       <span class="lb-ticks" aria-hidden="true">{#each { length: 29 } as _, i (i)}<i></i>{/each}</span>
     </div>
     {#if g.next}
@@ -35,8 +36,8 @@
 </section>
 
 <style>
-  /* Goal (GLASS.md §9.7): sits in an L2 card. A rounded pill progress bar in the mind colour with a soft glow; the 30
-     divisions are faint specular seams across it. */
+  /* Goal (GLASS.md §9.5): sits in an L2 card. A liquid glass tube (LbLiquid) in the mind colour with a soft glow; the
+     30 divisions are faint specular seams across it. */
   .lb-goal { min-width: 0; }
   .lb-goal :where(p) { margin: 0; }
   .lb-fh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; }
@@ -44,14 +45,16 @@
   .lb-fh span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
   .lb-t { font: 600 14px/1.3 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-m { margin-top: 3px; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-bar { position: relative; height: 8px; margin-top: 14px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); box-shadow: inset 0 1px 1px var(--lb-edge-2); }
-  .lb-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: inset 0 1px 0 var(--lb-spec-2), 0 0 10px var(--ag); }
-  .lb-ticks { position: absolute; inset: 0; display: flex; justify-content: space-evenly; pointer-events: none; }
-  .lb-ticks i { width: 1px; background: var(--lb-spec-2); }
+  .lb-bar {
+    position: relative; margin-top: 14px; border-radius: var(--lb-r-pill);
+    --lb-liquid: linear-gradient(90deg, var(--ap), var(--a)); --lb-liquid-glow: var(--ag);
+  }
+  .lb-ticks { position: absolute; inset: 2px 0; display: flex; justify-content: space-evenly; pointer-events: none; }
+  .lb-ticks i { width: 1px; background: var(--lb-spec-2); opacity: .7; }
   .lb-next { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-next > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-next b { color: var(--lb-ink); font-weight: 600; }
-  .lb-on { flex: none; height: 20px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: var(--lb-r-pill); background: var(--at); color: var(--a); font-size: 11px; font-weight: 600; margin-top: -2px; }
+  .lb-on { flex: none; height: 20px; padding: 0 9px; display: inline-flex; align-items: center; border-radius: var(--lb-r-pill); background: var(--at); box-shadow: inset 0 0 0 1px var(--ae), 0 3px 10px -5px var(--ag); color: var(--a); font-size: 11px; font-weight: 600; margin-top: -2px; }
   .lb-empty { font: 400 13px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
   .lb-empty a { color: var(--lb-accent-ink); font-weight: 500; text-decoration: underline 1px transparent; text-underline-offset: 3px; transition: text-decoration-color var(--lb-d-hover) var(--lb-ease); }
   .lb-empty a:hover { text-decoration-color: currentColor; }

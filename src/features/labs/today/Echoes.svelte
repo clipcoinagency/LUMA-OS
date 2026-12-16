@@ -37,7 +37,9 @@
   .lb-fh b { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
   .lb-fh span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
   .lb-empty { font: 400 13px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); padding-top: 4px; }
-  .lb-e { margin: 0; padding: 6px 0 6px 12px; box-shadow: inset 2px 0 0 var(--lb-accent-p); }
+  /* each echo hangs on a soft prismatic thread */
+  .lb-e { position: relative; margin: 0; padding: 6px 0 6px 13px; }
+  .lb-e::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2.5px; border-radius: var(--lb-r-pill); background: var(--lb-iris); opacity: .85; }
   .lb-e + .lb-e { margin-top: 8px; }
   figcaption { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   blockquote {

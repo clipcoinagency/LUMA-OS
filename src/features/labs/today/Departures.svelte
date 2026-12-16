@@ -153,8 +153,8 @@
   th.lb-c-done { text-align: right; }
   .lb-t { font-weight: 500; }
   .lb-sq {
-    display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; box-sizing: border-box; border-radius: var(--lb-r-xs);
-    background: var(--ap); box-shadow: inset 0 0 0 1px var(--ae); color: var(--a); font: 650 10.5px/1 var(--lb-f-ui); vertical-align: middle;
+    display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; box-sizing: border-box; border-radius: var(--lb-r-sm);
+    background: var(--lb-gloss), var(--ap); box-shadow: inset 0 0 0 1px var(--ae), 0 3px 8px -4px var(--ag); color: var(--a); font: 650 10.5px/1 var(--lb-f-ui); vertical-align: middle;
   }
   .lb-sq-buf { background: var(--lb-fill-1); box-shadow: none; border: 1px dotted var(--lb-edge-3); color: var(--lb-ink-3); }
   .lb-ctx { font-size: 11.5px; color: var(--lb-ink-3); }
@@ -168,9 +168,9 @@
   .lb-k-skipped .lb-sq { opacity: .5; }
   /* course: at risk (over capacity) and the row in service (§5.6) */
   .lb-k-risk .lb-c-st { color: var(--lb-course); font-weight: 600; }
-  .lb-svc td, .lb-tbl tbody tr.lb-svc:hover td { background: var(--lb-glass-thumb); }
+  .lb-svc td, .lb-tbl tbody tr.lb-svc:hover td { background: var(--lb-glass-thumb); box-shadow: inset 0 1px 0 var(--lb-spec-2), inset 0 -1px 0 var(--lb-edge-2); }
   .lb-svc .lb-c-st { font-weight: 600; color: var(--lb-ink); }
-  .lb-svc td:first-child { box-shadow: inset 3px 0 0 var(--lb-course); }
+  .lb-svc td:first-child { box-shadow: inset 3px 0 0 var(--lb-course), inset 0 1px 0 var(--lb-spec-2), inset 0 -1px 0 var(--lb-edge-2); }
   .lb-pr { position: absolute; left: 6px; bottom: 3px; max-width: calc(100% - 12px); height: 3px; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 0 6px var(--ag); }
   .lb-boards {
     display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--lb-r-pill);

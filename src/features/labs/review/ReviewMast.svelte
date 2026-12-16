@@ -65,7 +65,7 @@
     .lb-rm { grid-template-columns: minmax(0, 1fr) auto; row-gap: 18px; }
     .lb-rm-voice {
       grid-column: 1 / -1; grid-row: 2; padding: 14px 16px; border-radius: var(--lb-r-lg);
-      background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+      background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
     }
     .lb-rm-vl span + span { display: none; }
   }

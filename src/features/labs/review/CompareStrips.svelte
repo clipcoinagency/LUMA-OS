@@ -4,8 +4,9 @@
   // outline; "Lived" draws the lived blocks. Moved items are joined by a 1px course diagonal from plan to lived/new
   // position, and every changed item carries a verdict label ("moved +20", "overran +45", "early −10", "skipped").
   // It is a picture: the Ledger below is its text alternative.
-  // Glass (GLASS.md §6): the plan row is tinted dashed glass under a course plan line; lived blocks are the lived
-  // tint with a crisp area edge; verdicts are course-tint pills; the now needle is a ringed course dot.
+  // Glass (GLASS.md §6): both rows run in soft glass lanes; the plan row is tinted dashed glass under a glowing course
+  // plan line; lived blocks are floating capsules in the lived tint with a crisp area edge and a soft glow in their
+  // colour; verdicts are course-tint pills; the now needle is a glowing course line with a ringed dot.
   import type { DateKey, PlanSnapshot } from '../types';
   import type { DayModel } from '../logic/day';
   import { verdictLabel, type DiffRow } from '../logic/diff';
@@ -129,6 +130,8 @@
     {/if}
     <!-- ruler -->
     <line class="lb-cs-base" x1={LAB} y1={Y.base} x2={LAB + plotW} y2={Y.base} />
+    <rect class="lb-cs-lane" x={LAB - 4} y={Y.plan - 4} width={plotW + 8} height={Y.planH + 8} rx="12" />
+    <rect class="lb-cs-lane" x={LAB - 4} y={Y.lived - 4} width={plotW + 8} height={Y.livedH + 8} rx="12" />
     {#each hours as h (h.m)}
       <line class="lb-cs-tick" x1={x(h.m)} y1={Y.base - (h.label ? 8 : 5)} x2={x(h.m)} y2={Y.base} />
       {#if h.label}<text class="lb-cs-hr" x={x(h.m) + 2} y={Y.base - 10}>{String(h.m / 60).padStart(2, '0')}</text>{/if}
@@ -204,6 +207,7 @@
   .lb-cs-tick { stroke: var(--lb-edge-3); stroke-width: 1px; stroke-linecap: round; }
   .lb-cs-hr { fill: var(--lb-ink-3); font: 400 11px var(--lb-f-ui); }
   .lb-cs-grid { stroke: var(--lb-rule-2); stroke-width: 1px; }
+  .lb-cs-lane { fill: var(--lb-fill-1); stroke: var(--lb-edge-2); stroke-width: 1px; }
   .lb-cs-break { stroke: var(--lb-ink-4); stroke-width: 1.2px; stroke-linecap: round; fill: none; }
   .lb-cs-night { fill: var(--lb-ink-3); font: 400 11px var(--lb-f-ui); dominant-baseline: hanging; }
   .lb-cs-sleep { fill: var(--lb-sleep); stroke: none; }
@@ -219,19 +223,19 @@
   /* plan → lived: the course departs (§1, rule 3) */
   .lb-cs-link { stroke: var(--lb-course); stroke-width: 1.25px; stroke-linecap: round; stroke-opacity: .7; }
   /* lived: the lived tint with a crisp area edge (§6 "lived") */
-  .lb-cs-lv { fill: var(--ap); stroke: var(--ae); stroke-width: .75px; }
+  .lb-cs-lv { fill: var(--ap); stroke: var(--ae); stroke-width: .75px; filter: drop-shadow(0 4px 6px var(--ag)); }
   .lb-cs-lv.lb-cs-pr { fill: var(--ap); }
   .lb-cs-edge { fill: var(--a); }
   .lb-cs-buf { fill: var(--lb-fill-1); stroke: var(--lb-edge-3); stroke-width: 1px; stroke-dasharray: 1.5 2.5; stroke-linecap: round; }
   .lb-cs-ahead { fill: var(--lb-glass-thumb); stroke: var(--ae); stroke-width: 1px; }
   .lb-cs-ahead.lb-cs-flex { fill: var(--at); stroke-dasharray: 3 2.5; }
   /* verdicts: course-tint pills for anything but kept/early (§5.26); early is a neutral pill */
-  .lb-cs-vp { fill: var(--lb-course-t); }
+  .lb-cs-vp { fill: var(--lb-course-t); stroke: var(--lb-course-glow); stroke-width: .75px; }
   .lb-cs-v { fill: var(--lb-course); font: 600 11px var(--lb-f-ui); }
   .lb-cs-vsoft .lb-cs-vp { fill: var(--lb-fill-2); }
   .lb-cs-vsoft .lb-cs-v { fill: var(--lb-ink-2); }
   /* now: a course needle with a ringed dot (§6 "now needle") */
-  .lb-cs-now { stroke: var(--lb-course); stroke-width: 2px; stroke-linecap: round; }
+  .lb-cs-now { stroke: var(--lb-course); stroke-width: 2px; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--lb-course-glow)); }
   .lb-cs-fix { fill: var(--lb-course-t); stroke: none; }
   .lb-cs-fixdot { fill: var(--lb-course); stroke: var(--lb-glass-thumb); stroke-width: 1.5px; }
   /* phone: no SVG text under 12px (§2.4) */

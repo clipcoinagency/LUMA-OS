@@ -5,7 +5,9 @@
   //          solid) → the week table (the grid's text version; each day opens its Close).
   //   Right: 7 mini dials → Life status this week (no streak language) → Proof habits "4 of 7 days" → Rhythm →
   //          Carry into next week (Tomorrow | Shelf | Drop, applied with one button).
-  // Glass (GLASS.md §9.7): one L1 sheet; every section is an L2 card, in two columns (one, then two-up, on tablet).
+  // Glass (GLASS.md §9.4–9.5): one L1 sheet; every section is an L2 card, in two columns (one, then two-up, on tablet).
+  // The days card is the hero: the week's kept share as a liquid ring (LbLiquid) on a prismatic-rimmed card, above
+  // the seven mini dials. Hours by life area are luminous liquid pills in each area's colour.
   import type { Snippet } from 'svelte';
   import type { DateKey, LifeStatus } from '../types';
   import { addDays, diffDays, eachDay } from '../../../lib/util/dates';
@@ -19,6 +21,7 @@
   import LbButton from '../ui/LbButton.svelte';
   import LbChip from '../ui/LbChip.svelte';
   import DayDial from '../dial/DayDial.svelte';
+  import LbLiquid from '../ui/LbLiquid.svelte';
   import StatusMenu from '../rhythm/StatusMenu.svelte';
   import StatusGlyph from '../rhythm/StatusGlyph.svelte';
   import { meanLevel, meanOf, sleptMin, MOOD_WORD, type Mood } from '../rhythm/rhythm';
@@ -159,7 +162,15 @@
     </div>
 
     <div class="lb-cw-right">
-      <section class="lb-cw-sec lb-cw-card" aria-label="Days">
+      <section class="lb-cw-sec lb-cw-card lb-cw-hero lb-iris" aria-label="Days">
+        <div class="lb-cw-kept">
+          <LbLiquid kind="ring" value={(kept.keptPct ?? 0) / 100} size={vw < 768 ? 84 : 96} label="Kept this week">
+            <span class="lb-cw-kf">{kept.keptPct ?? '—'}{#if kept.keptPct !== null}<small>%</small>{/if}</span>
+          </LbLiquid>
+          <p class="lb-cw-kt"><b>{kept.keptPct !== null ? 'Kept this week' : 'No plan kept yet'}</b>
+            <span>{fmtDur(totals.lived)} lived of {fmtDur(totals.planned)} planned</span>
+            <span>{closedDays} of 7 closed{#if kept.best}{' '}· best {weekdayShort(kept.best.date)} {kept.best.pct}%{/if}</span></p>
+        </div>
         <ol class="lb-cw-dials">
           {#each days as x (x.date)}
             <li><a href={href(reviewArg('day', x.date, today))} class:lb-cw-dt={x.date === today} aria-label="{fmtDayShort(x.date)}{x.keptPct !== null ? `, ${x.keptPct}% kept` : ''}">
@@ -229,7 +240,7 @@
   .lb-cw-left, .lb-cw-right { min-width: 0; display: flex; flex-direction: column; gap: var(--lb-gap); }
   .lb-cw-card {
     min-width: 0; padding: 16px 18px 18px; border-radius: var(--lb-r-lg);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
   }
   .lb-cw-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; }
   .lb-cw-hd h2 { --lb-h-weight: 600; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); white-space: nowrap; }
@@ -243,9 +254,18 @@
   .lb-cw-areas li { display: grid; grid-template-columns: 96px minmax(0, 1fr) 150px; gap: 14px; align-items: center; height: 30px; }
   .lb-cw-an { display: flex; align-items: center; gap: 8px; font: 500 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-cw-sq { width: 10px; height: 10px; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 0 0 3px var(--at); }
-  .lb-cw-bar { position: relative; height: 12px; border-radius: var(--lb-r-pill); background: var(--lb-fill-1); }
+  .lb-cw-bar {
+    position: relative; height: 14px; border-radius: var(--lb-r-pill); background: var(--lb-liquid-track);
+    box-shadow: inset 0 1px 2px var(--lb-fill-2), inset 0 0 0 1px var(--lb-edge-2);
+  }
   .lb-cw-pl { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--at); box-shadow: inset 0 0 0 1px var(--ae); }
-  .lb-cw-lv { position: absolute; left: 0; top: 3px; bottom: 3px; min-width: 0; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 2px 8px -1px var(--ag); }
+  /* lived: a luminous liquid in the area colour, a glossy top and a soft glow in its colour */
+  .lb-cw-lv {
+    position: absolute; left: 0; top: 2px; bottom: 2px; min-width: 0; border-radius: var(--lb-r-pill); background: var(--lb-gloss), var(--a);
+    box-shadow: inset 0 1px 0 var(--lb-liquid-hi), 0 2px 10px -2px var(--ag);
+    animation: lb-cw-fill var(--lb-d-tween) var(--lb-ease-spring) both; transform-origin: 0 50%;
+  }
+  @keyframes lb-cw-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   .lb-cw-av { font: 400 12px/1 var(--lb-f-ui); color: var(--lb-ink-3); text-align: right; white-space: nowrap; }
   .lb-cw-av b { font-weight: 600; color: var(--lb-ink); }
 
@@ -274,9 +294,15 @@
   .lb-cw-dials a b { font: 600 13px/1 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-cw-dials a:hover { background: var(--lb-fill-1); }
   .lb-cw-dials a:active { transform: scale(var(--lb-press)); }
-  .lb-cw-dials a.lb-cw-dt, .lb-cw-dials a.lb-cw-dt:hover { background: var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
+  .lb-cw-dials a.lb-cw-dt, .lb-cw-dials a.lb-cw-dt:hover { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
   .lb-cw-dials a.lb-cw-dt b { color: var(--lb-accent-ink); }
-  .lb-cw-card[aria-label='Days'] { padding: 10px; }
+  .lb-cw-hero { position: relative; --lb-iris-o: .55; padding: 16px 10px 10px; box-shadow: var(--lb-sh-glass-2), 0 12px 30px -16px var(--lb-iris-glow); }
+  .lb-cw-kept { display: flex; align-items: center; gap: 16px; padding: 0 8px 12px; }
+  .lb-cw-kf { font: 650 26px/1 var(--lb-f-ui); letter-spacing: var(--lb-track-display); color: var(--lb-ink); font-variant-numeric: tabular-nums; }
+  .lb-cw-kf small { font-size: 13px; font-weight: 500; color: var(--lb-ink-3); margin-left: 1px; letter-spacing: 0; }
+  .lb-cw-kt { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-cw-kt b { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
+  .lb-cw-kt span:first-of-type { color: var(--lb-ink-2); }
 
   .lb-cw-strow {
     list-style: none; margin: 0; padding: 8px 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center;
@@ -291,7 +317,7 @@
   .lb-cw-pl2 { font: 400 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-cw-cells { display: inline-flex; gap: 3px; }
   .lb-cw-cells i { width: 14px; height: 14px; border-radius: var(--lb-r-xs); background: var(--lb-fill-2); box-sizing: border-box; }
-  .lb-cw-cells i.lb-cw-on { background: var(--lb-good); box-shadow: var(--lb-hi-soft); }
+  .lb-cw-cells i.lb-cw-on { background: var(--lb-gloss), var(--lb-good); box-shadow: var(--lb-hi-soft), 0 2px 8px -2px var(--lb-good-glow); }
   .lb-cw-cells i.lb-cw-fut { background: transparent; border: 1px dashed var(--lb-edge-3); }
   /* today not yet done: a course ring; done today: kept, with the course ring (§5.8 Proof habits) */
   .lb-cw-cells i.lb-cw-td:not(.lb-cw-on) { background: var(--lb-course-t); box-shadow: inset 0 0 0 1.5px var(--lb-course); }
@@ -333,5 +359,6 @@
     .lb-cw-rh div { height: 44px; }
     .lb-cw-rh dd span { font-size: 12px; }
     .lb-cw-dials { gap: 2px; }
+    .lb-cw-kept { gap: 12px; padding: 0 4px 10px; }
   }
 </style>

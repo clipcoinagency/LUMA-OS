@@ -152,7 +152,7 @@
   }
   .lb-thumb {
     position: absolute; left: 0; top: 2px; bottom: 2px; width: var(--gw, 0px); transform: translateX(var(--gx, 0px)); opacity: var(--go, 0);
-    border-radius: var(--lb-r-pill); background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); pointer-events: none;
+    border-radius: var(--lb-r-pill); background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1), 0 3px 12px -4px var(--lb-iris-glow); pointer-events: none;
     transition: transform var(--lb-d-panel) var(--lb-ease-spring), width var(--lb-d-panel) var(--lb-ease-spring), opacity var(--lb-d-hover) var(--lb-ease);
   }
   .lb-sc-s {
@@ -194,7 +194,7 @@
   .lb-lb-ph .lb-lb-r { font-size: 13px; min-width: 0; }
   .lb-lb-menu {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
     color: var(--lb-ink); font: 600 14px/1 var(--lb-f-ui); cursor: pointer; transition: transform var(--lb-d-snap) var(--lb-ease), background-color var(--lb-d-hover) var(--lb-ease);
   }
   .lb-lb-menu span { color: var(--lb-ink-3); font-size: 11px; }

@@ -12,7 +12,7 @@
   import { energySteps, type Curve } from '../../logic/energy';
   import { AREA_LABEL } from '../../logic/areas';
   import { fmtDrift, fmtDur, fmtMoney, fmtRange, hm, weekdayLong } from '../../logic/time';
-  import { gapLabel, keepsFull, type ColumnLanding } from './geometry';
+  import { gapLabel, keepsFull, reliefWave, type ColumnLanding } from './geometry';
   import Block from './Block.svelte';
 
   let {
@@ -89,6 +89,9 @@
   // while a Reflow preview is open on this day its proposed blocks own the free time
   const previewing = $derived(reflowMoves.length > 0 || reflowArrivals.length > 0);
   const relief = $derived(curve ? energySteps(curve, from, to) : []);
+  // the Day band's energy wave: level → x (4.5–22.5px), the fill closes back to the column's left edge
+  const bandWave = $derived(reliefWave(relief, y, (lv) => 4.5 + (lv - 1) * 4.5, 0));
+  const uid = $props.id();
   const landH = $derived(landing ? Math.max(14, landing.dur * pxPerMin) : 0);
   const cardTop = $derived(landing ? (landing.cardY ?? y(landing.shownStart)) : 0);
 
@@ -142,9 +145,14 @@
 
   {#if band}
     <svg class="lb-band" width="24" height={H} aria-hidden="true">
-      <!-- stepped relief: level → width (4–22px), coloured by level, 1px edge along the steps -->
-      {#each relief as s (s.start)}<rect x="0" y={y(s.start)} width={4 + (s.level - 1) * 4.5} height={(s.end - s.start) * pxPerMin} style="fill:var(--lb-relief-{s.level})" />{/each}
-      <path d={relief.map((s, i) => `${i ? 'L' : 'M'}${4.5 + (s.level - 1) * 4.5},${y(s.start)} L${4.5 + (s.level - 1) * 4.5},${y(s.end)}`).join(' ')} style="fill:none;stroke:var(--lb-relief-edge);stroke-width:1" />
+      <!-- the energy as a soft glowing wave (GLASS.md §10.4): level → width, warm wave fill, a glowing crest -->
+      <defs>
+        <linearGradient id="{uid}-bw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--lb-wave-2)" /><stop offset="1" style="stop-color:var(--lb-wave-1)" /></linearGradient>
+      </defs>
+      {#if bandWave.fill}
+        <path class="lb-bw" d={bandWave.fill} style="fill:url(#{uid}-bw)" />
+        <path class="lb-bw-crest" d={bandWave.crest} />
+      {/if}
       <line x1="23.5" x2="23.5" y1="0" y2={H} style="stroke:var(--lb-rule-2)" />
     </svg>
   {/if}
@@ -277,7 +285,7 @@
   <!-- now needle: 1.5px course on today, 1px dotted on the other visible days -->
   {#if nowMin >= from && nowMin <= to}
     <i class="lb-now" class:lb-now-today={model.isToday} style="top:{y(nowMin)}px" aria-hidden="true"></i>
-    {#if model.isToday}<i class="lb-now-mark" style="top:{y(nowMin)}px;width:{rail}px" aria-hidden="true"></i>{/if}
+    {#if model.isToday}<i class="lb-now-mark" class:lb-now-dot={mode === 'days'} style="top:{y(nowMin)}px;width:{rail}px" aria-hidden="true"></i>{/if}
   {/if}
 
   <!-- dragging: landing shadow + lifted card (clipped to this column by its overflow) -->
@@ -304,10 +312,19 @@
   /* A day column (GLASS.md §9.7): clear glass on the Line frame, a hairline between days, the hour grid in hairlines
      with every other hour on a faint fill. Today wears a soft accent wash. Nothing in a column is blurred. */
   .lb-col { position: relative; overflow: hidden; border-left: 1px solid var(--lb-rule-2); background: transparent; min-width: 0; }
-  .lb-today::before { content: ''; position: absolute; inset: 0; z-index: 0; background: var(--lb-accent-t); opacity: .55; pointer-events: none; }
+  .lb-today::before {
+    content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(180deg, var(--lb-accent-t), var(--lb-accent-t) 40%, transparent); opacity: .7;
+  }
   .lb-col-ph { border-left: 0; }
   .lb-sleep { position: absolute; left: 0; right: 0; z-index: 1; background: var(--lb-sleep); pointer-events: none; }
-  .lb-band { position: absolute; left: 0; top: 0; z-index: 1; display: block; }
+  .lb-band { position: absolute; left: 0; top: 0; z-index: 1; display: block; overflow: visible; }
+  .lb-bw { animation: lb-bw-in var(--lb-d-print) var(--lb-ease-out) both; }
+  .lb-bw-crest {
+    fill: none; stroke: var(--lb-wave-line); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px var(--lb-wave-glow)); animation: lb-bw-in var(--lb-d-print) var(--lb-ease-out) both;
+  }
+  @keyframes lb-bw-in { from { opacity: 0; } to { opacity: 1; } }
   .lb-habit { position: absolute; width: 4px; z-index: 1; border-radius: var(--lb-r-pill); background: var(--lb-a-body-p); }
   .lb-hband { position: absolute; left: 0; right: 0; z-index: 0; background: var(--lb-fill-1); pointer-events: none; }
   .lb-cross { position: absolute; left: 0; right: 0; height: 1px; margin-top: -0.5px; z-index: 1; background: var(--lb-rule-2); pointer-events: none; }
@@ -320,7 +337,7 @@
     font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3);
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-gap:hover, .lb-gap:focus-visible { background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); color: var(--lb-accent-ink); }
+  .lb-gap:hover, .lb-gap:focus-visible { background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p), 0 6px 16px -10px var(--lb-accent-glow); color: var(--lb-accent-ink); }
   .lb-gap:active { transform: scale(var(--lb-press)); }
   .lb-gap span { padding: 0 4px; white-space: nowrap; }
   .lb-over-drop .lb-gap { pointer-events: none; }
@@ -331,7 +348,7 @@
   .lb-skipbr { position: absolute; z-index: 3; width: 0; border-left: 2px dotted var(--lb-ink-4); pointer-events: none; }
   .lb-ghost-plan {
     position: absolute; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; padding: 4px 7px 4px 9px;
-    border: 1px dashed var(--lb-course); border-radius: var(--lb-r-sm); background: var(--lb-glass-2); pointer-events: none; overflow: hidden;
+    border: 1px dashed var(--lb-course); border-radius: var(--lb-r-sm); background: var(--lb-gloss), var(--lb-glass-2); pointer-events: none; overflow: hidden;
   }
   .lb-gp-ttl { font: 600 12px/1.25 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-gp-m { font: 500 11px/1.25 var(--lb-f-ui); color: var(--lb-course); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -400,6 +417,12 @@
     position: absolute; left: 0; z-index: 6; height: 3px; margin-top: -1.5px; border-radius: 0 var(--lb-r-pill) var(--lb-r-pill) 0;
     background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); pointer-events: none; transition: top var(--lb-d-needle) var(--lb-ease-spring);
   }
+  /* Days: the now dot at the rail's end of today's column, course ringed in course tint (GLASS.md §6 now needle); Day
+     and phone already carry it on the gutter edge beside the now pill */
+  .lb-now-dot::after {
+    content: ''; position: absolute; right: -4px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; box-sizing: border-box; border-radius: 50%;
+    background: var(--lb-course); box-shadow: 0 0 0 3px var(--lb-course-t), 0 0 10px var(--lb-course-glow);
+  }
 
   /* dragging: the landing shadow (course = where it lands) and the lifted card (§6 dragging) */
   .lb-landing {
@@ -420,7 +443,7 @@
   .lb-lowe i { width: 10px; height: 4px; border-radius: var(--lb-r-pill); background: var(--lb-relief-5); box-shadow: inset 0 0 0 1px var(--lb-relief-edge); }
   .lb-lifted {
     position: absolute; z-index: 20; box-sizing: border-box; display: grid; gap: 2px; padding: 5px 9px 6px 12px; pointer-events: none; border-radius: var(--lb-r-sm);
-    background: var(--lb-glass-3); color: var(--lb-ink);
+    background: var(--lb-gloss), var(--lb-glass-thumb); color: var(--lb-ink);
     box-shadow: inset 3px 0 0 var(--a), inset 0 0 0 1px var(--ae), var(--lb-hi-soft), var(--lb-sh-lift), 0 10px 26px -8px var(--ag);
     transform: rotate(-1.5deg) scale(1.02);
   }

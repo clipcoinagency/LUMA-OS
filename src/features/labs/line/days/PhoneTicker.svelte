@@ -60,7 +60,7 @@
     touch-action: pan-y; outline: none;
   }
   .lb-tk-c {
-    position: relative; display: grid; grid-template-rows: 14px 1fr 4px; row-gap: 3px; height: 66px; margin: 0; padding: 7px 4px 7px 5px; box-sizing: border-box;
+    position: relative; display: grid; grid-template-rows: 14px 1fr 5px; row-gap: 3px; height: 66px; margin: 0; padding: 7px 4px 7px 5px; box-sizing: border-box;
     border: 0; border-radius: var(--lb-r-md); background: transparent; box-shadow: none; color: var(--lb-ink); text-align: left; cursor: pointer; min-width: 0;
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
@@ -71,15 +71,16 @@
   .lb-tk-n { font: 500 18px/1 var(--lb-f-ui); letter-spacing: -.03em; }
   .lb-tk-today .lb-tk-n { font-weight: 700; color: var(--lb-accent-ink); }
   .lb-tk-dial { display: inline-flex; width: 18px; height: 18px; flex: none; }
-  .lb-tk-bar { position: relative; display: block; height: 4px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); }
-  .lb-tk-bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--lb-accent); }
+  .lb-tk-bar { position: relative; display: block; height: 5px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-liquid-track); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
+  /* capacity: a tiny liquid tube (GLASS.md §10.3; CSS, seven of them) */
+  .lb-tk-bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--lb-liquid); box-shadow: inset 0 1px 0 var(--lb-liquid-hi), 0 0 6px var(--lb-liquid-glow); }
   /* course: over capacity (§2.3) */
   .lb-tk-bar.lb-tk-over { background: var(--lb-course-t); }
-  .lb-tk-bar.lb-tk-over b { background: var(--lb-course); }
+  .lb-tk-bar.lb-tk-over b { background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
   .lb-tk-m { position: absolute; top: 10px; right: 5px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid var(--lb-a-money); }
   .lb-tk-m.lb-tk-up { border-top: 0; border-bottom: 6px solid var(--lb-a-money); }
   /* the selected day: a white glass tile */
-  .lb-tk-sel { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-tk-sel { background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1), 0 4px 14px -6px var(--lb-iris-glow); }
   .lb-tk-sel .lb-tk-wd { color: var(--lb-ink); }
   .lb-tk-sel.lb-tk-today .lb-tk-wd { color: var(--lb-accent-ink); }
 </style>

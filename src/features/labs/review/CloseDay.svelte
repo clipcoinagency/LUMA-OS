@@ -4,7 +4,8 @@
   //   Left:  comparison strips (plan over lived, verdict labels) → Ledger → this week's mini dials.
   //   Right: Day Dial 280 → Energy tonight → Mood → One line → Carried decisions → "Close the day" (Enter).
   //   After closing: the last 30 stripes, today's printing in (--lb-d-print), "Printed. Sheet 349 of 365."
-  // Glass (GLASS.md §9.7): the sheet is one L1 panel; every section is an L2 card inside it, in two columns.
+  // Glass (GLASS.md §9.4–9.5): the sheet is one L1 panel; every section is an L2 card inside it, in two columns. The
+  // Day Dial card is the hero: a glass bubble (prismatic rim, kept liquid in the middle) over a soft iris halo.
   // Writes go to Meridian only (rhythm, placements, Shelf). The note is never written to the Life OS journal; that
   // option is shown as an integration boundary.
   import { untrack, type Snippet } from 'svelte';
@@ -20,6 +21,7 @@
   import LbChip from '../ui/LbChip.svelte';
   import LbKey from '../ui/LbKey.svelte';
   import LbBoundary from '../ui/LbBoundary.svelte';
+  import LbGlow from '../ui/LbGlow.svelte';
   import DayDial from '../dial/DayDial.svelte';
   import StatusMenu from '../rhythm/StatusMenu.svelte';
   import EnergySquares from '../rhythm/EnergySquares.svelte';
@@ -195,7 +197,7 @@
 
     <div class="lb-cd-right">
       <section class="lb-cd-sec lb-cd-card lb-cd-dial" aria-label="Day Dial">
-        <DayDial {date} size={dialSize} centre="kept" />
+        <LbGlow tone="iris" spread={0.8}><DayDial {date} size={dialSize} centre="kept" /></LbGlow>
         <p class="lb-cd-dl">Outer ring plan · inner ring lived{#if d.isToday && !closed}{' '}· hand now{/if}</p>
       </section>
 
@@ -266,7 +268,7 @@
   .lb-cd-left, .lb-cd-right { min-width: 0; display: flex; flex-direction: column; gap: var(--lb-gap); }
   .lb-cd-card {
     min-width: 0; padding: 16px 18px 18px; border-radius: var(--lb-r-lg);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
   }
   .lb-cd-inputs > .lb-cd-sec + .lb-cd-sec { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--lb-rule-2); }
   .lb-cd-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; }
@@ -286,7 +288,7 @@
   .lb-cd-empty-act { display: flex; gap: 8px; flex-wrap: wrap; }
   .lb-cd-setplan {
     margin: 12px 0 0; padding: 10px 10px 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    border-radius: var(--lb-r-md); background: var(--lb-accent-t); font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink);
+    border-radius: var(--lb-r-md); background: var(--lb-gloss), var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink);
   }
   .lb-cd-unpl { margin: 10px 0 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
 
@@ -298,12 +300,12 @@
   }
   .lb-cd-wd:hover { background: var(--lb-fill-1); }
   .lb-cd-wd:active { transform: scale(var(--lb-press)); }
-  .lb-cd-wd-on, .lb-cd-wd-on:hover { background: var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
+  .lb-cd-wd-on, .lb-cd-wd-on:hover { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
   .lb-cd-wl { font: 500 12px/1 var(--lb-f-ui); }
   .lb-cd-wk-k { font: 600 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-cd-wd-on .lb-cd-wk-k { color: var(--lb-accent-ink); }
 
-  .lb-cd-dial { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 20px; }
+  .lb-cd-dial { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 22px; }
   .lb-cd-dl { margin: 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); text-align: center; }
   /* the one line: an input well that turns white glass with a soft ring on focus (LbInput's recipe) */
   .lb-cd-note {
@@ -335,7 +337,7 @@
   .lb-cd-reopen { margin: 10px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   /* closed: the printed ribbon sits on its own card */
   .lb-cd-act:not(.lb-cd-act-open) {
-    padding: 16px 18px 18px; border-radius: var(--lb-r-lg); background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    padding: 16px 18px 18px; border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
   }
 
   /* tablet (§6.2): one column of cards — strips, Dial 200 beside energy + note, carried, close, ledger, week */

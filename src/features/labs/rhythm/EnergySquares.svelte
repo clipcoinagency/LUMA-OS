@@ -52,22 +52,22 @@
     font: 500 11px/1 var(--lb-f-ui); cursor: pointer;
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-en-sq:nth-child(1) { background: var(--lb-relief-1); }
-  .lb-en-sq:nth-child(2) { background: var(--lb-relief-2); }
-  .lb-en-sq:nth-child(3) { background: var(--lb-relief-3); }
-  .lb-en-sq:nth-child(4) { background: var(--lb-relief-4); }
-  .lb-en-sq:nth-child(5) { background: var(--lb-relief-5); }
+  .lb-en-sq:nth-child(1) { background: var(--lb-gloss), var(--lb-relief-1); }
+  .lb-en-sq:nth-child(2) { background: var(--lb-gloss), var(--lb-relief-2); }
+  .lb-en-sq:nth-child(3) { background: var(--lb-gloss), var(--lb-relief-3); }
+  .lb-en-sq:nth-child(4) { background: var(--lb-gloss), var(--lb-relief-4); }
+  .lb-en-sq:nth-child(5) { background: var(--lb-gloss), var(--lb-relief-5); }
   .lb-en-sq:hover { color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-relief-edge), var(--lb-sh-1); }
   .lb-en-sq:active { transform: scale(var(--lb-press)); }
-  /* the latest tap: a crisp amber edge, ink figure and a soft lift */
-  .lb-en-sq.lb-en-on { color: var(--lb-ink); font-weight: 700; box-shadow: var(--lb-hi-soft), inset 0 0 0 1.5px var(--lb-relief-edge), 0 0 0 3px var(--lb-relief-2), var(--lb-sh-1); }
+  /* the latest tap: a crisp amber edge, ink figure and a warm glow under it */
+  .lb-en-sq.lb-en-on { color: var(--lb-ink); font-weight: 700; box-shadow: var(--lb-hi-soft), inset 0 0 0 1.5px var(--lb-relief-edge), 0 0 0 3px var(--lb-relief-2), 0 6px 16px -6px var(--lb-wave-glow); }
   .lb-en-large .lb-en-row { gap: 6px; }
-  .lb-en-large .lb-en-sq { width: 36px; height: 36px; border-radius: var(--lb-r-md); font-size: 14px; }
+  .lb-en-large .lb-en-sq { width: 38px; height: 38px; border-radius: var(--lb-r-pill); font-size: 14px; }
   .lb-en-line { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-en-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 767px) {
     .lb-en-compact .lb-en-sq { width: 28px; height: 28px; font-size: 12px; border-radius: var(--lb-r-sm); }
-    .lb-en-large .lb-en-sq { width: 44px; height: 44px; font-size: 15px; border-radius: var(--lb-r-md); }
+    .lb-en-large .lb-en-sq { width: 44px; height: 44px; font-size: 15px; border-radius: var(--lb-r-pill); }
     .lb-en-large .lb-en-row { gap: 8px; }
     .lb-en-line { font-size: 12px; }
   }

@@ -217,7 +217,8 @@
     if (ctx) drawStrips(ctx, plotW, m, p, { hover: hover?.ix ?? null, selected: sel });
   });
   const FIGS = 300;
-  const loupeW = $derived(phone ? plotW + 32 - 40 : plotW - (tablet ? 220 : FIGS));
+  // phone: the plot width plus the month column (32), minus the day labels (40) and the loupe card padding (.lb-ploupe, 12 + 12)
+  const loupeW = $derived(phone ? plotW + 32 - 40 - 2 * 12 : plotW - (tablet ? 220 : FIGS));
   const loupeH = $derived(phone ? Math.max(1, loupeIxs.length) * 16 : 136);
   $effect(() => {
     void painted;
@@ -264,7 +265,13 @@
     if (d.status !== 'active') bits.push(`${d.status} status`);
     return bits.join(' · ');
   }
-  const hoverText = $derived(model && hover ? (hover.min !== null && timeLens(lens) ? `${fmtDayShort(model.dates[hover.ix]!)} · ${cellWords(model, hover.ix, hover.min)} · ${lensReading(model, hover.ix, lens, money)}` : dayText(hover.ix)) : '');
+  // (the lens reading is dropped when it only repeats the cell, e.g. "nothing recorded · nothing recorded")
+  const hoverText = $derived.by(() => {
+    if (!model || !hover) return '';
+    if (hover.min === null || !timeLens(lens)) return dayText(hover.ix);
+    const cell = cellWords(model, hover.ix, hover.min), read = lensReading(model, hover.ix, lens, money);
+    return `${fmtDayShort(model.dates[hover.ix]!)} · ${cell}${read && read !== cell ? ` · ${read}` : ''}`;
+  });
   const hoverLeft = $derived(hover ? Math.min(plotW - 300, Math.max(0, (hover.ix + 0.5) * dayW - 150)) : 0);
 
   // annotations: two tiers, greedy, labels flip left near the right edge
@@ -343,9 +350,9 @@
           <span class="lb-noteempty">Life status changes (Review) and goal milestones from Life OS are labelled here.</span>
         {/if}
         {#if hereX !== null && model}
-          <span class="lb-here" class:lb-flip={hereX > 200} style:left="{hereX}px">{fmtDayShort(model.dates[model.todayIx]!)} · you are here</span>
+          <span class="lb-here lb-iris" class:lb-flip={hereX > 200} style:left="{hereX}px">{fmtDayShort(model.dates[model.todayIx]!)} · you are here</span>
           <span class="lb-hereline" aria-hidden="true" style:left="{hereX}px"></span>
-          <span class="lb-fixmark" aria-hidden="true" data-lb-zoom-anchor style:left="{hereX}px"></span>
+          <span class="lb-fixmark lb-breathe" aria-hidden="true" data-lb-zoom-anchor style:left="{hereX}px"></span>
         {/if}
       </div>
       <!-- month axis: click (or Enter) opens the loupe on that month -->
@@ -409,9 +416,9 @@
             <div class="lb-figs">
               <div class="lb-lhead">
                 <b>{MONTHS_LONG[loupe]}</b>
-                <button type="button" class="lb-pg" aria-label="Previous month" disabled={loupe === 0} onclick={() => stepMonth(-1)}>‹</button>
-                <button type="button" class="lb-pg" aria-label="Next month" disabled={loupe === 11} onclick={() => stepMonth(1)}>›</button>
-                <button type="button" class="lb-close" onclick={closeLoupe}><LbKey keys="Esc" /> Close</button>
+                <button type="button" class="lb-pg lb-sheen" aria-label="Previous month" disabled={loupe === 0} onclick={() => stepMonth(-1)}>‹</button>
+                <button type="button" class="lb-pg lb-sheen" aria-label="Next month" disabled={loupe === 11} onclick={() => stepMonth(1)}>›</button>
+                <button type="button" class="lb-close lb-sheen" onclick={closeLoupe}><LbKey keys="Esc" /> Close</button>
               </div>
               <dl>
                 <div><dt>kept in {MONTHS_SHORT[loupe]}</dt><dd>{loupeFigures.keptPct !== null ? `${loupeFigures.keptPct}%` : '—'}</dd></div>
@@ -437,9 +444,9 @@
       <div class="lb-loupe lb-ploupe" role="region" aria-label="Close-up of {MONTHS_LONG[loupe]} {year}">
         <div class="lb-lhead">
           <b>{MONTHS_LONG[loupe]}</b>
-          <button type="button" class="lb-pg" aria-label="Previous month" disabled={loupe === 0} onclick={() => stepMonth(-1)}>‹</button>
-          <button type="button" class="lb-pg" aria-label="Next month" disabled={loupe === 11} onclick={() => stepMonth(1)}>›</button>
-          <button type="button" class="lb-close" onclick={closeLoupe}>Close</button>
+          <button type="button" class="lb-pg lb-sheen" aria-label="Previous month" disabled={loupe === 0} onclick={() => stepMonth(-1)}>‹</button>
+          <button type="button" class="lb-pg lb-sheen" aria-label="Next month" disabled={loupe === 11} onclick={() => stepMonth(1)}>›</button>
+          <button type="button" class="lb-close lb-sheen" onclick={closeLoupe}>Close</button>
         </div>
         {#if timeLens(lens)}
           <div class="lb-ptime lb-ltime" aria-hidden="true" style:margin-left="40px">{#each [6, 12, 18, 24] as h (h)}<span style:left="{((h * 60 - 360) / 1080) * loupeW}px">{String(h).padStart(2, '0')}</span>{/each}</div>
@@ -478,7 +485,7 @@
           onclick={(e) => { const pt = ribbonPoint(e); if (pt) { sel = pt.ix; openLoupe(monthOf(pt.ix)); host?.scrollIntoView({ block: 'start' }); } }} onkeydown={() => {}}>
           <canvas bind:this={ribbonEl} class="lb-cv" aria-hidden="true"></canvas>
           <canvas bind:this={overlayEl} class="lb-cv lb-ov" aria-hidden="true"></canvas>
-          {#if hereX !== null && model}<span class="lb-phere" style:top="{model.todayIx * 2}px">{fmtDayShort(model.dates[model.todayIx]!)} · you are here</span>{/if}
+          {#if hereX !== null && model}<span class="lb-phere lb-iris" style:top="{model.todayIx * 2}px">{fmtDayShort(model.dates[model.todayIx]!)} · you are here</span>{/if}
           {#if !model}<span class="lb-reading">{loadError ?? `Reading ${year}…`}</span>{/if}
           {#if yearEmpty}
             <div class="lb-yempty" class:lb-yempty-fill={model!.surveyed < 7}>
@@ -562,7 +569,7 @@
       <span><LbKey keys="L" /> lens</span>
       {#if loupe !== null}<span><LbKey keys="Esc" /> close the close-up</span>{/if}
     {/if}
-    <button type="button" class="lb-tbtn" aria-expanded={tableOpen.v} onclick={() => (tableOpen.v = !tableOpen.v)}>{tableOpen.v ? 'Hide the table' : 'Show as table'}</button>
+    <button type="button" class="lb-tbtn lb-sheen" aria-expanded={tableOpen.v} onclick={() => (tableOpen.v = !tableOpen.v)}>{tableOpen.v ? 'Hide the table' : 'Show as table'}</button>
     <span class="lb-sp"></span>
     {#if drawMs !== null}<span class="lb-ms">{n} stripes drawn locally in {drawMs < 10 ? drawMs.toFixed(1) : Math.round(drawMs)} ms</span>{/if}
   </footer>
@@ -594,14 +601,16 @@
 </section>
 
 <style>
-  /* GLASS.md §9.7: the year is one L1 glass panel. The ribbon sits in a rounded glass well (empty quarter-hours are
-     transparent), the loupe and the four stats are L2 glass cards, the hover read-out is a frosted pill. The section's
+  /* GLASS.md §9.4–9.5: the year is one L1 glass panel (gloss over glass-1). The ribbon sits in a rounded glass well
+     (empty quarter-hours are transparent, so the gloss and the sky show through); the loupe is an L3 floating glass
+     card (blur-3); the four stats are L2 glass cards; "you are here" is a course pill with an iris rim and a breathing
+     dot; the hover read-out is a glass pill (no blur: it moves with the pointer). The section's
      side padding (24, 16 on tablet and phone) is part of the plot-width sum in the script: keep them in step. */
   .lb-year {
     margin: 4px 12px 12px; padding: 4px 24px 6px; min-width: 0; box-sizing: border-box;
-    border-radius: var(--lb-r-xl); background: var(--lb-glass-1);
+    border-radius: var(--lb-r-xl); background: var(--lb-gloss), var(--lb-glass-1);
     -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    box-shadow: var(--lb-sh-glass-1);
   }
   .lb-yhead { display: flex; align-items: flex-end; gap: 24px; padding: 16px 0 14px; min-height: 76px; box-sizing: border-box; box-shadow: inset 0 -1px 0 var(--lb-rule-2); }
   .lb-ytext { flex: 1; min-width: 0; }
@@ -625,17 +634,18 @@
   /* annotations: small glass pills with a leader down to the ribbon */
   .lb-note {
     position: absolute; box-sizing: border-box; height: 19px; white-space: nowrap; padding: 0 8px; border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
     font: 400 11px/19px var(--lb-f-ui); color: var(--lb-ink-3); overflow: hidden; text-overflow: ellipsis;
   }
   .lb-note b { font-weight: 600; color: var(--lb-ink); }
   .lb-note.lb-flip { text-align: right; }
-  .lb-leader { position: absolute; bottom: -24px; width: 1px; margin-top: 19px; background: var(--lb-ink-4); opacity: .7; }
+  .lb-leader { position: absolute; bottom: -24px; width: 1px; margin-top: 19px; background: linear-gradient(180deg, var(--lb-ink-4), transparent); }
   .lb-noteempty { position: absolute; left: 0; top: 12px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   /* you are here (course: now): a course pill, a glowing needle and a ringed dot */
   .lb-here {
-    position: absolute; bottom: 16px; margin-left: 8px; padding: 2px 8px; border-radius: var(--lb-r-pill); white-space: nowrap;
-    background: var(--lb-course-t); font: 600 11px/1.25 var(--lb-f-ui); color: var(--lb-course);
+    position: absolute; bottom: 14px; margin-left: 8px; padding: 3px 10px; border-radius: var(--lb-r-pill); white-space: nowrap; --lb-iris-o: .75;
+    background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), 0 4px 14px -4px var(--lb-course-glow);
+    font: 600 11px/1.25 var(--lb-f-ui); color: var(--lb-course);
   }
   .lb-here.lb-flip { transform: translateX(-100%); margin-left: -8px; }
   .lb-hereline { position: absolute; bottom: -24px; height: 34px; width: 1.5px; margin-left: -.75px; border-radius: var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
@@ -651,7 +661,7 @@
   .lb-month::before { content: ''; position: absolute; left: 2px; bottom: -3px; height: 5px; width: 1px; background: var(--lb-ink-4); }
   .lb-month:hover { background: var(--lb-fill-2); color: var(--lb-ink); }
   .lb-month:active { transform: scale(var(--lb-press)); }
-  .lb-month.lb-on { background: var(--lb-glass-thumb); color: var(--lb-accent-ink); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-month.lb-on { background: var(--lb-gloss), var(--lb-glass-thumb); color: var(--lb-accent-ink); box-shadow: var(--lb-sh-glass-2), 0 2px 10px -2px var(--lb-iris-glow); }
 
   .lb-rrow { position: relative; }
   .lb-yaxis { position: absolute; left: calc(-1 * var(--lb-axis)); width: var(--lb-axis); top: 0; bottom: 0; }
@@ -661,14 +671,14 @@
   .lb-tick:nth-child(5) { transform: translateY(-100%); }
   .lb-break { position: absolute; right: 12px; transform: translateY(-50%); font: 600 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: -.1em; }
   /* the ribbon: a rounded glass well; the rim is drawn above the canvases by ::after */
-  .lb-ribbon { position: relative; height: 100%; cursor: crosshair; border-radius: var(--lb-r-md); overflow: hidden; background: var(--lb-glass-2); outline-offset: 3px; }
-  .lb-ribbon::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-ribbon { position: relative; height: 100%; cursor: crosshair; border-radius: var(--lb-r-lg); overflow: hidden; background: var(--lb-gloss), var(--lb-glass-2); outline-offset: 3px; box-shadow: var(--lb-sh-1); }
+  .lb-ribbon::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2); }
   .lb-cv { display: block; }
   .lb-yempty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 3; }
   .lb-yempty-fill { background: linear-gradient(180deg, var(--lb-accent-t), transparent 70%), var(--lb-fill-1); }
   .lb-yempty-box {
     display: grid; justify-items: start; gap: 10px; max-width: min(360px, calc(100% - 32px)); padding: 16px 18px; pointer-events: auto;
-    border-radius: var(--lb-r-lg); background: var(--lb-glass-thumb); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-3); box-shadow: var(--lb-sh-glass-3);
   }
   .lb-yempty-box p { margin: 0; font: 400 var(--lb-t-body) var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-ov { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -677,18 +687,19 @@
   /* the hover read-out: a frosted pill (no blur: it moves with the pointer) */
   .lb-hovertag {
     position: absolute; top: 6px; width: 300px; box-sizing: border-box; padding: 4px 10px; pointer-events: none; z-index: 3; text-align: center;
-    border-radius: var(--lb-r-pill); background: var(--lb-glass-3); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    border-radius: var(--lb-r-pill); background: var(--lb-gloss), var(--lb-glass-3); box-shadow: var(--lb-sh-glass-2);
     color: var(--lb-ink); font: 500 11px/1.3 var(--lb-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
-  /* loupe: an L2 glass card that eases open under the ribbon */
-  .lb-loupe { position: relative; animation: lb-open var(--lb-d-panel) var(--lb-ease-out); transform-origin: 50% 0; }
-  @keyframes lb-open { from { opacity: 0; transform: translateY(-6px) scale(.99); } to { opacity: 1; transform: none; } }
+  /* loupe: an L3 floating glass card (gloss over glass-3, blur-3) that springs open under the ribbon */
+  .lb-loupe { position: relative; animation: lb-open var(--lb-d-sheet) var(--lb-ease-spring); transform-origin: 50% 0; }
+  @keyframes lb-open { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
   .lb-conn { display: block; overflow: visible; }
-  .lb-conn line { stroke: var(--lb-accent); stroke-opacity: .45; stroke-width: 1; stroke-dasharray: 2 3; stroke-linecap: round; }
+  .lb-conn line { stroke: var(--lb-accent); stroke-opacity: .55; stroke-width: 1.25; stroke-dasharray: 2 4; stroke-linecap: round; }
   .lb-lgrid {
     display: flex; align-items: flex-start; margin-left: calc(-1 * var(--lb-axis)); padding: 12px 16px 6px 0;
-    border-radius: var(--lb-r-lg); background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    border-radius: var(--lb-r-xl); background: var(--lb-gloss), var(--lb-glass-3); box-shadow: var(--lb-sh-glass-3);
+    -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
   }
   .lb-laxis { position: relative; flex: none; width: var(--lb-axis); height: 136px; }
   .lb-laxis span { position: absolute; right: 12px; transform: translateY(-50%); font: 500 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
@@ -705,15 +716,15 @@
   .lb-lhead b { font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); margin-right: auto; }
   /* small glass pill buttons (paging, close, the table toggle) */
   .lb-pg, .lb-close, .lb-tbtn {
-    height: 26px; min-width: 26px; padding: 0 10px; margin: 0; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-glass-2);
-    box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    position: relative; height: 26px; min-width: 26px; padding: 0 10px; margin: 0; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-gloss), var(--lb-glass-2);
+    box-shadow: var(--lb-sh-glass-2);
     color: var(--lb-ink); font: 500 12px/1 var(--lb-f-ui); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-step) var(--lb-ease-spring);
   }
   .lb-pg { padding: 0; font-size: 15px; }
   .lb-pg:disabled { color: var(--lb-ink-4); cursor: default; background: var(--lb-fill-1); box-shadow: none; }
-  .lb-pg:not(:disabled):hover, .lb-close:hover, .lb-tbtn:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
-  .lb-pg:not(:disabled):active, .lb-close:active, .lb-tbtn:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-pg:not(:disabled):hover, .lb-close:hover, .lb-tbtn:hover { background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
+  .lb-pg:not(:disabled):active, .lb-close:active, .lb-tbtn:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-sh-glass-2); transition-duration: var(--lb-d-flap); }
   .lb-close { padding-left: 4px; }
   .lb-figs dl, .lb-pfigs { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .lb-figs dl div, .lb-pfigs div { display: flex; flex-direction: column-reverse; gap: 3px; }
@@ -751,23 +762,29 @@
 
   /* stats band: four L2 glass cards */
   .lb-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lb-gap); }
-  .lb-stat { padding: 14px 16px 14px; min-width: 0; border-radius: var(--lb-r-lg); background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-stat { padding: 16px 18px; min-width: 0; border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2); }
   .lb-year .lb-stat h3 { margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); --lb-h-weight: 600; }
   .lb-stat h3 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-stat h3 small { margin-left: auto; font: 400 11px/1.25 var(--lb-f-ui); letter-spacing: 0; color: var(--lb-ink-3); white-space: nowrap; }
   .lb-hbars, .lb-rows { list-style: none; margin: 0; padding: 0; }
   .lb-hbars li { display: grid; grid-template-columns: 52px 1fr 64px; align-items: center; gap: 8px; height: 24px; font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-hbars b, .lb-rows b { font-weight: 600; color: var(--lb-ink); text-align: right; white-space: nowrap; }
-  .lb-htrack { height: 8px; display: flex; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); overflow: hidden; }
-  .lb-htrack i { display: block; height: 100%; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: inset 0 1px 0 var(--lb-spec-2); min-width: 2px; }
-  .lb-htrack i.lb-a-buffer { background: var(--lb-a-buf); }
-  .lb-kbars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 112px; }
+  /* hours by area: glass tubes of luminous area liquid */
+  .lb-htrack { height: 10px; display: flex; border-radius: var(--lb-r-pill); background: var(--lb-liquid-track); box-shadow: inset 0 1px 2px var(--lb-fill-2), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-htrack i { display: block; height: 100%; border-radius: var(--lb-r-pill); background: linear-gradient(180deg, var(--lb-liquid-hi), transparent 60%), var(--a); box-shadow: inset 0 1px 0 var(--lb-spec-2), 0 0 8px var(--ag); min-width: 4px; transition: width var(--lb-d-tween) var(--lb-ease-spring); }
+  .lb-htrack i.lb-a-buffer { background: linear-gradient(180deg, var(--lb-liquid-hi), transparent 60%), var(--lb-a-buf); }
+  .lb-kbars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; height: 112px; }
   .lb-kcol { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
   .lb-kcol small { text-align: center; font: 500 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-ktrack { flex: 1; display: flex; align-items: flex-end; border-radius: var(--lb-r-xs); background: var(--lb-fill-1); overflow: hidden; }
-  .lb-ktrack i { display: block; width: 100%; border-radius: var(--lb-r-xs) var(--lb-r-xs) 0 0; background: linear-gradient(180deg, var(--lb-course), var(--lb-course-p)); }
-  /* the lowest month: course-t with a course edge (§5.24) */
-  .lb-ktrack i.lb-low { background: var(--lb-course-t); box-shadow: inset 0 0 0 1px var(--lb-course); }
+  /* plan kept by month: upright glass tubes filled with the liquid (like Fit); the lowest month is course-t with a
+     course edge (§5.24: course = drift) */
+  .lb-ktrack { flex: 1; display: flex; align-items: flex-end; border-radius: var(--lb-r-pill); background: var(--lb-liquid-track); box-shadow: inset 0 1px 2px var(--lb-fill-2), inset 0 0 0 1px var(--lb-edge-2); overflow: hidden; }
+  .lb-ktrack i {
+    display: block; width: 100%; border-radius: var(--lb-r-pill);
+    background: linear-gradient(90deg, var(--lb-liquid-hi), transparent 55%), linear-gradient(0deg, var(--lb-liquid-1), var(--lb-liquid-2) 55%, var(--lb-liquid-3));
+    box-shadow: inset 0 1px 0 var(--lb-spec), 0 0 10px var(--lb-liquid-glow); transition: height var(--lb-d-tween) var(--lb-ease-spring);
+  }
+  .lb-ktrack i.lb-low { background: var(--lb-course-t); box-shadow: inset 0 0 0 1px var(--lb-course), 0 0 8px var(--lb-course-glow); }
   .lb-rows li { display: flex; justify-content: space-between; gap: 12px; min-height: 26px; align-items: center; box-shadow: inset 0 -1px 0 var(--lb-rule-2); font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); }
   .lb-rows li:last-child { box-shadow: none; }
   .lb-rows li span { color: var(--lb-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -778,7 +795,7 @@
   .lb-ms { color: var(--lb-ink-3); }
 
   .lb-tables:not(.lb-sr) { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: var(--lb-gap); padding-bottom: 18px; }
-  .lb-tables:not(.lb-sr) table { border-radius: var(--lb-r-lg); background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-tables:not(.lb-sr) table { border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2); }
   .lb-tables table { border-collapse: separate; border-spacing: 0; width: 100%; padding: 4px 12px 10px; box-sizing: border-box; font: 400 11px/1.25 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-tables caption { text-align: left; font: 600 var(--lb-t-h) var(--lb-f-ui); padding: 8px 0 4px; }
   .lb-tables th, .lb-tables td { padding: 3px 6px 3px 0; text-align: right; box-shadow: inset 0 -1px 0 var(--lb-rule-2); white-space: nowrap; }
@@ -809,11 +826,11 @@
   .lb-prow { display: flex; align-items: flex-start; }
   .lb-pmonths { position: relative; flex: none; width: 32px; align-self: stretch; }
   .lb-pmonths .lb-month { left: 0; right: 4px; bottom: auto; height: auto; padding: 0 0 0 4px; margin: 0; border-radius: var(--lb-r-sm) 0 0 var(--lb-r-sm); font: 600 12px/20px var(--lb-f-ui); min-height: 44px; box-shadow: inset 0 1px 0 var(--lb-rule); }
-  .lb-pmonths .lb-month.lb-on { box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-pmonths .lb-month.lb-on { box-shadow: var(--lb-sh-glass-2); }
   .lb-pmonths .lb-month::before { display: none; }
   .lb-phone .lb-ribbon { flex: 1; cursor: pointer; }
-  .lb-phere { position: absolute; right: 6px; transform: translateY(-100%); padding: 2px 8px; border-radius: var(--lb-r-pill); background: var(--lb-glass-thumb); box-shadow: var(--lb-sh-1); font: 600 12px/1.2 var(--lb-f-ui); color: var(--lb-course); pointer-events: none; z-index: 3; }
-  .lb-ploupe { margin: 12px 0 4px; padding: 12px; border-radius: var(--lb-r-lg); background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-phere { position: absolute; right: 6px; transform: translateY(-100%); padding: 3px 10px; border-radius: var(--lb-r-pill); --lb-iris-o: .75; background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), 0 4px 14px -4px var(--lb-course-glow); font: 600 12px/1.2 var(--lb-f-ui); color: var(--lb-course); pointer-events: none; z-index: 3; }
+  .lb-ploupe { margin: 12px 0 4px; padding: 12px; border-radius: var(--lb-r-xl); background: var(--lb-gloss), var(--lb-glass-3); box-shadow: var(--lb-sh-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3); }
   .lb-ploupe .lb-pg, .lb-ploupe .lb-close { height: 44px; min-width: 44px; font-size: 14px; }
   .lb-ploupe .lb-close { padding: 0 14px; }
   .lb-ltime { margin-bottom: 2px; }

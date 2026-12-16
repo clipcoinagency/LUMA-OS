@@ -19,6 +19,7 @@
   import { portal } from '../ui/portal';
   import LbKey from '../ui/LbKey.svelte';
   import LbReflow from '../ui/LbReflow.svelte';
+  import LbLiquid from '../ui/LbLiquid.svelte';
   import { fmtDayShort, fmtDur, fmtRange, hm, weekdayShort } from '../logic/time';
   import type { ParseResult } from '../logic/parse';
   import { toggleTimer } from '../timer/control.svelte';
@@ -60,6 +61,8 @@
   const parse = $derived(res.parse);
   const facts = $derived(parse ? parseFacts(parse) : null);
   const cons = $derived(parse?.date ? consequence(parse, meridian.day(parse.date).capacity, meridian.today) : null);
+  // the day before this line lands (the liquid) and after it (the faint planned share behind it)
+  const consBefore = $derived(cons && parse && cons.capacityMin > 0 ? Math.max(0, cons.plannedMin - addedMinutes(parse)) / cons.capacityMin : 0);
   $effect(() => { void rows; sel = untrack(() => res.pick); });
   // make sure a typed date's day is loaded (so the consequence line is right for next month too)
   $effect(() => { const d = parse?.date; if (d) void meridian.ensureRange(d, d); });
@@ -186,7 +189,7 @@
 {#if props.open}
   <div class="lb-cmd-layer" use:portal>
     <div class="lb-cmd-scrim" aria-hidden="true" onpointerdown={close}></div>
-    <div class="lb-cmd" bind:this={panel} role="dialog" aria-modal="true" aria-label="Command bar">
+    <div class="lb-cmd lb-iris" bind:this={panel} role="dialog" aria-modal="true" aria-label="Command bar">
       <div class="lb-cmd-in">
         <svg class="lb-cmd-prompt" width="18" height="18" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9.5 9.5 13 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
         {#if MODE_TAG[props.mode]}<span class="lb-cmd-mode">{MODE_TAG[props.mode]}</span>{/if}
@@ -203,16 +206,16 @@
       {:else if facts}
         <dl class="lb-cmd-facts" aria-label="Parsed">
           <div><dt>Becomes</dt><dd>{facts.becomes}</dd></div>
-          <div><dt>Amount</dt><dd class="lb-v-amount">{facts.amount}</dd></div>
-          <div><dt>Repeats</dt><dd class="lb-v-repeat">{facts.repeats}</dd></div>
-          <div><dt>Next</dt><dd class="lb-v-when">{facts.next}</dd></div>
-          <div class="lb-cmd-area"><dt>Area</dt><dd class="lb-v-area">{facts.area}{#if facts.areaGuess}<span class="lb-cmd-guess">guessed</span>{/if}</dd></div>
+          <div class:lb-cmd-t-amount={facts.amount !== '—'}><dt>Amount</dt><dd class="lb-v-amount">{facts.amount}</dd></div>
+          <div class:lb-cmd-t-repeat={facts.repeats !== '—'}><dt>Repeats</dt><dd class="lb-v-repeat">{facts.repeats}</dd></div>
+          <div class="lb-cmd-next" class:lb-cmd-t-when={facts.next !== '—'}><dt>Next</dt><dd class="lb-v-when">{facts.next}</dd></div>
+          <div class="lb-cmd-area" class:lb-cmd-t-area={facts.area !== '—'}><dt>Area</dt><dd class="lb-v-area">{facts.area}{#if facts.areaGuess}<span class="lb-cmd-guess">guessed</span>{/if}</dd></div>
         </dl>
       {/if}
       {#if cons}
         <p class="lb-cmd-cons" class:lb-cmd-over={cons.overMin > 0}>
           <span class="lb-cmd-cons-t">{cons.text}</span>
-          <span class="lb-cmd-bar" aria-hidden="true"><i style="width:{cons.overMin > 0 ? 100 : Math.round(cons.pct * 100)}%"></i></span>
+          <span class="lb-cmd-bar" aria-hidden="true"><LbLiquid value={cons.overMin > 0 ? 1 : consBefore} plan={cons.overMin > 0 ? undefined : cons.pct} over={cons.overMin > 0} thick={8} /></span>
           {#if cons.overMin > 0}<b class="lb-cmd-overby">over {fmtDur(cons.overMin)}</b>{:else}<span class="lb-cmd-left">fits · {fmtDur(cons.leftMin)} left</span>{/if}
         </p>
       {/if}
@@ -243,9 +246,10 @@
 {/if}
 
 <style>
-  /* glass (GLASS.md §9.3, §9.7): an L3 panel (glass-3 + blur-3, radius xl, sh-3) over a soft blurred scrim. It springs in
-     (scale .97 → 1 with a fade) and closes instantly. The parse facts are one inset well; results are inset rounded rows
-     and the selected one is the accent tint. */
+  /* glass v2 (GLASS.md §9.3, §9.5): an L3 panel (gloss + glass-3 + blur-3, radius xl, the L3 stack) with a faint iris rim,
+     over a soft lilac scrim. It springs in (scale .96 → 1 with a fade) and closes instantly. The parse facts are five
+     small glass tiles tinted by token type; the consequence is a liquid meter; results are inset rounded rows and the
+     selected one is a white glass pill with an accent rim and glow. */
   .lb-cmd-anchor { position: fixed; top: 84px; left: 50%; width: 1px; height: 1px; pointer-events: none; }
   .lb-cmd-layer { position: fixed; inset: 0; z-index: 51; }
   .lb-cmd-scrim {
@@ -255,17 +259,19 @@
   .lb-cmd {
     position: absolute; top: 84px; left: 0; right: 0; margin: 0 auto; width: min(680px, calc(100vw - 32px));
     display: flex; flex-direction: column; max-height: calc(100dvh - 84px - 24px); overflow: hidden;
-    border-radius: var(--lb-r-xl); color: var(--lb-ink);
-    background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+    border-radius: var(--lb-r-xl); color: var(--lb-ink); --lb-iris-o: .5;
+    background: var(--lb-gloss), var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    box-shadow: var(--lb-sh-glass-3), 0 18px 48px -24px var(--lb-iris-glow);
     font: 400 13px/1.3 var(--lb-f-ui); transform-origin: 50% 0;
     animation: lb-cmd-in var(--lb-d-panel) var(--lb-ease-spring) both;
   }
   .lb-cmd-in { flex: none; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 14px 0 20px; box-shadow: inset 0 -1px 0 var(--lb-rule-2); }
-  .lb-cmd-prompt { flex: none; display: block; color: var(--lb-ink-3); }
+  .lb-cmd-prompt { flex: none; display: block; color: var(--lb-accent-ink); filter: drop-shadow(0 0 6px var(--lb-accent-glow)); }
   .lb-cmd-mode {
-    flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--lb-r-pill);
-    background: var(--lb-accent-t); color: var(--lb-accent-ink); font: 600 11.5px/1 var(--lb-f-ui);
+    flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: var(--lb-r-pill);
+    background: var(--lb-accent-fill); color: var(--lb-on-accent); font: 600 12px/1 var(--lb-f-ui);
+    box-shadow: inset 0 1px 0 var(--lb-spec), 0 4px 12px -4px var(--lb-accent-glow);
+    animation: lb-cmd-pop var(--lb-d-panel) var(--lb-ease-spring) both;
   }
   .lb-cmd-esc {
     flex: none; display: grid; place-items: center; min-width: 36px; height: 30px; margin: 0; padding: 0 3px; border: 0; border-radius: var(--lb-r-pill);
@@ -275,16 +281,22 @@
   .lb-cmd-esc:hover { background: var(--lb-fill-2); }
   .lb-cmd-esc:active { transform: scale(var(--lb-press)); }
 
-  /* the parse row: one inset well, five facts */
+  /* the parse row: five small L2 glass tiles; a tile whose value is a token carries that token's soft tint */
   .lb-cmd-facts {
-    flex: none; display: grid; grid-template-columns: auto auto auto auto 1fr; gap: 4px 26px; margin: 12px 12px 0; padding: 10px 16px;
-    border-radius: var(--lb-r-md); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, .8fr)) minmax(0, 1.6fr) minmax(0, .9fr); gap: 6px; margin: 12px 12px 0; padding: 0;
     animation: lb-cmd-rise var(--lb-d-panel) var(--lb-ease-out) both;
   }
-  .lb-cmd-facts div { display: grid; gap: 3px; min-width: 0; }
+  .lb-cmd-facts div {
+    display: grid; gap: 3px; min-width: 0; padding: 8px 12px; border-radius: var(--lb-r-md);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-cmd-facts .lb-cmd-t-when { background: var(--lb-gloss), var(--lb-a-work-t); }
+  .lb-cmd-facts .lb-cmd-t-repeat { background: var(--lb-gloss), var(--lb-a-body-t); }
+  .lb-cmd-facts .lb-cmd-t-amount { background: var(--lb-gloss), var(--lb-a-money-t); }
+  .lb-cmd-facts .lb-cmd-t-area { background: var(--lb-gloss), var(--lb-a-home-t); }
   .lb-cmd-facts dt { font: 500 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-cmd-facts dd { margin: 0; font: 600 13px/1.25 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lb-cmd-area { justify-items: end; text-align: right; }
   .lb-cmd-guess { margin-left: 4px; font-weight: 400; font-size: 11px; color: var(--lb-ink-3); }
   /* token colours (paired with the legend in the footer, §5.22) */
   .lb-v-when { color: var(--lb-a-work); text-decoration-color: var(--lb-a-work); }
@@ -292,14 +304,11 @@
   .lb-v-amount { color: var(--lb-a-money); text-decoration-color: var(--lb-a-money); }
   .lb-v-area { color: var(--lb-a-home); text-decoration-color: var(--lb-a-home); }
 
-  /* the consequence: what the day becomes, on a rounded capacity bar */
+  /* the consequence: what the day becomes, on a liquid meter (the faint liquid is the day with this line added) */
   .lb-cmd-cons { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 20px 2px; font: 500 12.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-cmd-cons-t { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .lb-cmd-bar { flex: 1; height: 6px; min-width: 60px; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); overflow: hidden; }
-  .lb-cmd-bar i { display: block; height: 100%; border-radius: var(--lb-r-pill); background: var(--lb-accent-fill); transition: width var(--lb-d-tween) var(--lb-ease-out); }
-  /* course: over capacity (§1.5) */
-  .lb-cmd-over .lb-cmd-bar { background: var(--lb-course-t); }
-  .lb-cmd-over .lb-cmd-bar i { background: var(--lb-course); box-shadow: 0 0 8px var(--lb-course-glow); }
+  .lb-cmd-bar { flex: 1; min-width: 60px; display: block; }
+  /* course: over capacity (§1.5) — the liquid turns course (LbLiquid over) and the pill says by how much */
   .lb-cmd-overby { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--lb-r-pill); background: var(--lb-course-t); color: var(--lb-course); font-weight: 650; white-space: nowrap; }
   .lb-cmd-left { color: var(--lb-ink-3); white-space: nowrap; }
 
@@ -307,8 +316,9 @@
   .lb-cmd-row {
     display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 42px; padding: 0 10px 0 12px;
     border-radius: var(--lb-r-md); cursor: pointer;
-    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
+  .lb-cmd-row:active:not(.lb-cmd-off) { transform: scale(.99); }
   .lb-cmd-kind { font: 500 11.5px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); transition: color var(--lb-d-hover) var(--lb-ease); }
   .lb-cmd-text { font: 500 14px/1.3 var(--lb-f-ui); color: var(--lb-ink); letter-spacing: -.006em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lb-cmd-sub { margin-left: 4px; color: var(--lb-ink-3); font-size: 12.5px; font-weight: 400; }
@@ -316,14 +326,18 @@
     display: inline-block; margin-left: 10px; padding: 2px 8px; border-radius: var(--lb-r-pill); background: var(--lb-fill-1);
     color: var(--lb-ink-3); font-size: 11px; font-weight: 500;
   }
-  /* the selected row: the accent tint with a soft accent rim */
-  .lb-cmd-on { background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); }
+  /* the selected row: a white glass pill with an accent rim, an accent edge and a soft accent glow */
+  .lb-cmd-on {
+    background: var(--lb-gloss), var(--lb-glass-thumb);
+    box-shadow: var(--lb-hi-soft), inset 3px 0 0 var(--lb-accent), inset 0 0 0 1px var(--lb-accent-p), 0 6px 18px -8px var(--lb-accent-glow);
+  }
   .lb-cmd-on .lb-cmd-kind { color: var(--lb-accent-ink); }
   .lb-cmd-on .lb-cmd-text { font-weight: 600; }
   .lb-cmd-off { cursor: default; }
   .lb-cmd-off .lb-cmd-text { color: var(--lb-ink-3); }
   /* a selected boundary row: not an action (Enter does nothing), so a neutral fill */
   .lb-cmd-on.lb-cmd-off { background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-cmd-key { transition: opacity var(--lb-d-hover) var(--lb-ease); }
   .lb-cmd-on.lb-cmd-off .lb-cmd-kind { color: var(--lb-ink-2); }
   .lb-cmd-on.lb-cmd-off .lb-cmd-text { color: var(--lb-ink); }
   .lb-cmd-none { padding: 14px 12px; font: 400 12.5px/1.4 var(--lb-f-ui); color: var(--lb-ink-3); }
@@ -332,11 +346,14 @@
     flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 10px 20px;
     background: var(--lb-fill-1); box-shadow: inset 0 1px 0 var(--lb-rule-2); font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3);
   }
+  .lb-cmd-dev { display: inline-flex; align-items: center; gap: 6px; }
+  .lb-cmd-dev::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--lb-good); box-shadow: 0 0 6px var(--lb-good-glow); }
   .lb-cmd-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .lb-cmd-legend u { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .lb-cmd-legend b { color: var(--lb-ink); font-weight: 650; }
 
-  @keyframes lb-cmd-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+  @keyframes lb-cmd-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } }
+  @keyframes lb-cmd-pop { from { opacity: 0; transform: scale(.85); } }
   @keyframes lb-cmd-rise { from { opacity: 0; transform: translateY(-3px); } }
   @keyframes lb-cmd-fade { from { opacity: 0; } }
 
@@ -344,12 +361,12 @@
   @media (max-width: 767px) {
     .lb-cmd {
       top: 0; width: 100%; height: 100dvh; max-height: none; border-radius: 0; padding-top: env(safe-area-inset-top); box-sizing: border-box;
-      box-shadow: var(--lb-sh-3); animation-name: lb-cmd-drop;
+      box-shadow: var(--lb-sh-3); animation-name: lb-cmd-drop; --lb-iris-o: 0;
     }
     .lb-cmd-in { padding: 0 6px 0 16px; }
     .lb-cmd-esc { min-width: 44px; min-height: 44px; }
-    .lb-cmd-facts { grid-template-columns: repeat(3, auto); gap: 8px 18px; margin: 10px 10px 0; }
-    .lb-cmd-area { justify-items: start; text-align: left; }
+    .lb-cmd-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 10px 0; }
+    .lb-cmd-facts .lb-cmd-next { grid-column: span 2; }
     .lb-cmd-facts dt { font-size: 12px; } .lb-cmd-facts dd { font-size: 14px; }
     .lb-cmd-mode, .lb-cmd-guess, .lb-cmd-why { font-size: 12px; }
     .lb-cmd-cons { flex-wrap: wrap; font-size: 13.5px; padding: 12px 16px 2px; }

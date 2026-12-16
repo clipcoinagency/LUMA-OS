@@ -110,13 +110,13 @@
           {@const d = c.day}
           {@const rp = runBy.get(c.date)}
           <div class="lb-cell" role="gridcell" tabindex={c.date === active ? 0 : -1} data-date={c.date}
-            class:lb-out={c.out} class:lb-today={d.isToday} class:lb-over={d.capacity.over} class:lb-past={d.isPast}
+            class:lb-out={c.out} class:lb-today={d.isToday} class:lb-iris={d.isToday} class:lb-over={d.capacity.over} class:lb-past={d.isPast}
             aria-current={d.isToday ? 'date' : undefined} data-lb-zoom-anchor={d.isToday ? '' : undefined}
             aria-label={describe(c)} onclick={() => onpick(c.date)} onkeydown={(e) => cellKey(e, c.date)} onfocus={() => (focusDate = c.date)}>
             <div class="lb-in" aria-hidden="true">
               <div class="lb-top">
                 <span class="lb-num">{dayNum(c.date)}</span>
-                {#if d.isToday}<span class="lb-fix" title="Now"></span>{/if}
+                {#if d.isToday}<span class="lb-fix lb-breathe" title="Now"></span>{/if}
                 {#if c.status !== 'active' && !c.out}<span class="lb-stat">{STATUS_LABEL[c.status]}</span>{/if}
                 <span class="lb-sp"></span>
                 {#if c.mark}
@@ -144,7 +144,7 @@
               </ul>
               {#if c.kept !== null}<span class="lb-kept">{c.kept}% kept</span>{/if}
               {#if rp}
-                <span class="lb-run" style:top="calc(100% - 24px + {runY(rp)}px)"></span>
+                <span class="lb-run lb-a-money" style:top="calc(100% - 24px + {runY(rp)}px)"></span>
                 {#if rp.billMinor}<span class="lb-tri" style:top="calc(100% - 24px + {runY(rp) - 7}px)">▼</span>{/if}
                 {#if rp.date === firstBelow}<span class="lb-dot" style:top="calc(100% - 24px + {runY(rp) - 3}px)"></span>{/if}
               {/if}
@@ -160,40 +160,41 @@
 </section>
 
 <style>
-  /* GLASS.md §9.7: the month is one L1 glass panel floating under the toolbar; each day is an L2 glass tile and today
-     wears an accent ring. It fills the window (no empty band below the grid): rows share the height, 104 at least. */
+  /* GLASS.md §9.4–9.5: the month is one L1 glass panel (gloss over glass-1) floating under the toolbar; each day is an
+     L2 glass tile (gloss over glass-2, no blur) that lifts on hover; today is white glass with a prismatic iris rim and
+     an accent glow. It fills the window (no empty band below the grid): rows share the height, 104 at least. */
   .lb-month {
     display: flex; flex-direction: column; gap: 10px; margin: 4px 12px 12px; padding: 14px 16px 16px; box-sizing: border-box;
     min-height: calc(100dvh - 48px - 47px - 42px - 16px - var(--lb-banner-h, 0px));
-    border-radius: var(--lb-r-xl); background: var(--lb-glass-1);
+    border-radius: var(--lb-r-xl); background: var(--lb-gloss), var(--lb-glass-1);
     -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    box-shadow: var(--lb-sh-glass-1);
   }
   .lb-month > .lb-grid { flex: 1; display: flex; flex-direction: column; gap: 6px; }
   .lb-grid > .lb-row:not(.lb-head) { flex: 1 0 104px; }
-  .lb-note { margin: 0; padding: 0 2px; font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .lb-key-run { display: inline-block; width: 22px; height: 2px; border-radius: var(--lb-r-pill); background: var(--lb-a-money); }
+  .lb-note { margin: 0; padding: 7px 14px; align-self: flex-start; border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2); font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lb-key-run { display: inline-block; width: 22px; height: 2px; border-radius: var(--lb-r-pill); background: var(--lb-a-money); box-shadow: 0 0 6px var(--lb-a-money-g); }
   .lb-row { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 6px; }
   .lb-head { height: 24px; align-items: center; }
   .lb-cap { padding-left: 12px; font: 600 var(--lb-t-meta) var(--lb-f-ui); letter-spacing: .01em; color: var(--lb-ink-3); }
-  .lb-gut { padding: 12px 4px 0 0; text-align: right; font: 500 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-gut { padding: 12px 4px 0 0; text-align: right; font: 500 11px/1.25 var(--lb-f-ui); font-variant-numeric: tabular-nums; color: var(--lb-ink-3); }
   .lb-head .lb-gut { padding: 0; }
 
   .lb-cell {
     position: relative; min-height: 104px; border-radius: var(--lb-r-md); cursor: pointer;
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
-    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-step) var(--lb-ease-spring);
   }
-  .lb-cell:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
-  .lb-cell:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
-  /* today: white glass with an accent ring and a soft accent glow */
-  .lb-today, .lb-today:hover { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), 0 0 0 1.5px var(--lb-accent), 0 8px 22px -8px var(--lb-accent-glow); }
-  .lb-out { background: var(--lb-fill-1); box-shadow: none; }
-  .lb-out:hover { background: var(--lb-fill-2); box-shadow: none; }
+  .lb-cell:hover { background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
+  .lb-cell:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-sh-glass-2); transition-duration: var(--lb-d-flap); }
+  /* today: white glass with a prismatic iris rim (lb-iris) and a soft accent glow under it */
+  .lb-today, .lb-today:hover { --lb-iris-w: 2px; background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), 0 10px 26px -10px var(--lb-accent-glow), 0 2px 12px -2px var(--lb-iris-glow); }
+  .lb-out { background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-rule-2); }
+  .lb-out:hover { background: var(--lb-fill-2); box-shadow: inset 0 0 0 1px var(--lb-rule-2); }
   .lb-out .lb-num { color: var(--lb-ink-3); }
   .lb-out .lb-in { opacity: .62; }
   /* over capacity: a glowing course pill hanging from the top edge (course: over capacity) */
-  .lb-over::before {
+  .lb-over::after {
     content: ''; position: absolute; left: 14px; right: 14px; top: 0; height: 3px; z-index: 1;
     border-radius: 0 0 var(--lb-r-pill) var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 2px 8px var(--lb-course-glow);
   }
@@ -205,7 +206,7 @@
   .lb-today .lb-num { padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill); background: var(--lb-accent-fill); color: var(--lb-on-accent); box-shadow: inset 0 1px 0 var(--lb-spec), 0 4px 10px -4px var(--lb-accent-glow); }
   /* now (course): a dot ringed with a soft course halo */
   .lb-fix { width: 8px; height: 8px; border-radius: 50%; background: var(--lb-course); box-shadow: 0 0 0 3px var(--lb-course-t), 0 0 8px var(--lb-course-glow); flex: none; }
-  .lb-stat { padding: 2px 8px; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); font: 500 11px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .lb-stat { padding: 2px 8px; border-radius: var(--lb-r-pill); background: var(--lb-accent-t); box-shadow: var(--lb-hi-soft); font: 500 11px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .lb-sp { flex: 1; }
   .lb-mark { display: flex; flex-direction: column; align-items: flex-end; font: 600 11px/1.25 var(--lb-f-ui); color: var(--lb-a-money); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
   .lb-mark span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -220,14 +221,14 @@
   .lb-fixed .lb-recede .lb-t { color: var(--lb-ink-3); }
   .lb-more { color: var(--lb-ink-3) !important; }
   /* closed days: a small "kept" pill */
-  .lb-kept { position: absolute; right: 8px; bottom: 8px; padding: 1px 7px; border-radius: var(--lb-r-pill); background: var(--lb-good-t); font: 600 10.5px/1.4 var(--lb-f-ui); color: var(--lb-good); }
+  .lb-kept { position: absolute; right: 8px; bottom: 8px; padding: 1px 8px; border-radius: var(--lb-r-pill); background: var(--lb-good-t); box-shadow: var(--lb-hi-soft), 0 2px 8px -3px var(--lb-good-glow); font: 600 10.5px/1.4 var(--lb-f-ui); color: var(--lb-good); }
   .lb-money .lb-kept { bottom: 30px; }
   /* runway: a 2px money line along the bottom 24px of the week row, stepping on bill days (it bridges the tile gap) */
-  .lb-run { position: absolute; left: -7px; right: 0; height: 2px; border-radius: var(--lb-r-pill); background: var(--lb-a-money); }
+  .lb-run { position: absolute; left: -7px; right: 0; height: 2px; border-radius: var(--lb-r-pill); background: var(--lb-a-money); box-shadow: 0 0 6px var(--lb-a-money-g); }
   .lb-tri { position: absolute; left: 3px; font: 400 11px/1 var(--lb-f-ui); color: var(--lb-a-money); }
   /* where the runway dips below zero (course: at risk) */
   .lb-dot { position: absolute; left: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--lb-course); box-shadow: 0 0 0 3px var(--lb-course-t); }
-  .lb-empty { margin: 0; padding: 2px 4px 0; color: var(--lb-ink-2); font: 400 var(--lb-t-body) var(--lb-f-ui); }
+  .lb-empty { margin: 0; padding: 8px 16px; align-self: flex-start; border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2); color: var(--lb-ink-2); font: 400 var(--lb-t-body) var(--lb-f-ui); }
   .lb-k {
     display: inline-block; padding: 2px 6px; border-radius: var(--lb-r-xs); background: var(--lb-fill-2);
     box-shadow: inset 0 0 0 1px var(--lb-edge-2), inset 0 -1px 0 var(--lb-edge-3); font: 500 11px/1 var(--lb-f-key); color: var(--lb-ink-2);
@@ -257,7 +258,7 @@
     .lb-top { justify-content: center; min-height: 22px; }
     .lb-num { margin-left: 0; height: 22px; min-width: 22px; font-size: 14px; }
     .lb-sp { display: none; }
-    .lb-fix { position: absolute; right: 4px; top: 4px; width: 6px; height: 6px; }
+    .lb-fix { position: absolute; left: 5px; top: 5px; width: 6px; height: 6px; }
     .lb-money .lb-in { padding-bottom: 28px; }
     .lb-capline, .lb-fixed, .lb-kept, .lb-stat { display: none; }
     .lb-mark { position: absolute; right: 3px; top: 5px; font-size: 12px; }

@@ -150,9 +150,9 @@
     <StatusMenu {date} />
     {#if compact}
       <span class="lb-pchip lb-pmuted">Sheet {info.sheet}</span>
-      {#if !snapshot && !dm.isPast}<button type="button" class="lb-pchip lb-pbtn" onclick={plan}>Plan not set</button>{/if}
+      {#if !snapshot && !dm.isPast}<button type="button" class="lb-pchip lb-pbtn lb-sheen" onclick={plan}>Plan not set</button>{/if}
     {:else}
-      <button type="button" class="lb-pchip lb-pbtn" class:lb-pset={!!planAt} onclick={plan} disabled={dm.isPast} title={dm.isPast ? 'A past day’s plan stays as it was' : snapshot ? 'Set the plan again (P)' : 'Freeze the plan (P)'}>
+      <button type="button" class="lb-pchip lb-pbtn lb-sheen" class:lb-pset={!!planAt} onclick={plan} disabled={dm.isPast} title={dm.isPast ? 'A past day’s plan stays as it was' : snapshot ? 'Set the plan again (P)' : 'Freeze the plan (P)'}>
         {#if planAt}Plan set {planAt}{:else if dm.isPast}No plan was set{:else}Plan not set · P{/if}
       </button>
     {/if}
@@ -173,7 +173,7 @@
 {#if phone}
   <!-- ---------------------------------------------------------------- phone (§6.3) -->
   <article class="lb-ph" aria-label="Day sheet, {weekdayLong(date)} {dayNum(date)} {monthLong(date)}">
-    <div class="lb-pcard lb-ph-hero">
+    <div class="lb-pcard lb-ph-hero lb-iris">
       <header class="lb-ph-mast">
         <h1 class="lb-date"><b>{weekdayLong(date)}</b> {dayNum(date)} {monthLong(date).slice(0, 3)}</h1>
         {@render chips(true)}
@@ -223,7 +223,7 @@
           {@render voice()}
           <Fit cap={dm.capacity} {canReflow} actions={!dm.isPast} onplan={plan} onreflow={openReflow} bind:reflowEl />
         </div>
-        <div class="lb-m-pos">
+        <div class="lb-m-pos lb-iris">
           <Position {date} {dm} {minute} onstart={startSomething} />
         </div>
         {#if tabletLand}
@@ -250,9 +250,9 @@
       {#snippet centre()}{#if desktopMq.current}<LbLegend {planAt} />{/if}{/snippet}
       {#snippet right()}
         <span class="lb-pager">
-          <button type="button" class="lb-pg" onclick={() => goDay(addDays(date, -1))} aria-label="Previous day, {fmtDayShort(addDays(date, -1))} (J)" title="J"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg></button>
-          {#if !isToday}<button type="button" class="lb-pg lb-pg-t" onclick={() => goDay(meridian.today)} title="T">Today</button>{/if}
-          <button type="button" class="lb-pg" onclick={() => goDay(addDays(date, 1))} aria-label="Next day, {fmtDayShort(addDays(date, 1))} (K)" title="K"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg></button>
+          <button type="button" class="lb-pg lb-sheen" onclick={() => goDay(addDays(date, -1))} aria-label="Previous day, {fmtDayShort(addDays(date, -1))} (J)" title="J"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg></button>
+          {#if !isToday}<button type="button" class="lb-pg lb-pg-t lb-sheen" onclick={() => goDay(meridian.today)} title="T">Today</button>{/if}
+          <button type="button" class="lb-pg lb-sheen" onclick={() => goDay(addDays(date, 1))} aria-label="Next day, {fmtDayShort(addDays(date, 1))} (K)" title="K"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg></button>
         </span>
         <span class="lb-surv">{surveyedText({ isToday, isPast: dm.isPast, closed: dm.closed, minute })}<span class="lb-close">{' '}· Close at {hm(meridian.prefs.closeMin)}</span></span>
         <button type="button" class="lb-ck" onclick={() => meridian.go('review', isToday ? undefined : date)} aria-label="Close the day (C)" title="Close the day"><LbKey keys="C" /></button>
@@ -264,8 +264,9 @@
 <LbReflow open={reflowOpen} {date} anchor={phone ? phoneReflowEl : reflowEl} onclose={() => (reflowOpen = false)} />
 
 <style>
-  /* Glass Day Sheet (GLASS.md §9.7): the sheet is one L1 panel (LbSheet); inside it every block of content is an L2
-     card (glass-2, no blur, rim + hairline, radius lg) separated by --lb-gap. No rules between columns: whitespace and
+  /* Glass Day Sheet (GLASS.md §9.4, §9.5): the sheet is one L1 panel (LbSheet); inside it every block of content is
+     an L2 card (gloss over glass-2, no blur, bright rim, radius lg) separated by --lb-gap; the "You are here" card is
+     the hero (white glass, an iris rim). No rules between columns: whitespace and
      the cards do the grouping. Phone is a column of small L1 panels. */
 
   /* ---------------------------------------------------------------- shared type */
@@ -280,13 +281,13 @@
   .lb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
   /* status / plan chip: a 26-high glass pill (the LbChip recipe) */
   .lb-pchip {
-    display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink-2); font: 500 12px/1 var(--lb-f-ui); white-space: nowrap;
-    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+    position: relative; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2); color: var(--lb-ink-2); font: 500 12px/1 var(--lb-f-ui); white-space: nowrap;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-hover) var(--lb-ease-spring);
   }
-  .lb-pmuted { background: var(--lb-fill-1); box-shadow: none; color: var(--lb-ink-3); }
+  .lb-pmuted { background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink-3); }
   .lb-pbtn { cursor: pointer; }
-  .lb-pbtn:hover:not(:disabled) { background: var(--lb-glass-thumb); color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-pbtn:hover:not(:disabled) { background: var(--lb-gloss), var(--lb-glass-thumb); color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
   .lb-pbtn:active:not(:disabled) { transform: scale(var(--lb-press)); }
   .lb-pbtn:disabled { cursor: default; background: var(--lb-fill-1); box-shadow: none; color: var(--lb-ink-3); }
   /* course: a set plan is drawn as the course line on the strip, so its chip carries a short course dash */
@@ -303,10 +304,13 @@
   .lb-blank { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
 
   /* ---------------------------------------------------------------- L2 card recipe (inside the L1 sheet) */
+  /* gloss over glass-2, the bright rim and a soft lilac depth (--lb-sh-glass-2); no blur — the sheet already blurs */
   .lb-m-pos, .lb-band-strip, .lb-band-lower > :global(*), .lb-band-foot > .lb-cell {
-    min-width: 0; box-sizing: border-box; padding: 14px 16px; border-radius: var(--lb-r-lg);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    position: relative; min-width: 0; box-sizing: border-box; padding: 14px 16px; border-radius: var(--lb-r-lg);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
   }
+  /* the hero card ("You are here"): a brighter glass with a faint prismatic rim and a soft accent glow */
+  .lb-m-pos { --lb-iris-o: .75; background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-sh-glass-2), 0 14px 36px -18px var(--lb-iris-glow); }
 
   /* ---------------------------------------------------------------- desktop sheet (§6.1) */
   .lb-wrap { padding: 6px 24px 28px; }
@@ -321,15 +325,15 @@
   /* collar right: pager, survey status, C */
   .lb-pager { display: inline-flex; gap: 4px; margin-right: 4px; }
   .lb-pg {
-    display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 8px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink-2); font: 500 12px/1 var(--lb-f-ui); cursor: pointer;
-    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+    position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 8px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2); color: var(--lb-ink-2); font: 500 12px/1 var(--lb-f-ui); cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-hover) var(--lb-ease-spring);
   }
   .lb-pg:not(.lb-pg-t) { padding: 0; }
   .lb-pg svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .lb-pg:hover { background: var(--lb-glass-thumb); color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-pg:hover { background: var(--lb-gloss), var(--lb-glass-thumb); color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
   .lb-pg:active { transform: scale(var(--lb-press)); }
-  .lb-pg-t { color: var(--lb-accent-ink); background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); }
+  .lb-pg-t, .lb-pg-t:hover { color: var(--lb-accent-ink); background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p), 0 4px 12px -6px var(--lb-accent-glow); }
   .lb-surv { white-space: nowrap; }
   .lb-ck { margin: 0; padding: 0; border: 0; border-radius: var(--lb-r-xs); background: none; box-shadow: none; cursor: pointer; transition: transform var(--lb-d-snap) var(--lb-ease); }
   .lb-ck:active { transform: scale(var(--lb-press)); }
@@ -352,11 +356,12 @@
   /* ---------------------------------------------------------------- phone (§6.3): a column of small L1 panels */
   .lb-ph { display: grid; gap: var(--lb-gap); padding: 2px 10px 16px; }
   .lb-pcard {
-    min-width: 0; padding: 14px; border-radius: var(--lb-r-lg);
-    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    position: relative; min-width: 0; padding: 14px; border-radius: var(--lb-r-lg);
+    background: var(--lb-gloss), var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-sh-glass-1);
   }
-  .lb-ph-hero { padding: 16px 16px 14px; }
+  /* the phone hero: the day, its line and Fit, with a faint prismatic rim */
+  .lb-ph-hero { --lb-iris-o: .7; padding: 16px 16px 14px; }
   .lb-ph-mast .lb-chips { margin-top: 12px; }
   .lb-ph-mast .lb-pchip { height: 34px; font-size: 13px; padding: 0 13px; }
   .lb-ph-voice { padding: 14px 0 0; }

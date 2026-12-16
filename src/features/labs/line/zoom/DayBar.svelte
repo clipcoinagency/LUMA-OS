@@ -15,7 +15,7 @@
   const over = $derived(capacityMin > 0 && bar.livedMin + bar.planMin > capacityMin);
 </script>
 
-<span class="lb-bar" style:height="{height}px" aria-hidden="true">
+<span class="lb-bar" class:lb-overbar={over} style:height="{height}px" aria-hidden="true">
   {#each bar.segs as s, i (i)}
     <span class="lb-seg lb-a-{s.area}" class:lb-lived={s.kind === 'lived'} class:lb-plan={s.kind === 'plan'} class:lb-pressed={closed}
       class:lb-recede={!lensKeeps(lens, s.area)} style:width={pct(s.min)}
@@ -25,17 +25,20 @@
 </span>
 
 <style>
-  /* a rounded glass track (the day's capacity) holding one pill segment per area; no blur (per item) */
+  /* GLASS.md §9.5: a small glass tube (the day's capacity) holding one glossy capsule per area; no blur (per item).
+     Lived = luminous area liquid with a specular top half and a soft area glow; still planned = the light area tint
+     in an area edge; an over day gets a course rim and a glowing course tick at the capacity point. */
   .lb-bar {
     position: relative; display: flex; width: 100%; overflow: hidden; border-radius: var(--lb-r-pill);
-    background: var(--lb-fill-2); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    background: var(--lb-liquid-track); box-shadow: inset 0 1px 2px var(--lb-fill-2), inset 0 0 0 1px var(--lb-edge-2);
   }
+  .lb-bar.lb-overbar { box-shadow: inset 0 1px 2px var(--lb-fill-2), inset 0 0 0 1px var(--lb-course-p); }
   .lb-seg { flex: none; height: 100%; transition: background-color var(--lb-d-hover) var(--lb-ease), opacity var(--lb-d-hover) var(--lb-ease); }
-  .lb-seg + .lb-seg { border-left: 1px solid var(--lb-glass-thumb); }
-  /* lived: the area colour with a soft top specular */
-  .lb-lived { background: var(--a); box-shadow: inset 0 1px 0 var(--lb-spec-2); }
+  .lb-seg + .lb-seg { border-left: 1px solid var(--lb-liquid-track); }
+  /* lived: area liquid with a glossy top and a soft area glow */
+  .lb-lived { background: linear-gradient(180deg, var(--lb-liquid-hi), transparent 60%), var(--a); box-shadow: inset 0 1px 0 var(--lb-spec-2), 0 0 6px var(--ag); }
   /* closed days: lived reads pressed (lived tint with an area underline) */
-  .lb-lived.lb-pressed { background: var(--ap); box-shadow: inset 0 -2px 0 var(--a); }
+  .lb-lived.lb-pressed { background: linear-gradient(180deg, var(--lb-liquid-hi), transparent 60%), var(--ap); box-shadow: inset 0 -2px 0 var(--a); }
   /* still planned: the light area tint inside an area edge */
   .lb-plan { background: var(--at); box-shadow: inset 0 0 0 1px var(--ae); }
   .lb-lived.lb-recede { background: var(--lb-fill-3); box-shadow: none; }

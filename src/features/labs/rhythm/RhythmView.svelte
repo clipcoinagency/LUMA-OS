@@ -63,11 +63,11 @@
 
   <div class="lb-rv">
     <div class="lb-rv-left">
-      <section class="lb-rv-sec lb-rv-card" aria-label="Energy curve">
+      <section class="lb-rv-sec lb-rv-card lb-rv-hero lb-iris" aria-label="Energy curve">
         <div class="lb-rv-hd"><h2>Energy, {en.learned ? 'learned' : 'default'}</h2>
           <span>{en.learned ? `from ${en.taps} taps and when things got done` : `default until ${LEARNED_AFTER} taps · ${en.taps} so far`}</span></div>
         <EnergyRelief curve={en.curve} wake={meridian.prefs.wakeMin} sleep={meridian.prefs.sleepMin} {taps} nowMin={date === meridian.today ? meridian.nowMin : null} height={120} />
-        <p class="lb-rv-cap">Relief bands are levels 1–5 by hour. Squares are today's taps. Meridian uses this curve to suggest light work in the dip and to warn when a heavy block sits in a low slot.</p>
+        <p class="lb-rv-cap">The wave is your energy, 1–5 by hour. Dots are today's taps. Meridian uses this curve to suggest light work in the dip and to warn when a heavy block sits in a low slot.</p>
       </section>
 
       <section class="lb-rv-sec lb-rv-card lb-rv-rule" aria-label="Last 14 days">
@@ -139,8 +139,9 @@
   .lb-rv-left, .lb-rv-right { min-width: 0; display: flex; flex-direction: column; gap: var(--lb-gap); }
   .lb-rv-card {
     min-width: 0; padding: 16px 18px 18px; border-radius: var(--lb-r-lg);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
   }
+  .lb-rv-hero { position: relative; --lb-iris-o: .5; box-shadow: var(--lb-sh-glass-2), 0 14px 34px -18px var(--lb-wave-glow); }
   .lb-rv-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; }
   .lb-rv-hd h2 { --lb-h-weight: 600; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); white-space: nowrap; }
   .lb-rv-hd > span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); text-align: right; display: inline-flex; gap: 4px; align-items: center; }
@@ -173,7 +174,7 @@
   }
   .lb-rv-sb:hover { background: var(--lb-fill-1); }
   .lb-rv-sb:active { transform: scale(var(--lb-press)); }
-  .lb-rv-sb[aria-checked='true'] { background: var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
+  .lb-rv-sb[aria-checked='true'] { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), 0 6px 18px -10px var(--lb-accent-glow); }
   .lb-rv-sb[aria-checked='true'] .lb-rv-t span { color: var(--lb-ink-2); }
   .lb-rv-g {
     display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--lb-r-pill);
@@ -183,7 +184,7 @@
   .lb-rv-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .lb-rv-t b { font: 600 13px/1.2 var(--lb-f-ui); }
   .lb-rv-t span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-rv-fx { margin: 12px 0 0; padding: 4px 12px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); }
+  .lb-rv-fx { margin: 12px 0 0; padding: 4px 12px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
   .lb-rv-fx div { display: flex; justify-content: space-between; gap: 12px; min-height: 30px; align-items: center; border-bottom: 1px solid var(--lb-rule-2); }
   .lb-rv-fx div:last-child { border-bottom: 0; }
   .lb-rv-fx dt { font: 400 12.5px/1.2 var(--lb-f-ui); color: var(--lb-ink-2); }

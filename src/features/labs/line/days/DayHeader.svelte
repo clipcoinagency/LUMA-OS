@@ -10,6 +10,7 @@
   import { STATUS_LABEL } from '../../logic/status';
   import { meridian } from '../../data/store.svelte';
   import LbKey from '../../ui/LbKey.svelte';
+  import LbLiquid from '../../ui/LbLiquid.svelte';
   import DayDial from '../../dial/DayDial.svelte';
   import { focusMinutes } from './geometry';
 
@@ -84,7 +85,10 @@
       {:else if skipped}<span class="lb-skip">{skipped} skipped</span>{/if}
     {/if}
   </div>
-  <div class="lb-r4" aria-hidden="true"><i style="width:{over ? 100 : fill * 100}%"></i></div>
+  <!-- capacity: a liquid glass tube (GLASS.md §10.3), course when over; a closed day keeps a quiet ink bar -->
+  <div class="lb-r4" aria-hidden="true">
+    {#if model.closed}<i class="lb-r4-c" style="width:{fill * 100}%"></i>{:else}<LbLiquid value={over ? 1 : fill} {over} thick={6} />{/if}
+  </div>
 </div>
 
 <style>
@@ -93,9 +97,9 @@
      course cap along the top. */
   .lb-dh {
     position: relative; box-sizing: border-box; height: 88px; padding: 9px 8px 0 11px; border-left: 1px solid var(--lb-rule-2);
-    display: grid; grid-template-rows: 16px 30px 16px 5px; row-gap: 3px; align-content: start; background: transparent; min-width: 0;
+    display: grid; grid-template-rows: 16px 30px 16px 6px; row-gap: 3px; align-content: start; background: transparent; min-width: 0;
   }
-  .lb-dh-today::before { content: ''; position: absolute; inset: 0; background: var(--lb-accent-t); opacity: .55; pointer-events: none; }
+  .lb-dh-today::before { content: ''; position: absolute; inset: 0; background: var(--lb-accent-t); opacity: .7; pointer-events: none; }
   .lb-dh > * { position: relative; }
   .lb-dh-over::after {
     content: ''; position: absolute; left: 10px; right: 10px; top: 0; height: 3px; border-radius: 0 0 var(--lb-r-pill) var(--lb-r-pill);
@@ -134,12 +138,10 @@
   }
   .lb-rf:hover { background: var(--lb-course-p); }
   .lb-rf:active { transform: scale(var(--lb-press)); }
-  .lb-r4 { position: relative; height: 5px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); }
-  .lb-r4 i {
-    position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--lb-accent); box-shadow: inset 0 1px 0 var(--lb-spec-2);
+  .lb-r4 { position: relative; display: flex; align-items: center; height: 6px; margin-right: 2px; }
+  .lb-dh-closed .lb-r4 { overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-r4-c {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--lb-ink-4);
     transition: width var(--lb-d-tween) var(--lb-ease-out);
   }
-  .lb-dh-closed .lb-r4 i { background: var(--lb-ink-4); }
-  .lb-dh-over .lb-r4 { background: var(--lb-course-t); }
-  .lb-dh-over .lb-r4 i { background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
 </style>

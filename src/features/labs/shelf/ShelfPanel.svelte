@@ -72,8 +72,8 @@
   .lb-shp {
     display: flex; flex-direction: column; flex: none; width: 304px; max-width: 100%; min-height: 0; margin: 8px 8px 8px 0; box-sizing: border-box;
     border-radius: var(--lb-r-xl); overflow: hidden;
-    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    background: var(--lb-gloss), var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-sh-glass-1);
   }
   .lb-shp-fill { display: flex; flex-direction: column; min-height: 100%; }
   /* the phone sheet's head (the sheet draws its pill handle above it) */

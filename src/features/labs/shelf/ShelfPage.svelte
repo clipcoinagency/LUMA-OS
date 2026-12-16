@@ -247,7 +247,7 @@
     <LbSheet title={collarTitle} meta="Sheet {sheet.sheet} · {fmtDayShort(meridian.today)}" label="Shelf">
       <div class="lb-sp-grid">
         <div class="lb-sp-left">{@render listbody()}</div>
-        <aside class="lb-sp-right" aria-label="Triage">
+        <aside class="lb-sp-right lb-iris" aria-label="Triage">
           {#if current}
             <Triage row={current} {editTick} />
           {:else}
@@ -285,14 +285,16 @@
 </LbPopover>
 
 <style>
-  /* glass (GLASS.md §9.7): one L1 panel (LbSheet) holding the list on the left and Triage as an L2 card on the right.
-     Rows are inset rounded rows with a soft fill; selection is the accent tint; the current row is a white glass card. */
+  /* glass v2 (GLASS.md §9.5): one L1 panel (LbSheet) holding the list on the left and Triage as the hero L2 card on the
+     right (gloss over glass-2 with a faint iris rim). Rows are inset rounded rows
+     that brighten to clear glass on hover; selection is the accent tint; the current row is a white glass card with an
+     area glow. */
   .lb-sp-wrap { padding: 12px 24px 24px; }
   .lb-sp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; min-height: calc(100dvh - 48px - 34px - 12px - 24px - 34px - 32px - 40px); }
   .lb-sp-left { min-width: 0; }
   .lb-sp-right {
-    align-self: start; padding: 18px 18px 16px; border-radius: var(--lb-r-lg);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    position: relative; align-self: start; padding: 18px 18px 16px; border-radius: var(--lb-r-xl); --lb-iris-o: .45;
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2), 0 18px 40px -26px var(--lb-iris-glow);
   }
   .lb-sp-tr-cap { font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); padding-bottom: 4px; }
 
@@ -302,11 +304,11 @@
   .lb-sp-h { font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); }
   .lb-sp-hint { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-sp-dump-box {
-    border-radius: var(--lb-r-lg); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
   }
-  .lb-sp-dump-box:hover { background: var(--lb-fill-2); }
-  .lb-sp-dump-box:focus-within { background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
+  .lb-sp-dump-box:hover { background: var(--lb-gloss), var(--lb-glass-thumb); }
+  .lb-sp-dump-box:focus-within { background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
   /* the Meridian input reset zeroes textarea padding at high specificity, so the inset sits on a wrapper */
   .lb-sp-dump-ta { padding: 10px 14px 6px; }
   .lb-sp-dump-box textarea {
@@ -321,7 +323,7 @@
   .lb-sp-sum b { font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); margin-right: 8px; }
   .lb-sp-sel {
     display: inline-flex; align-items: center; height: 26px; padding: 0 10px; margin-left: 4px; border-radius: var(--lb-r-pill);
-    background: var(--lb-accent-t); color: var(--lb-accent-ink); font: 600 12px/1 var(--lb-f-ui);
+    background: var(--lb-gloss), var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); color: var(--lb-accent-ink); font: 600 12px/1 var(--lb-f-ui);
     animation: lb-sp-pop var(--lb-d-panel) var(--lb-ease-spring) both;
   }
   .lb-sp-sort { margin-left: auto; }
@@ -334,28 +336,32 @@
   }
   .lb-sp-glabel span:last-child {
     display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill);
-    background: var(--lb-fill-1); font: 600 10.5px/1 var(--lb-f-ui);
+    background: var(--lb-glass-2); box-shadow: inset 0 0 0 1px var(--lb-edge-2); font: 600 10.5px/1 var(--lb-f-ui); color: var(--lb-ink-2);
   }
   .lb-sp-row {
     min-height: 38px; margin-bottom: 2px; padding: 3px 8px 3px 12px; box-sizing: border-box; border-radius: var(--lb-r-md); cursor: default; outline-offset: 0;
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
     -webkit-user-select: none; user-select: none;
   }
-  .lb-sp-row:hover { background: var(--lb-fill-1); }
-  /* the row Triage is showing: a white glass card */
-  .lb-sp-cur, .lb-sp-cur:hover { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-sp-row:hover { background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  /* the row Triage is showing: a white glass card with a soft glow in its area colour */
+  .lb-sp-cur, .lb-sp-cur:hover {
+    background: var(--lb-gloss), var(--lb-glass-thumb);
+    box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1), 0 6px 18px -10px var(--ag);
+  }
   /* multi-select: the accent tint */
-  .lb-sp-on, .lb-sp-on:hover { background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); }
-  .lb-sp-on.lb-sp-cur { box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-sh-1); }
-  .lb-sp-sq { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--at); box-shadow: inset 0 0 0 1.5px var(--a); }
-  .lb-sp-pri .lb-sp-sq { background: var(--a); box-shadow: 0 0 0 3px var(--at); }
+  .lb-sp-on, .lb-sp-on:hover { background: var(--lb-gloss), var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); }
+  .lb-sp-on.lb-sp-cur { box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-sh-1), 0 6px 18px -8px var(--lb-accent-glow); }
+  /* the area dot: a small luminous bead */
+  .lb-sp-sq { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--ap); box-shadow: inset 0 0 0 1.5px var(--a), 0 0 6px var(--ag); }
+  .lb-sp-pri .lb-sp-sq { background: var(--a); box-shadow: 0 0 0 3px var(--at), 0 0 8px var(--ag); }
   .lb-sp-main { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .lb-sp-t { flex: none; max-width: 60%; font: 500 13px/1.35 var(--lb-f-ui); color: var(--lb-ink); letter-spacing: -.004em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lb-sp-bang { font-weight: 700; margin-right: 4px; color: var(--a); }
   .lb-sp-s { min-width: 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the area as a soft tinted pill */
   .lb-sp-area {
-    justify-self: start; max-width: 100%; box-sizing: border-box; padding: 3px 8px; border-radius: var(--lb-r-pill); background: var(--at);
+    justify-self: start; max-width: 100%; box-sizing: border-box; padding: 3px 8px; border-radius: var(--lb-r-pill); background: var(--at); box-shadow: inset 0 0 0 1px var(--ae);
     font: 500 11.5px/1.2 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .lb-sp-added { font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
@@ -370,14 +376,14 @@
   .lb-sp-row:hover .lb-sp-acts, .lb-sp-row:focus-within .lb-sp-acts, .lb-sp-cur .lb-sp-acts { visibility: visible; opacity: 1; }
   .lb-sp-act {
     height: 26px; margin: 0; padding: 0 10px; display: inline-flex; align-items: center; border: 0; border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
     color: var(--lb-ink); font: 500 12px/1 var(--lb-f-ui); cursor: pointer; text-decoration: none;
     transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
   }
-  .lb-sp-act:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); }
+  .lb-sp-act:hover { background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
   .lb-sp-act:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
   .lb-sp-empty {
-    margin: 6px 0; padding: 18px 16px; border-radius: var(--lb-r-md); background: var(--lb-fill-1);
+    margin: 6px 0; padding: 18px 16px; border-radius: var(--lb-r-md); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
     font: 500 var(--lb-t-body) var(--lb-f-ui); color: var(--lb-ink-2);
   }
   .lb-sp-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 12px 12px 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
@@ -418,7 +424,7 @@
   @media (max-width: 767px) {
     .lb-sp-dump {
       padding: 14px; border-radius: var(--lb-r-lg);
-      background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+      background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
     }
     .lb-sp-dump-box { border-radius: var(--lb-r-md); }
     .lb-sp-dump-box textarea { font-size: 16px; line-height: 22px; }
@@ -430,13 +436,13 @@
     .lb-sp-cols { display: none; }
     .lb-sp-row {
       grid-template-columns: 12px minmax(0, 1fr) auto; min-height: 60px; margin-bottom: 6px; padding: 9px 14px; border-radius: var(--lb-r-lg);
-      background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+      background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
       transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
     }
-    .lb-sp-row:hover { background: var(--lb-glass-2); }
+    .lb-sp-row:hover { background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2); }
     .lb-sp-row:active { transform: scale(var(--lb-press)); }
-    .lb-sp-cur, .lb-sp-cur:hover { background: var(--lb-glass-thumb); }
-    .lb-sp-on, .lb-sp-on:hover { background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p), var(--lb-sh-1); }
+    .lb-sp-cur, .lb-sp-cur:hover { background: var(--lb-gloss), var(--lb-glass-thumb); }
+    .lb-sp-on, .lb-sp-on:hover { background: var(--lb-gloss), var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p), var(--lb-sh-1); }
     .lb-sp-sq { width: 12px; height: 12px; }
     .lb-sp-t { font-size: 15px; }
     .lb-sp-s, .lb-sp-glabel { font-size: 12.5px; }

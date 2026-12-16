@@ -69,7 +69,7 @@
   .lb-ag-s2 { background: var(--lb-course-p); }
   .lb-ag-s3 { background: var(--lb-course); opacity: .48; }
   .lb-ag-s4 { background: var(--lb-course); opacity: .72; }
-  .lb-ag-s5 { background: var(--lb-course); box-shadow: var(--lb-hi-soft); }
+  .lb-ag-s5 { background: var(--lb-gloss), var(--lb-course); box-shadow: var(--lb-hi-soft), 0 2px 8px -3px var(--lb-course-glow); }
   .lb-ag-none { background: var(--lb-fill-1); }
   .lb-ag-ahead { border: 1px dashed var(--lb-edge-2); background: transparent; }
   .lb-ag-sw.lb-ag-ahead { border-color: var(--lb-edge-3); }

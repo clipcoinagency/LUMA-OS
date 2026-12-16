@@ -45,7 +45,7 @@
   });
 </script>
 
-<button type="button" class="lb-st-chip" bind:this={chip} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}
+<button type="button" class="lb-st-chip lb-sheen" bind:this={chip} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}
   title={STATUS_EFFECT[st.status]} aria-label="Life status: {STATUS_LABEL[st.status]}. {STATUS_EFFECT[st.status]}">
   <StatusGlyph status={st.status} /><span>{STATUS_LABEL[st.status]}</span><svg class="lb-st-caret" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1.5 3 4 5.5 6.5 3" /></svg>
 </button>
@@ -70,14 +70,14 @@
 
 <style>
   .lb-st-chip {
-    display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px 0 11px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-2); color: var(--lb-ink); font: 500 12px/1 var(--lb-f-ui); white-space: nowrap; cursor: pointer;
+    position: relative; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px 0 11px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-gloss), var(--lb-glass-2); color: var(--lb-ink); font: 500 12px/1 var(--lb-f-ui); white-space: nowrap; cursor: pointer;
     box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-st-chip:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
+  .lb-st-chip:hover { background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
   .lb-st-chip:active { transform: scale(var(--lb-press)); }
-  .lb-st-chip[aria-expanded='true'] { background: var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); transform: none; }
+  .lb-st-chip[aria-expanded='true'] { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); transform: none; }
   .lb-st-caret { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; color: var(--lb-ink-3); transition: transform var(--lb-d-step) var(--lb-ease); }
   .lb-st-chip[aria-expanded='true'] .lb-st-caret { transform: rotate(180deg); color: var(--lb-accent-ink); }
   .lb-st-head { margin: 4px 14px 8px; font: 600 var(--lb-t-h) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }

@@ -59,28 +59,36 @@
 </div>
 
 <style>
-  /* glass (GLASS.md §6 in miniature): a pill track holding tinted blocks, the course "now" needle, and under it the free
-     gaps as accent-tint pills you can press. Gaps too short for the item are dotted outlines. */
+  /* glass v2 (GLASS.md §6 in miniature): a clear glass tube holding floating glass capsules (lived ones glow softly in
+     their area colour), the course "now" needle with its dot, and under it the free gaps as accent glass pills you can
+     press. Gaps too short for the item are dotted outlines. */
   .lb-gs { position: relative; }
-  .lb-gs-track { position: relative; height: 18px; border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-gs-track {
+    position: relative; height: 20px; border-radius: var(--lb-r-pill);
+    background: var(--lb-gloss), var(--lb-fill-1); box-shadow: inset 0 1px 2px var(--lb-fill-2), inset 0 0 0 1px var(--lb-edge-2);
+  }
   .lb-gs-b {
-    position: absolute; top: 3px; bottom: 3px; display: block; box-sizing: border-box; border-radius: var(--lb-r-xs);
-    background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--ae);
+    position: absolute; top: 3px; bottom: 3px; display: block; box-sizing: border-box; border-radius: var(--lb-r-pill);
+    background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--ae), var(--lb-hi-soft);
   }
   .lb-gs-flex { background: var(--at); border: 1px dashed var(--ae); box-shadow: none; }
-  .lb-gs-lived { background: var(--ap); box-shadow: inset 2px 0 0 var(--a); }
+  .lb-gs-lived { background: var(--lb-gloss), var(--ap); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--ae), 0 3px 10px -4px var(--ag); }
   .lb-gs-buf { background: var(--lb-fill-2); border: 1px dotted var(--lb-edge-3); box-shadow: none; }
-  /* course: "now" (§6) */
-  .lb-gs-now { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
+  /* course: "now" (§6) — a 2px needle with a ringed dot on top */
+  .lb-gs-now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
+  .lb-gs-now::before {
+    content: ''; position: absolute; top: -3px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%;
+    background: var(--lb-course); box-shadow: 0 0 0 3px var(--lb-course-t), 0 0 8px var(--lb-course-glow);
+  }
   .lb-gs-gaps { position: relative; height: 30px; }
   .lb-gs-gap {
     position: absolute; top: 4px; bottom: 2px; min-width: 18px; margin: 0; padding: 0; display: grid; place-items: center; overflow: hidden; box-sizing: border-box;
-    border: 0; border-radius: var(--lb-r-sm); background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p);
+    border: 0; border-radius: var(--lb-r-pill); background: var(--lb-gloss), var(--lb-accent-t); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-accent-p);
     color: var(--lb-accent-ink); font: 600 11px/1 var(--lb-f-ui); cursor: pointer;
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-gs-gap:hover { background: var(--lb-accent-p); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), 0 4px 12px -4px var(--lb-accent-glow); transform: translateY(var(--lb-lift)); }
-  .lb-gs-gap:active { transform: scale(var(--lb-press)); }
+  .lb-gs-gap:hover { background: var(--lb-gloss), var(--lb-accent-p); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-accent-glow), 0 4px 12px -4px var(--lb-accent-glow); transform: translateY(var(--lb-lift)); }
+  .lb-gs-gap:active { transform: scale(var(--lb-press)); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
   .lb-gs-gap span { white-space: nowrap; padding: 0 3px; }
   /* a gap too narrow for its label still says "place here": a small accent plus */
   .lb-gs-plus { position: relative; display: block; width: 8px; height: 8px; opacity: .8; }
@@ -93,5 +101,5 @@
   .lb-gs-none { padding: 6px 0; font: 400 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-gs-axis { position: relative; height: 14px; }
   .lb-gs-axis span { position: absolute; top: 1px; transform: translateX(-50%); font: 500 10.5px/1.1 var(--lb-f-ui); color: var(--lb-ink-3); }
-  @media (max-width: 767px) { .lb-gs-gaps { height: 48px; } .lb-gs-gap { font-size: 12px; border-radius: var(--lb-r-md); } .lb-gs-axis span { font-size: 12px; } }
+  @media (max-width: 767px) { .lb-gs-gaps { height: 48px; } .lb-gs-gap { font-size: 12px; } .lb-gs-axis span { font-size: 12px; } }
 </style>

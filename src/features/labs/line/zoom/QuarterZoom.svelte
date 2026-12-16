@@ -101,12 +101,12 @@
         {#each week as c (c.date)}
           {@const d = c.day}
           <div class="lb-cell" role="gridcell" tabindex={c.date === active ? 0 : -1} data-date={c.date}
-            class:lb-out={c.out} class:lb-today={d.isToday} class:lb-over={d.capacity.over && !c.out}
+            class:lb-out={c.out} class:lb-today={d.isToday} class:lb-iris={d.isToday} class:lb-over={d.capacity.over && !c.out}
             class:lb-alt={c.alt && !c.out}
             aria-current={d.isToday ? 'date' : undefined} data-lb-zoom-anchor={d.isToday ? '' : undefined}
             aria-label={describe(c)} title={describe(c)} onclick={() => onpick(c.date)} onkeydown={(e) => cellKey(e, c.date)} onfocus={() => (focusDate = c.date)}>
             <span class="lb-num" aria-hidden="true">{dayNum(c.date)}</span>
-            {#if d.isToday}<span class="lb-fix" aria-hidden="true"></span>{/if}
+            {#if d.isToday}<span class="lb-fix lb-breathe" aria-hidden="true"></span>{/if}
             <span class="lb-barw" aria-hidden="true">
               {#if !c.out}<DayBar bar={c.bar} capacityMin={d.capacity.capacityMin} closed={d.closed} {lens} height={6} />{/if}
             </span>
@@ -120,7 +120,7 @@
           {#if ws.planMin + ws.livedMin > 0}
             {#if lens === 'focus'}<span class="lb-sl">Focus&nbsp;</span><span class="lb-sv">{fmtDur(ws.focusMin)}</span>
             {:else}<span class="lb-sv">{fmtDur(ws.planMin)}</span><span class="lb-sl">&nbsp;planned</span>{/if}
-            {#if ws.overDays}<span class="lb-crs">{' '}· {ws.overDays} over</span>{/if}
+            {#if ws.overDays}<span class="lb-crs">&nbsp;· {ws.overDays} over</span>{/if}
           {:else}<span class="lb-sl">—</span>{/if}
         </span>
       </div>
@@ -140,14 +140,15 @@
 </section>
 
 <style>
-  /* GLASS.md §9.7: the quarter is one L1 glass panel; days are small L2 glass tiles, the middle month a shade deeper,
-     today an accent ring; the week sums sit in a quiet well on the right and the totals in an L2 card below. */
+  /* GLASS.md §9.4–9.5: the quarter is one L1 glass panel (gloss over glass-1); days are small L2 glass tiles (no blur)
+     that lift on hover, the middle month a shade deeper; today is white glass with an iris rim and an accent glow.
+     The week sums are quiet glass capsules on the right; the quarter totals are a row of glass capsules below. */
   .lb-quarter {
     display: flex; flex-direction: column; gap: 10px; margin: 4px 12px 12px; padding: 14px 16px 16px; box-sizing: border-box;
     min-height: calc(100dvh - 48px - 47px - 42px - 16px - var(--lb-banner-h, 0px));
-    border-radius: var(--lb-r-xl); background: var(--lb-glass-1);
+    border-radius: var(--lb-r-xl); background: var(--lb-gloss), var(--lb-glass-1);
     -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    box-shadow: var(--lb-sh-glass-1);
   }
   .lb-quarter > .lb-grid { flex: 1; display: flex; flex-direction: column; gap: 3px; }
   .lb-grid > .lb-row:not(.lb-head) { flex: 1 0 28px; }
@@ -159,19 +160,19 @@
 
   .lb-cell {
     position: relative; min-height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 8px;
-    border-radius: var(--lb-r-sm); cursor: pointer; background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
-    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+    border-radius: var(--lb-r-sm); cursor: pointer; background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-step) var(--lb-ease-spring);
   }
-  /* the quarter's middle month: one glass step deeper */
-  .lb-alt { background: var(--lb-fill-2); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
-  .lb-cell:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
-  .lb-cell:active { transform: scale(var(--lb-press)); }
-  /* today: white glass with an accent ring and glow */
-  .lb-today, .lb-today:hover { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), 0 0 0 1.5px var(--lb-accent), 0 6px 16px -6px var(--lb-accent-glow); }
-  .lb-out, .lb-out:hover { cursor: default; background: transparent; box-shadow: inset 0 0 0 1px var(--lb-edge-2); transform: none; }
+  /* the quarter's middle month: one glass step deeper (a faint accent wash under the glass) */
+  .lb-alt { background: var(--lb-gloss), linear-gradient(var(--lb-accent-t), var(--lb-accent-t)), var(--lb-glass-2); }
+  .lb-cell:hover { background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); z-index: 1; }
+  .lb-cell:active { transform: scale(var(--lb-press)); transition-duration: var(--lb-d-flap); }
+  /* today: white glass with a prismatic iris rim (lb-iris) and an accent glow */
+  .lb-today, .lb-today:hover { --lb-iris-w: 1.5px; background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), 0 6px 18px -6px var(--lb-accent-glow), 0 1px 10px -2px var(--lb-iris-glow); z-index: 1; }
+  .lb-out, .lb-out:hover { cursor: default; background: transparent; box-shadow: inset 0 0 0 1px var(--lb-rule-2); transform: none; }
   .lb-out .lb-num { color: var(--lb-ink-4); }
   /* over capacity: a glowing course pill hanging from the top edge (course: over capacity) */
-  .lb-over::before {
+  .lb-over::after {
     content: ''; position: absolute; left: 6px; right: 6px; top: 0; height: 2.5px;
     border-radius: 0 0 var(--lb-r-pill) var(--lb-r-pill); background: var(--lb-course); box-shadow: 0 2px 6px var(--lb-course-glow);
   }
@@ -183,14 +184,14 @@
     box-shadow: inset 0 1px 0 var(--lb-spec), 0 3px 8px -3px var(--lb-accent-glow);
   }
   /* now (course) */
-  .lb-fix { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lb-course); box-shadow: 0 0 0 2px var(--lb-course-t); margin-left: -2px; }
+  .lb-fix { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lb-course); box-shadow: 0 0 0 2px var(--lb-course-t), 0 0 6px var(--lb-course-glow); margin-left: -2px; }
   .lb-barw { flex: 1; min-width: 0; display: flex; }
   .lb-tri { flex: none; font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-tri.lb-strong { color: var(--lb-a-money); font-weight: 600; }
 
   /* the week sum: a quiet glass well */
   .lb-sum {
-    display: flex; align-items: center; gap: 0; margin-left: 5px; padding: 0 10px; border-radius: var(--lb-r-sm); background: var(--lb-fill-1);
+    display: flex; align-items: center; gap: 0; margin-left: 5px; padding: 0 12px; border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-rule-2);
     font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden;
   }
   .lb-wn { width: 34px; flex: none; color: var(--lb-ink-3); font-weight: 500; }
@@ -199,15 +200,19 @@
   .lb-wk { margin-left: 5px; padding-left: 10px; height: 100%; display: flex; align-items: center; }
   .lb-crs { color: var(--lb-course); font-weight: 600; }
 
-  /* quarter totals: an L2 glass card */
+  /* quarter totals: a row of floating glass capsules (one per figure) */
   .lb-totals {
-    margin: 0; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; border-radius: var(--lb-r-lg);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
     font: 400 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink-2);
   }
+  .lb-totals > span {
+    display: inline-flex; align-items: baseline; gap: 5px; min-height: 30px; box-sizing: border-box; padding: 6px 14px; border-radius: var(--lb-r-pill);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2);
+  }
+  .lb-totals > span.lb-crs { background: var(--lb-gloss), var(--lb-course-t); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-course-p), 0 4px 12px -6px var(--lb-course-glow); }
   .lb-totals b { font-weight: 650; color: var(--lb-ink); }
   .lb-totals .lb-crs b { color: var(--lb-course); }
-  .lb-tl { font-weight: 650; color: var(--lb-ink); letter-spacing: var(--lb-track-title); }
+  .lb-totals > .lb-tl { font-weight: 650; color: var(--lb-on-accent); letter-spacing: var(--lb-track-title); background: var(--lb-accent-fill); box-shadow: inset 0 1px 0 var(--lb-spec), 0 6px 14px -6px var(--lb-accent-glow); }
   .lb-k {
     display: inline-block; padding: 2px 6px; border-radius: var(--lb-r-xs); background: var(--lb-fill-2);
     box-shadow: inset 0 0 0 1px var(--lb-edge-2), inset 0 -1px 0 var(--lb-edge-3); font: 500 11px/1 var(--lb-f-key); color: var(--lb-ink-2);
@@ -233,6 +238,7 @@
     .lb-fix { position: absolute; right: 4px; top: 6px; margin: 0; }
     .lb-barw { flex: none; }
     .lb-tri { position: absolute; right: 3px; bottom: 2px; font-size: 12px; }
-    .lb-totals { font-size: 13.5px; padding: 10px 12px; }
+    .lb-totals { font-size: 13.5px; gap: 6px; }
+    .lb-totals > span { padding: 6px 12px; }
   }
 </style>

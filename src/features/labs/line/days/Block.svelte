@@ -119,8 +119,9 @@
   .lb-block {
     --bk-text: var(--lb-ink); --bk-meta: var(--lb-ink-2);
     --lb-bk-in: inset 3px 0 0 var(--a), inset 0 0 0 1px var(--ae); --lb-bk-out: var(--lb-sh-1);
-    position: absolute; z-index: 2; display: block; box-sizing: border-box; margin: 0; padding: 4px 7px 4px 10px; overflow: hidden;
-    background: var(--lb-glass-thumb); border: 0; border-radius: var(--lb-r-sm); color: var(--bk-text);
+    /* a column flex box: a <button> would otherwise centre its content vertically (titles sit at the top of tall blocks) */
+    position: absolute; z-index: 2; display: flex; flex-direction: column; justify-content: flex-start; box-sizing: border-box; margin: 0; padding: 4px 7px 4px 10px; overflow: hidden;
+    background: var(--lb-gloss), var(--lb-glass-thumb); border: 0; border-radius: var(--lb-r-sm); color: var(--bk-text);
     box-shadow: var(--lb-bk-in), var(--lb-bk-out);
     text-align: left; font: 400 var(--lb-t-meta) var(--lb-f-ui); cursor: pointer;
     transition: top var(--lb-d-snap) var(--lb-ease), height var(--lb-d-snap) var(--lb-ease), background-color var(--lb-d-step) var(--lb-ease),
@@ -141,17 +142,17 @@
   .lb-inline .lb-ttl { flex: 0 1 auto; }
   .lb-inline .lb-meta { flex: 0 1 auto; margin: 0; }
 
-  /* ahead fixed is the default above: white glass, an area rim and a 3px area edge */
+  /* ahead fixed is the default above: gloss white glass, an area rim and a 3px area edge */
   /* ahead flexible: a light area tint with a dashed rim and no depth (only flexible moves in Reflow) */
   .lb-st-ahead-flexible {
     --lb-bk-in: inset 0 0 0 0 transparent; --lb-bk-out: inset 0 0 0 0 transparent;
     background: var(--at); border: 1px dashed var(--ae); padding-left: 9px;
   }
   .lb-st-ahead-flexible .lb-ttl { color: var(--lb-ink-2); }
-  /* lived: the lived tint with the area edge */
-  .lb-st-lived { --lb-bk-in: inset 3px 0 0 var(--a), var(--lb-hi-soft); --lb-bk-out: inset 0 0 0 0 transparent; background: var(--ap); }
-  /* lived on a closed day: pressed, a step lighter */
-  .lb-st-lived.lb-pressed { background: var(--at); --bk-meta: var(--lb-ink-3); }
+  /* lived: the lived tint with the area edge, glowing softly in its own colour */
+  .lb-st-lived { --lb-bk-in: inset 3px 0 0 var(--a), var(--lb-hi-soft); --lb-bk-out: 0 6px 16px -8px var(--ag); background: var(--lb-gloss), var(--ap); }
+  /* lived on a closed day: pressed, a step lighter, no glow */
+  .lb-st-lived.lb-pressed { background: var(--at); --bk-meta: var(--lb-ink-3); --lb-bk-out: inset 0 0 0 0 transparent; }
   /* buffer / travel: a neutral well with a dotted rim */
   .lb-st-buffer {
     --bk-text: var(--lb-ink-2); --bk-meta: var(--lb-ink-3); --lb-bk-in: inset 0 0 0 0 transparent; --lb-bk-out: inset 0 0 0 0 transparent;
@@ -172,18 +173,18 @@
     background: transparent; border: 1px dotted var(--lb-ink-4); padding-left: 9px;
   }
   .lb-st-skipped .lb-ttl { font-weight: 500; text-decoration: line-through; }
-  /* running: the lived part fills to now, the rest is ahead glass; an area ring and a soft breathing glow (static
-     under reduced motion: the duration token is 0) */
+  /* running: the lived part fills to now, the rest is ahead glass; an area ring and a soft breathing glow in its colour
+     (static under reduced motion: the duration token is 0) */
   .lb-st-running {
-    --lb-bk-out: 0 0 0 1px var(--ae), 0 6px 18px -6px var(--ag);
-    animation: lb-breathe calc(var(--lb-d-tween) * 5) var(--lb-ease) infinite alternate;
+    --lb-bk-out: 0 0 0 1px var(--ae), 0 8px 22px -6px var(--ag);
+    animation: lb-run-glow var(--lb-d-breathe) var(--lb-ease-inout) infinite alternate;
   }
-  @keyframes lb-breathe {
-    from { box-shadow: var(--lb-bk-in), 0 0 0 1px var(--ae), 0 6px 18px -6px var(--ag); }
-    to { box-shadow: var(--lb-bk-in), 0 0 0 1px var(--ae), 0 10px 28px -6px var(--ag); }
+  @keyframes lb-run-glow {
+    from { box-shadow: var(--lb-bk-in), 0 0 0 1px var(--ae), 0 8px 22px -6px var(--ag); }
+    to { box-shadow: var(--lb-bk-in), 0 0 0 1px var(--ae), 0 12px 32px -6px var(--ag); }
   }
   .lb-fill {
-    position: absolute; left: 0; right: 0; top: 0; background: var(--ap); box-shadow: inset 3px 0 0 var(--a), inset 0 -1px 0 var(--ae);
+    position: absolute; left: 0; right: 0; top: 0; background: var(--lb-gloss), var(--ap); box-shadow: inset 3px 0 0 var(--a), inset 0 -1px 0 var(--ae);
     transition: height var(--lb-d-needle) var(--lb-ease-spring);
   }
   .lb-left { position: absolute; left: 10px; right: 6px; font: 600 var(--lb-t-meta) var(--lb-f-ui); color: var(--a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -208,8 +209,9 @@
   .lb-dr .lb-ttl { padding-right: 34px; }
   .lb-m-day.lb-dr .lb-ttl { padding-right: 46px; }
 
-  /* hover: a 1px lift and a deeper shadow; press: the detent scale */
+  /* hover: a 2px lift and a deeper shadow (lived keeps its glow); press: the detent scale */
   .lb-block:hover:not(.lb-sel):not(.lb-held):not(.lb-rf-from) { transform: translateY(var(--lb-lift)); --lb-bk-out: var(--lb-sh-2); }
+  .lb-st-lived:not(.lb-pressed):hover:not(.lb-sel) { --lb-bk-out: var(--lb-sh-2), 0 8px 20px -8px var(--ag); }
   .lb-block:active:not(.lb-held) { transform: scale(var(--lb-press)); }
   /* selected: the focus outline and the lift shadow, plus the resize handles */
   .lb-sel { outline: 2px solid var(--lb-focus); outline-offset: 1px; z-index: 8; }

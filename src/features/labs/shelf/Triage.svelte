@@ -82,10 +82,10 @@
 
   <dl class="lb-tr-facts">
     <div><dt>Becomes</dt><dd>{facts.becomes}</dd></div>
-    <div><dt>Amount</dt><dd class="lb-tr-amount">{facts.amount}</dd></div>
-    <div><dt>Repeats</dt><dd class="lb-tr-repeat">{facts.repeats}</dd></div>
-    <div><dt>Next</dt><dd class="lb-tr-when">{facts.next}</dd></div>
-    <div><dt>Area</dt><dd class="lb-tr-area">{facts.area === '—' ? AREA_LABEL[row.area] : facts.area}{#if facts.areaGuess || facts.area === '—'}<span class="lb-tr-guess">guessed</span>{/if}</dd></div>
+    <div class:lb-tr-t-amount={facts.amount !== '—'}><dt>Amount</dt><dd class="lb-tr-amount">{facts.amount}</dd></div>
+    <div class:lb-tr-t-repeat={facts.repeats !== '—'}><dt>Repeats</dt><dd class="lb-tr-repeat">{facts.repeats}</dd></div>
+    <div class:lb-tr-t-when={facts.next !== '—'}><dt>Next</dt><dd class="lb-tr-when">{facts.next}</dd></div>
+    <div class="lb-tr-t-area"><dt>Area</dt><dd class="lb-tr-area">{facts.area === '—' ? AREA_LABEL[row.area] : facts.area}{#if facts.areaGuess || facts.area === '—'}<span class="lb-tr-guess">guessed</span>{/if}</dd></div>
   </dl>
 
   {#if editable}
@@ -119,13 +119,15 @@
 </section>
 
 <style>
-  /* glass (GLASS.md §9.7): Triage sits in an L2 card (desktop) or the L3 phone sheet. The line is the voice, the parse
-     facts are small wells, the edit line is an input well, and the actions are LbButtons. */
+  /* glass v2 (GLASS.md §9.5): Triage sits in the hero L2 card (desktop) or the L3 phone sheet. The line is the voice,
+     the parse facts are small glass tiles tinted by token type (the same colours as the underlines), the edit line is an
+     input well that turns white glass with the glow ring, and the actions are LbButtons. */
   .lb-tr { display: grid; gap: 12px; align-content: start; }
   .lb-tr-cap { font: 650 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
   .lb-tr-kind {
     justify-self: start; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--lb-r-pill);
-    background: var(--lb-fill-1); font: 500 11.5px/1 var(--lb-f-ui); color: var(--lb-ink-2);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    font: 500 11.5px/1 var(--lb-f-ui); color: var(--lb-ink-2);
   }
   .lb-tr-raw { margin-top: -2px; font: 550 var(--lb-t-voice-s) var(--lb-f-voice); letter-spacing: var(--lb-track-title); color: var(--lb-ink); overflow-wrap: anywhere; }
   .lb-tr-sub { margin-top: -8px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
@@ -138,9 +140,16 @@
   .lb-tr-edit:focus-within { background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
   .lb-tr-prompt { font: 500 16px/1 var(--lb-f-ui); color: var(--lb-ink-3); transition: color var(--lb-d-hover) var(--lb-ease); }
   .lb-tr-edit:focus-within .lb-tr-prompt { color: var(--lb-accent-ink); }
-  /* the parse facts: five small wells */
+  /* the parse facts: five small glass tiles; a token's tile carries its soft tint */
   .lb-tr-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; }
-  .lb-tr-facts div { display: grid; gap: 3px; min-width: 0; padding: 8px 10px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); }
+  .lb-tr-facts div {
+    display: grid; gap: 3px; min-width: 0; padding: 8px 10px; border-radius: var(--lb-r-md);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+  }
+  .lb-tr-facts .lb-tr-t-when { background: var(--lb-gloss), var(--lb-a-work-t); }
+  .lb-tr-facts .lb-tr-t-repeat { background: var(--lb-gloss), var(--lb-a-body-t); }
+  .lb-tr-facts .lb-tr-t-amount { background: var(--lb-gloss), var(--lb-a-money-t); }
+  .lb-tr-facts .lb-tr-t-area { grid-column: span 2; background: var(--lb-gloss), var(--lb-a-home-t); }
   .lb-tr-facts dt { font: 500 11px/1.2 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-tr-facts dd { margin: 0; font: 600 13px/1.25 var(--lb-f-ui); color: var(--lb-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lb-tr-when { color: var(--lb-a-work); }
@@ -153,11 +162,14 @@
   .lb-tr-set :global(.lb-seg) { display: flex; width: 100%; }
   .lb-tr-set :global(.lb-seg button) { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px; }
   .lb-tr-lab { font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-tr-gaps { padding-top: 12px; border-top: 1px solid var(--lb-rule-2); }
-  .lb-tr-h { font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); margin-bottom: 6px; }
+  .lb-tr-gaps {
+    padding: 12px 12px 6px; border-radius: var(--lb-r-lg);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+  }
+  .lb-tr-h { font: 600 var(--lb-t-h) var(--lb-f-ui); color: var(--lb-ink); margin-bottom: 12px; }
   .lb-tr-h span { font-weight: 400; font-size: 11.5px; color: var(--lb-ink-3); }
   .lb-tr-h2 { margin-top: 10px; }
-  .lb-tr-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--lb-rule-2); }
+  .lb-tr-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
   .lb-tr-note { display: flex; align-items: center; gap: 8px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-tr-compact { padding: 6px 18px 18px; }
   .lb-tr-compact .lb-tr-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

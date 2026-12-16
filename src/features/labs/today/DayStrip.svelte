@@ -1,13 +1,14 @@
 <script lang="ts">
-  // Day Strip (DESIGN §5.5; look: GLASS.md §6, §9.7): the day across 24 hours — ruler (night at ¼ scale with a //
-  // break), a soft rounded energy relief, the plan course (only where the lived day departed from it), blocks in the
-  // glass block grammar (tinted, rounded, no blur), sleep and free time as soft wells, label tags in up to two tiers,
-  // and the "now" needle with its course fix ring and time pill.
+  // Day Strip (DESIGN §5.5; look: GLASS.md §6, §9.5): the day across 24 hours — ruler (night at ¼ scale with a //
+  // break), the energy as a soft glowing wave (LbWave), the plan course (only where the lived day departed from it),
+  // blocks as floating glass capsules (tinted, glossy, lived ones glowing in their area colour, no blur), sleep and
+  // free time as soft wells, label tags in up to two tiers, and the "now" needle with its breathing fix and time pill.
   // It is an image: the departures table is its text alternative (§9). Hover shows a card; click opens the Line.
   import type { DateKey, PlanSnapshotItem } from '../types';
   import type { DayBlock, DayModel } from '../logic/day';
   import { energySteps, peakAndDip, type Curve } from '../logic/energy';
   import { fmtDrift, fmtDur, fmtRange, hm } from '../logic/time';
+  import LbWave from '../ui/LbWave.svelte';
   import { nightEndFor, placeLabels, planCourse, rulerTicks, stripScale } from './sheet';
 
   let { date, dm, minute, phone = false, curve, learned, plan, planAt, sleep, wake, bed, onopen }: {
@@ -64,37 +65,28 @@
   let fontsReady = $state(0);
   $effect(() => { void document.fonts?.ready.then(() => { fontsReady++; }); });
 
-  // ---------------------------------------------------------------- relief
+  // ---------------------------------------------------------------- energy wave (GLASS.md §10.4)
   const steps = $derived(energySteps(curve, from, 1440));
   const rBottom = $derived(G.rT + G.rH);
-  /** a polyline with its corners rounded (quadratic, radius r, never more than half a side); `sharp` points stay square */
-  function roundPath(pts: { x: number; y: number; sharp?: boolean }[], r: number, closed: boolean): string {
-    const n = pts.length;
-    let d = '';
-    for (let i = 0; i < n; i++) {
-      const p = pts[i]!;
-      const prev = closed ? pts[(i - 1 + n) % n] : pts[i - 1];
-      const next = closed ? pts[(i + 1) % n] : pts[i + 1];
-      const l1 = prev ? Math.hypot(prev.x - p.x, prev.y - p.y) : 0;
-      const l2 = next ? Math.hypot(next.x - p.x, next.y - p.y) : 0;
-      const rr = p.sharp || !prev || !next ? 0 : Math.min(r, l1 / 2, l2 / 2);
-      if (rr < 0.5) { d += `${d ? 'L' : 'M'}${p.x} ${p.y} `; continue; }
-      const ax = p.x + ((prev!.x - p.x) * rr) / l1, ay = p.y + ((prev!.y - p.y) * rr) / l1;
-      const cx = p.x + ((next!.x - p.x) * rr) / l2, cy2 = p.y + ((next!.y - p.y) * rr) / l2;
-      d += `${d ? 'L' : 'M'}${ax} ${ay} Q${p.x} ${p.y} ${cx} ${cy2} `;
-    }
-    return closed ? `${d}Z` : d;
-  }
-  /** the relief's top outline: each step's level as a flat run, the steps joined by rounded risers */
-  const reliefPts = $derived(steps.flatMap((st) => {
-    const y = rBottom - st.level * G.unit;
-    return [{ x: s.x(st.start), y }, { x: s.x(st.end), y }];
-  }));
-  const reliefTop = $derived(roundPath(reliefPts, phone ? 4 : 5, false));
-  /** the relief's silhouette (clips the level bands so the tops read as one soft, rounded ramp) */
-  const reliefShape = $derived(reliefPts.length
-    ? roundPath([{ x: reliefPts[0]!.x, y: rBottom, sharp: true }, ...reliefPts, { x: reliefPts[reliefPts.length - 1]!.x, y: rBottom, sharp: true }], phone ? 4 : 5, true)
-    : '');
+  /** the wave's box spans the strip's time axis; x is normalised to it, y = level / 5 */
+  const waveW = $derived(Math.max(1, s.x1 - s.x0));
+  const nX = (min: number) => Math.max(0, Math.min(1, (s.x(min) - s.x0) / waveW));
+  /** each step keeps a plateau (points at 22% and 78% of a wide step, its middle on a narrow one), so the curve rests
+      on every level and rolls smoothly between them; the ends pin the first and last level to the edges */
+  const wavePts = $derived.by(() => {
+    const out: [number, number][] = [];
+    steps.forEach((st, i) => {
+      const a = s.x(st.start), b = s.x(st.end), y = Math.max(0, Math.min(1, st.level / 5));
+      if (i === 0) out.push([nX(st.start), y]);
+      if (b - a > 54) out.push([(a + (b - a) * 0.22 - s.x0) / waveW, y], [(a + (b - a) * 0.78 - s.x0) / waveW, y]);
+      else out.push([((a + b) / 2 - s.x0) / waveW, y]);
+      if (i === steps.length - 1) out.push([nX(st.end), y]);
+    });
+    // keep x strictly ascending (the monotone curve needs it)
+    return out.filter((p, i) => i === 0 || p[0] > out[i - 1]![0] + 1e-4);
+  });
+  /** where the wave's crest sits (px) for a level: LbWave pads 6 of its 100 units top and bottom */
+  const crestY = (level: number) => G.rT + ((6 + (1 - level / 5) * 88) / 100) * G.rH;
   const pd = $derived(peakAndDip(curve, Math.max(from, wake), bed));
   const reliefLabels = $derived.by(() => {
     void fontsReady;
@@ -104,7 +96,7 @@
       let x = (s.x(st.start) + s.x(st.end)) / 2 - tw0 / 2;
       if (dm.isToday && x < nx + 8 && x + tw0 > nx - 8) x = nx + 8;       // never under the needle
       x = Math.min(Math.max(s.x0, x), s.x1 - tw0);
-      out.push({ text, x, y: Math.max(G.rT + 2, rBottom - st.level * G.unit + 3), w: tw0 });
+      out.push({ text, x, y: Math.min(rBottom - (phone ? 16 : 15), Math.max(G.rT + 2, crestY(st.level) + 4)), w: tw0 });
     };
     put('peak', pd.peak);
     if (pd.dip && !phone) put('dip · keep it light', pd.dip);
@@ -160,10 +152,14 @@
     <p class="lb-rl" style="top:{G.lT + 12}px"><span class="lb-rl-2">Lived</span><br /><span class="lb-rl-2">&amp; ahead</span></p>
   {/if}
   {#if w > 0}
+    <div class="lb-wavebox" style="left:{s.x0}px;top:{G.rT}px;width:{waveW}px;height:{G.rH}px" aria-hidden="true">
+      {#key date}<LbWave points={wavePts} />{/key}
+    </div>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <svg class="lb-svg" width={w} height={G.H} aria-hidden="true" onpointermove={onmove} onpointerleave={() => (hover = null)} {onclick}>
       <defs>
-        <clipPath id="{uid}r"><path d={reliefShape} /></clipPath>
+        <!-- the capsules' gloss: a specular wash over the top of each glass capsule -->
+        <linearGradient id="{uid}gl" x1="0" y1="0" x2="0" y2="1"><stop class="lb-gl-0" offset="0" /><stop class="lb-gl-1" offset=".5" /><stop class="lb-gl-2" offset="1" /></linearGradient>
       </defs>
 
       <!-- ruler -->
@@ -174,13 +170,7 @@
       {/each}
       <line class="lb-base" x1={s.x0} x2={s.x1} y1={G.base} y2={G.base} />
 
-      <!-- energy relief: the level bands clipped to one rounded silhouette, with a soft amber top edge -->
-      <g clip-path="url(#{uid}r)">
-        {#each steps as st (st.start)}
-          <rect class="lb-rel lb-rel-{st.level}" x={s.x(st.start)} y={rBottom - st.level * G.unit} width={Math.max(0, s.x(st.end) - s.x(st.start) + 0.5)} height={st.level * G.unit} />
-        {/each}
-      </g>
-      <path class="lb-rel-edge" d={reliefTop} />
+      <!-- energy: the wave is drawn under this SVG (LbWave, below); its peak and dip are named on small glass pills -->
       {#each reliefLabels as l (l.text)}
         <rect class="lb-tag" x={l.x} y={l.y} width={l.w} height={phone ? 15 : 14} rx={phone ? 7.5 : 7} />
         <text class="lb-rel-t" x={l.x + 3} y={l.y + (phone ? 11.5 : 10.5)}>{l.text}</text>
@@ -212,43 +202,51 @@
         {/each}
       </g>
 
-      <!-- blocks (GLASS.md §6): tinted glass, rounded, a 3px area bar on lived and fixed blocks -->
+      <!-- blocks (GLASS.md §6): floating glass capsules 2px off the track — tinted, glossy on top, a 3px area bar on
+           lived and fixed ones; lived capsules glow softly in their area colour, the running one breathes -->
       {#each blocks as b, bi (b.item.id)}
         {@const x = s.x(b.start)}
         {@const bw = px(b)}
         {@const bx = x + 1}
         {@const bw2 = Math.max(1, bw - 2)}
-        {@const rr = Math.min(phone ? 7 : 8, bw2 / 2)}
+        {@const by = G.lT + 2}
+        {@const bh = G.lH - 4}
+        {@const rr = Math.min(phone ? 9 : 11, bw2 / 2)}
         {@const bar = bw2 >= 14}
+        {@const gloss = bw2 >= 6}
         <g class={blockClass(b)} data-id={b.item.id}>
           {#if b.state === 'running'}
             {@const lx = Math.max(bx, Math.min(nx, bx + bw2))}
-            <rect class="lb-b-glow" x={bx} y={G.lT} width={bw2} height={G.lH} rx={rr} />
-            <rect class="lb-b-ahead lb-b-fixed" x={bx} y={G.lT} width={bw2} height={G.lH} rx={rr} />
-            <clipPath id="{uid}c{bi}"><rect x={bx} y={G.lT} width={bw2} height={G.lH} rx={rr} /></clipPath>
-            <rect class="lb-b-fill" clip-path="url(#{uid}c{bi})" x={bx} y={G.lT} width={Math.max(0, lx - bx)} height={G.lH} />
-            <rect class="lb-b-run" x={bx + 0.5} y={G.lT + 0.5} width={Math.max(0, bw2 - 1)} height={G.lH - 1} rx={Math.max(0, rr - 0.5)} />
-            {#if bar}<rect class="lb-b-bar" x={bx + 3} y={G.lT + 6} width="3" height={G.lH - 12} rx="1.5" />{/if}
+            <rect class="lb-b-glow lb-breathe" x={bx} y={by} width={bw2} height={bh} rx={rr} />
+            <rect class="lb-b-ahead lb-b-fixed" x={bx} y={by} width={bw2} height={bh} rx={rr} />
+            <clipPath id="{uid}c{bi}"><rect x={bx} y={by} width={bw2} height={bh} rx={rr} /></clipPath>
+            <rect class="lb-b-fill lb-b-flat" clip-path="url(#{uid}c{bi})" x={bx} y={by} width={Math.max(0, lx - bx)} height={bh} />
+            {#if gloss}<rect class="lb-b-gloss" x={bx + 1} y={by + 1} width={Math.max(0, bw2 - 2)} height={bh * 0.55} rx={Math.max(0, rr - 1)} style="fill:url(#{uid}gl)" />{/if}
+            <rect class="lb-b-run" x={bx + 0.5} y={by + 0.5} width={Math.max(0, bw2 - 1)} height={bh - 1} rx={Math.max(0, rr - 0.5)} />
+            {#if bar}<rect class="lb-b-bar" x={bx + 4} y={by + 8} width="3" height={bh - 16} rx="1.5" />{/if}
             {#if bx + bw2 - lx >= 84 && !phone}
-              <text class="lb-b-left" x={lx + 7} y={G.lT + 17}>{fmtDur(Math.max(0, (b.item.end ?? b.end) - minute))} left</text>
+              <text class="lb-b-left" x={lx + 7} y={by + 16}>{fmtDur(Math.max(0, (b.item.end ?? b.end) - minute))} left</text>
             {/if}
           {:else if b.state === 'lived'}
-            <rect class="lb-b-fill" x={bx} y={G.lT} width={bw2} height={G.lH} rx={rr} />
-            {#if bar}<rect class="lb-b-bar" x={bx + 3} y={G.lT + 6} width="3" height={G.lH - 12} rx="1.5" />{/if}
+            <rect class="lb-b-fill" x={bx} y={by} width={bw2} height={bh} rx={rr} />
+            {#if gloss}<rect class="lb-b-gloss" x={bx + 1} y={by + 1} width={Math.max(0, bw2 - 2)} height={bh * 0.55} rx={Math.max(0, rr - 1)} style="fill:url(#{uid}gl)" />{/if}
+            <rect class="lb-b-rim" x={bx + 0.5} y={by + 0.5} width={Math.max(0, bw2 - 1)} height={bh - 1} rx={Math.max(0, rr - 0.5)} />
+            {#if bar}<rect class="lb-b-bar" x={bx + 4} y={by + 8} width="3" height={bh - 16} rx="1.5" />{/if}
           {:else if b.state === 'buffer'}
-            <rect class="lb-b-buf" class:lb-b-buf-past={b.end <= now} x={bx + 0.5} y={G.lT + 0.5} width={Math.max(0, bw2 - 1)} height={G.lH - 1} rx={Math.max(0, rr - 0.5)} />
+            <rect class="lb-b-buf" class:lb-b-buf-past={b.end <= now} x={bx + 0.5} y={by + 0.5} width={Math.max(0, bw2 - 1)} height={bh - 1} rx={Math.max(0, rr - 0.5)} />
           {:else}
-            <rect class="lb-b-ahead" class:lb-b-fixed={b.state === 'ahead-fixed'} class:lb-b-dash={b.state === 'ahead-flexible'} class:lb-b-dot={b.state === 'skipped' || b.state === 'missed'} x={bx + 0.5} y={G.lT + 0.5} width={Math.max(0, bw2 - 1)} height={G.lH - 1} rx={Math.max(0, rr - 0.5)} />
-            {#if b.state === 'ahead-fixed' && bar}<rect class="lb-b-bar" x={bx + 3} y={G.lT + 6} width="3" height={G.lH - 12} rx="1.5" />{/if}
-            {#if b.state === 'skipped' && bw > 10}<line class="lb-b-strike" x1={bx + 5} x2={bx + bw2 - 5} y1={G.lT + G.lH / 2} y2={G.lT + G.lH / 2} />{/if}
+            <rect class="lb-b-ahead" class:lb-b-fixed={b.state === 'ahead-fixed'} class:lb-b-dash={b.state === 'ahead-flexible'} class:lb-b-dot={b.state === 'skipped' || b.state === 'missed'} x={bx + 0.5} y={by + 0.5} width={Math.max(0, bw2 - 1)} height={bh - 1} rx={Math.max(0, rr - 0.5)} />
+            {#if b.state === 'ahead-fixed' && gloss}<rect class="lb-b-gloss" x={bx + 1} y={by + 1} width={Math.max(0, bw2 - 2)} height={bh * 0.55} rx={Math.max(0, rr - 1)} style="fill:url(#{uid}gl)" />{/if}
+            {#if b.state === 'ahead-fixed' && bar}<rect class="lb-b-bar" x={bx + 4} y={by + 8} width="3" height={bh - 16} rx="1.5" />{/if}
+            {#if b.state === 'skipped' && bw > 10}<line class="lb-b-strike" x1={bx + 6} x2={bx + bw2 - 6} y1={by + bh / 2} y2={by + bh / 2} />{/if}
           {/if}
-          {#if b.added && b.state !== 'buffer'}<rect class="lb-course" x={bx} y={G.lT - 4.5} width="8" height="2.5" rx="1.25" />{/if}
+          {#if b.added && b.state !== 'buffer'}<rect class="lb-course" x={bx + 2} y={G.lT - 4.5} width="8" height="2.5" rx="1.25" />{/if}
           {#if (b.drift !== null || b.overrun !== null) && bw >= 30 && !phone}
             {@const chip = b.overrun !== null ? fmtDrift(b.overrun) : fmtDrift(b.drift!)}
             {@const cw = tw(chip, 11, 600) + 10}
-            <rect class="lb-chip-bg" x={bx + bw2 - cw - 4} y={G.lT + 4} width={cw} height="16" rx="8" />
-            <rect class="lb-chip" x={bx + bw2 - cw - 4} y={G.lT + 4} width={cw} height="16" rx="8" />
-            <text class="lb-drift" x={bx + bw2 - 9} y={G.lT + 15.5} text-anchor="end">{chip}</text>
+            <rect class="lb-chip-bg" x={bx + bw2 - cw - 5} y={by + 5} width={cw} height="16" rx="8" />
+            <rect class="lb-chip" x={bx + bw2 - cw - 5} y={by + 5} width={cw} height="16" rx="8" />
+            <text class="lb-drift" x={bx + bw2 - 10} y={by + 16.5} text-anchor="end">{chip}</text>
           {/if}
         </g>
       {/each}
@@ -287,7 +285,9 @@
         <!-- the time pill flips to the needle's left when it would run off the strip's right edge (late evening) -->
         {@const pillX = nx + 7 + nw > w ? -(7 + nw) : 7}
         <g class="lb-needle" style="transform: translateX({nx}px)">
+          <line class="lb-needle-glow" x1="0" x2="0" y1={phone ? 20 : 17} y2={lB + 4} />
           <line class="lb-needle-l" x1="0" x2="0" y1={phone ? 20 : 17} y2={lB + 4} />
+          <circle class="lb-fix-halo lb-breathe" cx="0" cy={G.base} r="13" />
           <circle class="lb-fix-ring" cx="0" cy={G.base} r="8.5" />
           <circle class="lb-fix" cx="0" cy={G.base} r="4.5" />
           <circle class="lb-fix-dot" cx="0" cy={G.base} r="2" />
@@ -309,32 +309,37 @@
 </div>
 
 <style>
-  /* Glass strip (GLASS.md §6): no paper, hatching or square ink. Blocks are tinted glass without blur; only the hover
-     card is an L3 floating layer. The course colour marks the plan line, drift and now — nothing else. */
+  /* Glass strip (GLASS.md §6, §9.5, §10.4): no paper, hatching or square ink. The energy is a soft glowing wave under
+     the SVG; blocks are floating glass capsules (tinted, glossy, no blur), lived ones glowing in their area colour;
+     only the hover card is an L3 floating layer. The course colour marks the plan line, drift and now — nothing else. */
   .lb-strip { position: relative; width: 100%; user-select: none; }
+  .lb-wavebox { position: absolute; pointer-events: none; }
   .lb-svg { position: absolute; left: 0; top: 0; overflow: visible; display: block; cursor: default; }
-  .lb-svg :global([data-id]) { cursor: pointer; }
+  .lb-svg :global(g[data-id]) {
+    cursor: pointer; transform-box: fill-box;
+    transition: transform var(--lb-d-hover) var(--lb-ease-spring), opacity var(--lb-d-hover) var(--lb-ease);
+  }
+  .lb-svg :global(g[data-id]:hover) { transform: translateY(var(--lb-lift)); }
+  .lb-svg :global(g[data-id]:active) { transform: scale(var(--lb-press)); }
   .lb-rl { position: absolute; left: 0; margin: 0; width: 70px; font: 500 11px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-rl span { color: var(--lb-ink-3); font-weight: 400; }
   .lb-rl .lb-rl-2 { color: var(--lb-ink-2); font-weight: 500; }
-  .lb-rl .lb-rl-r { color: var(--lb-relief-ink); }
+  .lb-rl .lb-rl-r { color: var(--lb-relief-ink); font-weight: 500; }
   /* course: the plan's colour labels the plan row (§2.3) */
   .lb-rl .lb-rl-c { color: var(--lb-course); font-weight: 600; }
 
   .lb-tick { stroke: var(--lb-ink-4); stroke-width: 1; stroke-linecap: round; }
   .lb-tick-h { stroke: var(--lb-ink-3); stroke-width: 1.2; }
-  .lb-grid { stroke: var(--lb-fill-2); stroke-width: 1; }
+  .lb-grid { stroke: var(--lb-fill-2); stroke-width: 1; stroke-dasharray: 2 4; stroke-linecap: round; }
   .lb-base { stroke: var(--lb-edge-3); stroke-width: 1; }
   .lb-hr { font: 500 10.5px var(--lb-f-ui); fill: var(--lb-ink-3); font-variant-numeric: tabular-nums; }
   .lb-meta { font: 500 11px var(--lb-f-ui); fill: var(--lb-ink-3); }
   .lb-meta-2 { fill: var(--lb-ink-3); }
-  .lb-tag { fill: var(--lb-glass-thumb); }
-
-  .lb-rel-1 { fill: var(--lb-relief-1); } .lb-rel-2 { fill: var(--lb-relief-2); } .lb-rel-3 { fill: var(--lb-relief-3); }
-  .lb-rel-4 { fill: var(--lb-relief-4); } .lb-rel-5 { fill: var(--lb-relief-5); }
-  .lb-rel-edge { fill: none; stroke: var(--lb-relief-edge); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  /* the wave's peak and dip names: small white glass pills */
+  .lb-tag { fill: var(--lb-glass-thumb); stroke: var(--lb-edge-2); stroke-width: 1; filter: drop-shadow(0 2px 4px var(--lb-wave-glow)); }
   .lb-rel-t { font: 600 10.5px var(--lb-f-ui); fill: var(--lb-relief-ink); }
 
+  /* sleep and free time: soft rounded wells */
   .lb-sleep { fill: var(--lb-sleep); }
   .lb-sleep-t { fill: var(--lb-ink-3); }
   .lb-gap { fill: var(--lb-fill-1); }
@@ -345,49 +350,59 @@
   .lb-course-tick { stroke: var(--lb-course); stroke-width: 2; stroke-linecap: round; }
   .lb-course-dot { stroke: var(--lb-course); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: .1 4.5; }
 
-  /* blocks (§6) */
+  /* capsules (§6): the gloss is a specular wash over the top half */
+  .lb-gl-0 { stop-color: var(--lb-spec); stop-opacity: .6; }
+  .lb-gl-1 { stop-color: var(--lb-spec); stop-opacity: .14; }
+  .lb-gl-2 { stop-color: var(--lb-spec); stop-opacity: 0; }
+  .lb-b-gloss { pointer-events: none; }
   .lb-b-fill { fill: var(--ap); }
+  /* lived: a soft glow in the area's own colour lifts the capsule off the glass */
+  .lb-s-lived .lb-b-fill { filter: drop-shadow(0 5px 6px var(--ag)); }
+  .lb-b-flat { filter: none; }
   .lb-s-pressed .lb-b-fill { fill: var(--at); }
+  .lb-b-rim { fill: none; stroke: var(--ae); stroke-width: 1; stroke-opacity: .75; }
   .lb-b-bar { fill: var(--a); }
   .lb-b-ahead { fill: var(--at); stroke: var(--ae); stroke-width: 1; }
   .lb-b-fixed { fill: var(--lb-glass-thumb); }
+  .lb-s-ahead-fixed .lb-b-fixed { filter: drop-shadow(0 3px 5px var(--lb-accent-glow)); }
   .lb-b-dash { stroke-dasharray: 4 3; }
   .lb-b-dot { fill: none; stroke: var(--lb-ink-4); stroke-dasharray: .1 3.5; stroke-linecap: round; stroke-width: 1.4; }
   .lb-b-strike { stroke: var(--lb-ink-4); stroke-width: 1; stroke-linecap: round; }
   .lb-b-buf { fill: var(--lb-fill-1); stroke: var(--lb-edge-3); stroke-width: 1.4; stroke-dasharray: .1 3.5; stroke-linecap: round; }
   .lb-b-buf-past { fill: var(--lb-fill-2); }
-  /* running: the area edge with a soft area glow that breathes (static under reduced motion: the duration is 0) */
-  .lb-b-run { fill: none; stroke: var(--ae); stroke-width: 1; }
-  .lb-b-glow { fill: var(--ap); filter: drop-shadow(0 4px 9px var(--ag)); animation: lb-breathe calc(var(--lb-d-tween) * 5) var(--lb-ease) infinite alternate; }
-  @keyframes lb-breathe { from { opacity: .55; } to { opacity: 1; } }
+  /* running: the area edge, with a breathing area glow behind it (.lb-breathe; static under reduced motion) */
+  .lb-b-run { fill: none; stroke: var(--ae); stroke-width: 1.2; }
+  .lb-b-glow { fill: var(--ap); filter: drop-shadow(0 6px 10px var(--ag)); }
   .lb-b-left { font: 600 11px var(--lb-f-ui); fill: var(--a); }
   /* course: drift figures (§2.3) on a course-tint pill */
   .lb-chip-bg { fill: var(--lb-glass-thumb); }
   .lb-chip { fill: var(--lb-course-t); }
   .lb-drift { font: 600 11px var(--lb-f-ui); fill: var(--lb-course); font-variant-numeric: tabular-nums; }
   .lb-break { stroke: var(--lb-ink-4); stroke-width: 1.2; stroke-linecap: round; fill: none; }
-  .lb-leader { stroke: var(--lb-edge-3); stroke-width: 1; }
-  .lb-ltag { fill: var(--lb-glass-thumb); }
+  .lb-leader { stroke: var(--lb-edge-3); stroke-width: 1; stroke-dasharray: 2 2; }
+  .lb-ltag { fill: var(--lb-glass-thumb); stroke: var(--lb-edge-2); stroke-width: 1; }
   .lb-lab { font: 500 12px var(--lb-f-ui); fill: var(--lb-ink); }
 
   .lb-needle { transition: transform var(--lb-d-needle) var(--lb-ease-spring); }
-  /* course: now needle, fix ring and time pill (§2.3) */
+  /* course: now needle, its breathing fix and the time pill (§2.3) */
+  .lb-needle-glow { stroke: var(--lb-course-glow); stroke-width: 6; stroke-linecap: round; opacity: .45; }
   .lb-needle-l { stroke: var(--lb-course); stroke-width: 2; stroke-linecap: round; }
+  .lb-fix-halo { fill: var(--lb-course-glow); }
   .lb-fix-ring { fill: var(--lb-course-t); }
   .lb-fix { fill: var(--lb-glass-thumb); stroke: var(--lb-course); stroke-width: 1.8; }
   .lb-fix-dot { fill: var(--lb-course); }
-  .lb-now-bg { fill: var(--lb-course); }
+  .lb-now-bg { fill: var(--lb-course); filter: drop-shadow(0 2px 5px var(--lb-course-glow)); }
   .lb-now { font: 600 10.5px var(--lb-f-ui); fill: var(--lb-on-ink); font-variant-numeric: tabular-nums; }
 
-  /* hover card: an L3 floating layer that rises in */
+  /* hover card: an L3 floating layer that springs up */
   .lb-card {
-    position: absolute; z-index: 8; width: 248px; padding: 9px 12px 10px; display: grid; gap: 2px; pointer-events: none; box-sizing: border-box;
-    border-radius: var(--lb-r-md); background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
-    box-shadow: inset 3px 0 0 var(--a), var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
+    position: absolute; z-index: 8; width: 248px; padding: 10px 14px 11px; display: grid; gap: 2px; pointer-events: none; box-sizing: border-box;
+    border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    box-shadow: inset 3px 0 0 var(--a), var(--lb-sh-glass-3);
     font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2);
-    animation: lb-card-in var(--lb-d-hover) var(--lb-ease-out);
+    animation: lb-card-in var(--lb-d-panel) var(--lb-ease-spring);
   }
-  @keyframes lb-card-in { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+  @keyframes lb-card-in { from { opacity: 0; transform: translateY(6px) scale(.96); } }
   .lb-card b { font: 600 13px/1.3 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-card em { font-style: normal; font-weight: 600; color: var(--lb-course); }
 

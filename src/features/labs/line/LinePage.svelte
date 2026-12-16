@@ -229,7 +229,7 @@
   .lb-line-grid {
     position: relative; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;
     height: max(480px, calc(100dvh - 48px - 22px - var(--lb-banner-h, 0px))); margin: 10px 12px 12px; border-radius: var(--lb-r-xl);
-    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    background: var(--lb-gloss), var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
     box-shadow: var(--lb-sh-2);
   }
   .lb-line-grid::after {
@@ -245,8 +245,8 @@
   /* Month / Quarter / Year: the toolbar is its own glass panel above the period's frame */
   .lb-line:not(.lb-line-grid) > .lb-ln-bar {
     margin: 10px 12px 0; border-radius: var(--lb-r-xl);
-    background: var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2);
+    background: var(--lb-gloss), var(--lb-glass-1); -webkit-backdrop-filter: var(--lb-blur-1); backdrop-filter: var(--lb-blur-1);
+    box-shadow: var(--lb-sh-glass-1);
   }
   .lb-line-tablet:not(.lb-line-grid) > .lb-ln-bar { margin: 8px 10px 0; }
   .lb-line-phone:not(.lb-line-grid) > .lb-ln-bar { margin: 8px 8px 0; border-radius: var(--lb-r-lg); }
@@ -256,10 +256,10 @@
   /* the Inspector side panel: a glass card floating 8px inside the frame (concentric with its corners) */
   .lb-ln-side {
     display: flex; flex-direction: column; flex: none; width: 304px; min-height: 0; margin: 8px 8px 8px 0; overflow: hidden;
-    border-radius: var(--lb-r-lg); background: var(--lb-glass-2); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
-    animation: lb-ln-side-in var(--lb-d-panel) var(--lb-ease-out);
+    border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
+    animation: lb-ln-side-in var(--lb-d-sheet) var(--lb-ease-spring);
   }
-  @keyframes lb-ln-side-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+  @keyframes lb-ln-side-in { from { opacity: 0; transform: translateX(14px) scale(.98); } to { opacity: 1; transform: none; } }
   .lb-ln-scroll { flex: 1; min-height: 0; overflow: auto; }
   /* Shelf / Inspector tabs: glass pills; the current one is a white glass thumb */
   .lb-ln-tabs { display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px 0 8px; box-shadow: inset 0 -1px 0 var(--lb-rule-2); flex: none; }
@@ -272,5 +272,8 @@
   }
   .lb-ln-tab:hover { color: var(--lb-ink); background: var(--lb-fill-1); }
   .lb-ln-tab:active { transform: scale(var(--lb-press)); }
-  .lb-ln-on, .lb-ln-on:hover { color: var(--lb-ink); font-weight: 650; background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-ln-on, .lb-ln-on:hover {
+    color: var(--lb-ink); font-weight: 650; background: var(--lb-gloss), var(--lb-glass-thumb);
+    box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1), 0 3px 12px -4px var(--lb-iris-glow);
+  }
 </style>

@@ -29,7 +29,7 @@
   }
 </script>
 
-<button type="button" class="lb-dt" class:lb-phone={phone} bind:this={btn} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
+<button type="button" class="lb-dt lb-sheen" class:lb-phone={phone} bind:this={btn} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
   {current?.name ?? 'Standard day'}<svg class="lb-car" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4 5 6.5 7.5 4" /></svg>
 </button>
 <LbPopover {open} anchor={btn} onclose={() => (open = false)} label="Day type" role="menu" width={260}>
@@ -49,18 +49,18 @@
   /* Day type chip (GLASS.md §9.2 chip recipe): a 26-high glass pill with a chevron; the menu rows carry a round
      radio dot (accent with a tint halo when chosen). */
   .lb-dt {
-    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px 0 11px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink); font: 500 12px/1 var(--lb-f-ui); white-space: nowrap; cursor: pointer;
-    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+    position: relative; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px 0 11px; margin: 0; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-sh-glass-2); color: var(--lb-ink); font: 500 12px/1 var(--lb-f-ui); white-space: nowrap; cursor: pointer;
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-hover) var(--lb-ease-spring);
   }
-  .lb-dt:hover { background: var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-dt:hover { background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
   .lb-dt:active { transform: scale(var(--lb-press)); }
-  .lb-dt[aria-expanded='true'] { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
+  .lb-dt[aria-expanded='true'] { background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
   .lb-phone { height: 34px; font-size: 13px; padding: 0 11px 0 13px; }
   .lb-car { fill: none; stroke: var(--lb-ink-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--lb-d-step) var(--lb-ease-spring); }
   .lb-dt[aria-expanded='true'] .lb-car { transform: rotate(180deg); }
   .lb-on { flex: none; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--lb-edge-3); }
-  .lb-on.lb-sel { background: var(--lb-accent); box-shadow: 0 0 0 3px var(--lb-accent-t); }
+  .lb-on.lb-sel { background: var(--lb-accent-fill); box-shadow: 0 0 0 3px var(--lb-accent-t), 0 0 8px var(--lb-accent-glow); }
   .lb-cap { margin-left: auto; color: var(--lb-ink-3); font-variant-numeric: tabular-nums; }
   .lb-note { margin: 0; padding: 4px 12px 6px; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
 </style>

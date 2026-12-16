@@ -32,15 +32,15 @@
   .lb-md { display: inline-flex; flex-wrap: wrap; gap: 6px; }
   /* five glass pills; the chosen word is the accent-tint selection (GLASS.md §7) */
   .lb-md-chip {
-    height: 28px; padding: 0 12px; margin: 0; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-glass-2);
+    height: 28px; padding: 0 12px; margin: 0; border: 0; border-radius: var(--lb-r-pill); background: var(--lb-gloss), var(--lb-glass-2);
     box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
     color: var(--lb-ink-2); font: 500 12.5px/1 var(--lb-f-ui); cursor: pointer;
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-md-chip:hover { background: var(--lb-glass-thumb); color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
+  .lb-md-chip:hover { background: var(--lb-gloss), var(--lb-glass-thumb); color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
   .lb-md-chip:active { transform: scale(var(--lb-press)); }
   .lb-md-chip[aria-checked='true'], .lb-md-chip[aria-checked='true']:hover {
-    background: var(--lb-accent-t); color: var(--lb-accent-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--lb-accent-glow);
+    background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-accent-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--lb-accent-glow), 0 4px 14px -6px var(--lb-accent-glow);
   }
   @media (max-width: 1199px) { .lb-md-chip { height: 40px; padding: 0 14px; font-size: 13px; } }
   @media (max-width: 767px) { .lb-md-chip { height: 44px; font-size: 14px; flex: 1 1 0; padding: 0 6px; } .lb-md { display: flex; } }

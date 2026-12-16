@@ -504,8 +504,8 @@
   .lb-dv-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
   .lb-dv-head {
     position: sticky; top: 0; z-index: 10; display: grid;
-    background: var(--lb-glass-bar); -webkit-backdrop-filter: var(--lb-blur-2); backdrop-filter: var(--lb-blur-2);
-    box-shadow: inset 0 -1px 0 var(--lb-edge-2), var(--lb-sh-1);
+    background: var(--lb-gloss), var(--lb-glass-bar); -webkit-backdrop-filter: var(--lb-blur-2); backdrop-filter: var(--lb-blur-2);
+    box-shadow: var(--lb-hi-soft), inset 0 -1px 0 var(--lb-edge-2), var(--lb-sh-1);
   }
   .lb-dv-corner {
     display: flex; flex-direction: column; gap: 2px; padding: 10px 6px 0 10px; box-sizing: border-box; height: 88px;
@@ -516,13 +516,14 @@
   .lb-dv-allday { box-sizing: border-box; height: 26px; padding: 7px 0 0 10px; border-top: 1px solid var(--lb-rule-2); font: 500 11px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-dv-strip { display: flex; align-items: center; gap: 4px; min-width: 0; height: 26px; padding: 0 6px; box-sizing: border-box; border-top: 1px solid var(--lb-rule-2); border-left: 1px solid var(--lb-rule-2); }
   .lb-dv-strip-today { background: var(--lb-accent-t); }
+  .lb-dv-ad:hover { transform: translateY(var(--lb-lift)); }
   .lb-dv-ad {
     display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 19px; margin: 0; padding: 0 8px 0 6px; box-sizing: border-box;
-    border: 0; border-radius: var(--lb-r-pill); background: var(--at); box-shadow: inset 0 0 0 1px var(--ae);
+    border: 0; border-radius: var(--lb-r-pill); background: var(--lb-gloss), var(--at); box-shadow: inset 0 0 0 1px var(--ae), 0 3px 10px -6px var(--ag);
     font: 500 11px/1 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
     transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-dv-ad i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--a); }
+  .lb-dv-ad i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--a); box-shadow: 0 0 4px var(--ag); }
   .lb-dv-ad:hover { background: var(--ap); }
   .lb-dv-ad:active { transform: scale(var(--lb-press)); }
   .lb-dv-ad.lb-sel { outline: 2px solid var(--lb-focus); outline-offset: 1px; }
@@ -543,7 +544,7 @@
     display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 4px 10px 4px 14px; box-sizing: border-box;
     border-bottom: 1px solid var(--lb-rule-2);
   }
-  .lb-dv-capt { display: inline-flex; align-items: center; flex-wrap: wrap; font: 600 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); min-width: 0; }
+  .lb-dv-capt { display: inline-flex; align-items: center; flex-wrap: wrap; font: 600 13.5px/1.3 var(--lb-f-ui); color: var(--lb-ink); min-width: 0; font-variant-numeric: tabular-nums; }
   .lb-dv-free { color: var(--lb-ink-2); font-weight: 400; }
   .lb-dv-over { color: var(--lb-course); font-weight: 650; }
   .lb-dv-rf {
@@ -556,10 +557,10 @@
   /* empty state (§5.28): a floating glass card in the grid centre */
   .lb-dv-empty {
     position: absolute; left: 50%; top: 50%; z-index: 11; transform: translate(-50%, -50%); width: min(380px, calc(100% - 32px)); box-sizing: border-box;
-    padding: 20px 22px; border-radius: var(--lb-r-lg); text-align: left;
-    background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
-    box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
-    animation: lb-dv-empty-in var(--lb-d-panel) var(--lb-ease-out) both;
+    padding: 22px 24px; border-radius: var(--lb-r-xl); text-align: left;
+    background: var(--lb-gloss), var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+    box-shadow: var(--lb-sh-glass-3);
+    animation: lb-dv-empty-in var(--lb-d-sheet) var(--lb-ease-spring) both;
   }
   @keyframes lb-dv-empty-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 6px)) scale(.98); } to { opacity: 1; transform: translate(-50%, -50%); } }
   .lb-dv-day .lb-dv-empty, .lb-dv-days .lb-dv-empty { left: calc(50% + 29px); }

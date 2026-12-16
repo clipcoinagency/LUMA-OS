@@ -6,6 +6,8 @@
   import { meridian } from '../data/store.svelte';
   import { AREA_LABEL } from '../logic/areas';
   import { fmtDur, hm, minuteOfIsoOn } from '../logic/time';
+  import LbLiquid from '../ui/LbLiquid.svelte';
+  import LbGlow from '../ui/LbGlow.svelte';
   import { dueNow, serviceQualifier } from './sheet';
 
   let { date, dm, minute, onstart }: { date: DateKey; dm: DayModel; minute: number; onstart: () => void } = $props();
@@ -31,23 +33,23 @@
 
 <div class="lb-pos">
   {#if dm.isToday}
-    <p class="lb-lab"><svg class="lb-fix" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" /><circle class="lb-dot" cx="6.5" cy="6.5" r="2" /></svg>You are here</p>
-    <p class="lb-now"><span class="lb-fig">{hm(minute)}</span><span class="lb-q" class:lb-c={!run && dm.capacity.over}>{qualifier}</span></p>
+    <p class="lb-lab"><svg class="lb-fix" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle class="lb-halo lb-breathe" cx="6.5" cy="6.5" r="6.5" /><circle cx="6.5" cy="6.5" r="5" /><circle class="lb-dot" cx="6.5" cy="6.5" r="2" /></svg>You are here</p>
+    <p class="lb-now"><LbGlow tone="accent" spread={.85}><span class="lb-fig">{hm(minute)}</span></LbGlow><span class="lb-q" class:lb-c={!run && dm.capacity.over}>{qualifier}</span></p>
     {#if run}
       <p class="lb-run lb-a-{run.item.area}"><b>{run.item.title}</b>{#if run.item.context}<span>{' '}· {run.item.context}</span>{:else}<span>{' '}· {AREA_LABEL[run.item.area]}</span>{/if}</p>
       <div class="lb-prog lb-a-{run.item.area}">
         <span>{fmtDur(left)} left</span>
-        <span class="lb-pbar" role="progressbar" aria-label="{run.item.title} progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog)}><i style="width:{prog}%"></i></span>
+        <span class="lb-pbar" role="progressbar" aria-label="{run.item.title} progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog)}><LbLiquid value={prog / 100} thick={8} /></span>
         <span>till {hm(end)}</span>
       </div>
     {:else if freeTimer}
       <p class="lb-run lb-a-{freeTimer.area}"><b>{freeTimer.title}</b><span>{' '}· timer since {hm(minuteOfIsoOn(freeTimer.startedAt, date))}</span></p>
     {:else if due}
       <p class="lb-run lb-a-{due.item.area}"><b>{due.item.title}</b><span>{' '}· planned {hm(due.start)}–{hm(due.end)}</span></p>
-      <button type="button" class="lb-start" onclick={onstart}>Start {due.item.title} <span class="lb-k">· Space</span></button>
+      <button type="button" class="lb-start lb-sheen" onclick={onstart}>Start {due.item.title} <span class="lb-k">· Space</span></button>
     {:else}
       <p class="lb-free">{#if next}Free until {hm(next.start)} · {fmtDur(Math.max(0, next.start - minute))}{:else}Free for the rest of the day{/if}</p>
-      <button type="button" class="lb-start" onclick={onstart}>Start something <span class="lb-k">· Space</span></button>
+      <button type="button" class="lb-start lb-sheen" onclick={onstart}>Start something <span class="lb-k">· Space</span></button>
     {/if}
     {#if next}<p class="lb-next">Next <b>{next.item.title}</b> at {hm(next.start)}</p>{/if}
   {:else if dm.isPast}
@@ -73,8 +75,9 @@
 </div>
 
 <style>
-  /* "You are here" card (GLASS.md §9.7): sits in an L2 card the page draws. A course fix ring, the time as a big
-     tabular figure, what's running with an area-tinted pill progress bar, and an accent-tint Start pill. */
+  /* "You are here" card (GLASS.md §9.5): sits in the hero card the page draws. A breathing course fix, the time as a
+     big tabular figure on a soft accent halo, what's running with a liquid progress tube in its area colour, and an
+     accent-tint Start capsule that sheens on hover. */
   .lb-pos { min-width: 0; }
   .lb-pos :where(p) { margin: 0; }
   .lb-lab { display: flex; align-items: center; gap: 7px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
@@ -82,24 +85,25 @@
   .lb-fix { overflow: visible; }
   .lb-fix circle { fill: var(--lb-course-t); stroke: var(--lb-course); stroke-width: 1.5; }
   .lb-fix .lb-dot { fill: var(--lb-course); stroke: none; }
+  .lb-fix .lb-halo { fill: var(--lb-course-glow); stroke: none; }
   .lb-now { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; min-width: 0; }
-  .lb-fig { flex: none; font: 600 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: -.02em; color: var(--lb-ink); }
+  .lb-fig { flex: none; font: 650 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: var(--lb-track-display); color: var(--lb-ink); font-variant-numeric: tabular-nums; }
   .lb-q { min-width: 0; font: 500 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-c { color: var(--lb-course); font-weight: 600; }
   .lb-run { margin-top: 12px; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-run b { font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
   .lb-prog { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 8px; font: 500 12px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
-  .lb-pbar { display: block; height: 6px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--at); }
-  .lb-pbar i { display: block; height: 100%; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 0 8px var(--ag); }
+  /* the liquid takes the running item's area colour */
+  .lb-pbar { display: block; min-width: 0; --lb-liquid: linear-gradient(90deg, var(--ap), var(--a)); --lb-liquid-glow: var(--ag); --lb-liquid-track: var(--at); }
   .lb-free { margin-top: 12px; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
   .lb-start {
-    display: inline-flex; align-items: center; gap: 6px; height: 30px; max-width: 100%; margin: 10px 0 0; padding: 0 13px; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
-    background: var(--lb-accent-t); box-shadow: inset 0 0 0 1px var(--lb-accent-p); color: var(--lb-accent-ink); font: 600 12.5px/1 var(--lb-f-ui);
+    position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; max-width: 100%; margin: 12px 0 0; padding: 0 14px; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
+    background: var(--lb-gloss), var(--lb-accent-t); box-shadow: inset 0 1px 0 var(--lb-spec-2), inset 0 0 0 1px var(--lb-accent-p), 0 6px 16px -10px var(--lb-accent-glow); color: var(--lb-accent-ink); font: 600 12.5px/1 var(--lb-f-ui);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
-    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
+    transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-hover) var(--lb-ease-spring);
   }
   .lb-start::before { content: ''; flex: none; width: 0; height: 0; border-style: solid; border-width: 4.5px 0 4.5px 7px; border-color: transparent transparent transparent currentColor; }
-  .lb-start:hover { background: var(--lb-accent-p); transform: translateY(var(--lb-lift)); box-shadow: inset 0 0 0 1px var(--lb-accent-p), 0 6px 16px -8px var(--lb-accent-glow); }
+  .lb-start:hover { background: var(--lb-gloss), var(--lb-accent-p); transform: translateY(var(--lb-lift)); box-shadow: inset 0 1px 0 var(--lb-spec-2), inset 0 0 0 1px var(--lb-accent-p), 0 10px 22px -10px var(--lb-accent-glow); }
   .lb-start:active { transform: scale(var(--lb-press)); }
   .lb-k { font-weight: 500; color: var(--lb-accent-ink); opacity: .75; }
   .lb-next { margin-top: 10px; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

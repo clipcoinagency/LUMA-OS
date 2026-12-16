@@ -135,7 +135,7 @@
           <button type="button" class="lb-sl-hide" onclick={onclose} title="Hide the Shelf (\)" aria-label="Hide the Shelf"><LbKey keys="\" /></button>
         {/if}
         {#if onclose && variant === 'drawer'}
-          <span class="lb-sl-close"><LbButton size="touch" variant="quiet" onclick={onclose} title="Close the Shelf (\ or Esc)">Close</LbButton></span>
+          <span class="lb-sl-close"><LbButton size="touch" variant="outline" onclick={onclose} title="Close the Shelf (\ or Esc)">Close</LbButton></span>
         {/if}
       </div>
       {#if view.count > 0}
@@ -224,15 +224,16 @@
 </LbPopover>
 
 <style>
-  /* glass (GLASS.md §9.7): the list sits on whatever glass holds it (the docked L1 panel, the tablet drawer or the phone
-     sheet) and draws no page colour of its own. Rows are L2 cards with no blur; the add line is an input well. */
+  /* glass v2 (GLASS.md §9.5): the list sits on whatever glass holds it (the docked L1 panel, the tablet drawer or the
+     phone sheet) and draws no page colour of its own. Rows are clear L2 glass cards (gloss over glass-2, no blur) with a
+     luminous area dot; they brighten, lift and glow on hover and press in. The add line is an input well. */
   .lb-sl {
     display: flex; flex-direction: column; min-height: 0; height: 100%; color: var(--lb-ink); border-radius: inherit;
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
   }
   .lb-sl-phone { height: auto; }
   /* a block held over the Shelf: the whole list lights up in the accent tint */
-  .lb-sl-over { background: var(--lb-accent-t); box-shadow: inset 0 0 0 2px var(--lb-accent-glow); }
+  .lb-sl-over { background: var(--lb-accent-t); box-shadow: inset 0 0 0 2px var(--lb-accent-glow), inset 0 0 32px var(--lb-accent-glow); }
 
   .lb-sl-head { flex: none; padding: 16px 16px 12px; }
   .lb-sl-title { display: flex; align-items: center; gap: 10px; min-height: 26px; }
@@ -255,7 +256,7 @@
   /* keyboard placement in progress: an accent-tint card that slides in under the head */
   .lb-sl-placing {
     flex: none; display: grid; gap: 6px; margin: 0 10px 8px; padding: 10px 12px; border-radius: var(--lb-r-md);
-    background: var(--lb-accent-t); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-accent-p);
+    background: var(--lb-gloss), var(--lb-accent-t); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-accent-p), 0 6px 18px -8px var(--lb-accent-glow);
     font: 400 12px/1.35 var(--lb-f-ui); color: var(--lb-ink-2);
     animation: lb-sl-in var(--lb-d-panel) var(--lb-ease-out) both;
   }
@@ -265,7 +266,7 @@
   .lb-sl-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 10px 6px; }
   .lb-sl-phone .lb-sl-list { overflow: visible; padding: 0 12px 8px; }
   .lb-sl-empty {
-    margin: 4px 0; padding: 18px 14px; border-radius: var(--lb-r-md); background: var(--lb-fill-1); text-align: center;
+    margin: 4px 0; padding: 18px 14px; border-radius: var(--lb-r-md); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); text-align: center;
     font: 500 var(--lb-t-body) var(--lb-f-ui); color: var(--lb-ink-2);
   }
   .lb-sl-group { display: grid; gap: 5px; }
@@ -275,21 +276,25 @@
   }
   .lb-sl-glabel span:last-child {
     display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 6px; box-sizing: border-box; border-radius: var(--lb-r-pill);
-    background: var(--lb-fill-1); font: 600 10.5px/1 var(--lb-f-ui); color: var(--lb-ink-3);
+    background: var(--lb-glass-2); box-shadow: inset 0 0 0 1px var(--lb-edge-2); font: 600 10.5px/1 var(--lb-f-ui); color: var(--lb-ink-2);
   }
 
   /* a Shelf card: L2 glass, a soft area dot, lifts a pixel under the pointer, presses in */
   .lb-sl-row {
     display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; padding: 9px 12px; box-sizing: border-box;
     border: 1px solid transparent; border-radius: var(--lb-r-md);
-    background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
+    background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
     cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
-  .lb-sl-row:hover { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); transform: translateY(var(--lb-lift)); }
+  .lb-sl-row:hover {
+    background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift));
+    box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1), 0 6px 16px -10px var(--ag);
+  }
   .lb-sl-row:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
-  .lb-sl-sq { display: block; width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--at); box-shadow: inset 0 0 0 1.5px var(--a); }
-  .lb-sl-pri .lb-sl-sq { background: var(--a); box-shadow: 0 0 0 3px var(--at); }
+  /* the area dot: a small luminous bead in the area colour */
+  .lb-sl-sq { display: block; width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--ap); box-shadow: inset 0 0 0 1.5px var(--a), 0 0 6px var(--ag); }
+  .lb-sl-pri .lb-sl-sq { background: var(--a); box-shadow: 0 0 0 3px var(--at), 0 0 8px var(--ag); }
   .lb-sl-main { display: grid; gap: 1px; min-width: 0; }
   .lb-sl-t { font: 500 13px/1.35 var(--lb-f-ui); color: var(--lb-ink); letter-spacing: -.004em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lb-sl-bang { font-weight: 700; margin-right: 3px; color: var(--a); }
@@ -308,11 +313,11 @@
   /* the add line: an input well; focus turns it into white glass with the accent ring */
   .lb-sl-add {
     flex: none; display: flex; align-items: center; gap: 8px; height: 36px; margin: 6px 10px 12px; padding: 0 6px 0 12px; box-sizing: border-box;
-    border-radius: var(--lb-r-md); background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-edge-2);
+    border-radius: var(--lb-r-pill); background: var(--lb-fill-1); box-shadow: inset 0 1px 2px var(--lb-fill-2), inset 0 0 0 1px var(--lb-edge-2);
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease);
   }
   .lb-sl-add:hover { background: var(--lb-fill-2); }
-  .lb-sl-add:focus-within { background: var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
+  .lb-sl-add:focus-within { background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: inset 0 0 0 1px var(--lb-accent-glow), var(--lb-ring); }
   .lb-sl-plus { flex: none; display: block; color: var(--lb-ink-3); transition: color var(--lb-d-hover) var(--lb-ease); }
   .lb-sl-add:focus-within .lb-sl-plus { color: var(--lb-accent-ink); }
 
@@ -338,6 +343,6 @@
   .lb-sl-phone .lb-sl-d { font-size: 14px; }
   .lb-sl-phone .lb-sl-sq { width: 12px; height: 12px; margin-top: 0; }
   .lb-sl-drawer .lb-sl-sq { margin-top: 0; }
-  .lb-sl-phone .lb-sl-add, .lb-sl-drawer .lb-sl-add { height: 44px; border-radius: var(--lb-r-lg); }
+  .lb-sl-phone .lb-sl-add, .lb-sl-drawer .lb-sl-add { height: 44px; }
   .lb-sl-phone .lb-sl-add { margin: 6px 12px 14px; }
 </style>

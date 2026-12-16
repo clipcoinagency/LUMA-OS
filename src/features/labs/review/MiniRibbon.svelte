@@ -82,7 +82,7 @@
   .lb-mr-cell { fill: var(--a); fill-opacity: .82; stroke: none; }
   .lb-mr-cell.lb-mr-sleep { fill: var(--lb-sleep); fill-opacity: 1; }
   .lb-mr-mark .lb-mr-cell { fill-opacity: 1; }
-  .lb-mr-frame { fill: none; stroke: var(--lb-accent); stroke-width: 1.5px; }
+  .lb-mr-frame { fill: none; stroke: var(--lb-accent); stroke-width: 1.5px; filter: drop-shadow(0 0 4px var(--lb-accent-glow)); }
   /* the closed day prints in from the top: its clip grows downward */
   .lb-mr-clip {
     transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(1);

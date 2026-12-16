@@ -123,7 +123,7 @@
   .lb-list { list-style: none; padding: 0; }
   .lb-list li { display: grid; grid-template-columns: 8px 1fr auto; gap: 10px; align-items: start; padding: 6px 0; border-top: 1px solid var(--lb-rule-2); }
   .lb-list li:first-child { border-top: 0; }
-  .lb-sq { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 3px var(--at); }
+  .lb-sq { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 3px var(--at), 0 0 8px var(--ag); }
   .lb-tt { display: grid; min-width: 0; }
   .lb-t { font: 500 var(--lb-t-row) var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-s { font: 400 11.5px/1.3 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

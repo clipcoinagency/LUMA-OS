@@ -49,12 +49,17 @@
   .lb-tf-ph { color: var(--lb-ink-3); font-weight: 400; }
   /* the input inherits "transparent" from .lb-tf (the Meridian reset sets color: inherit on inputs) */
   .lb-tf-input { position: relative; display: block; width: 100%; height: 100%; caret-color: var(--lb-ink); letter-spacing: 0; }
-  .lb-tok { text-decoration: underline 2px; text-underline-offset: 5px; text-decoration-skip-ink: none; }
+  /* glass v2: each token is a soft luminous highlight in its colour (a tint behind it, no padding, so the mirror stays
+     glyph-for-glyph aligned with the caret) with a rounded 2px underline */
+  .lb-tok {
+    border-radius: var(--lb-r-xs); -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    text-decoration: underline 2px; text-underline-offset: 5px; text-decoration-skip-ink: none;
+  }
   .lb-tf-md .lb-tok { text-underline-offset: 3px; }
-  .lb-tok-when { color: var(--lb-a-work); text-decoration-color: var(--lb-a-work); }
-  .lb-tok-repeat { color: var(--lb-a-body); text-decoration-color: var(--lb-a-body); }
-  .lb-tok-amount { color: var(--lb-a-money); text-decoration-color: var(--lb-a-money); }
-  .lb-tok-area { color: var(--lb-a-home); text-decoration-color: var(--lb-a-home); }
+  .lb-tok-when { color: var(--lb-a-work); text-decoration-color: var(--lb-a-work); background: var(--lb-a-work-t); }
+  .lb-tok-repeat { color: var(--lb-a-body); text-decoration-color: var(--lb-a-body); background: var(--lb-a-body-t); }
+  .lb-tok-amount { color: var(--lb-a-money); text-decoration-color: var(--lb-a-money); background: var(--lb-a-money-t); }
+  .lb-tok-area { color: var(--lb-a-home); text-decoration-color: var(--lb-a-home); background: var(--lb-a-home-t); }
   /* "600" without changing glyph widths (the mirror must stay aligned with the caret) */
   .lb-tok-mark { color: var(--lb-ink); -webkit-text-stroke: .4px currentColor; text-decoration-color: var(--lb-ink); }
   .lb-tok-other { text-decoration-color: var(--lb-ink-3); }

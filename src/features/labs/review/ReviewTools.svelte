@@ -51,12 +51,12 @@
   }
   .lb-rt-arr { width: 26px; padding: 0; color: var(--lb-ink-2); }
   .lb-rt-arr svg { fill: none; stroke: currentColor; stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round; }
-  .lb-rt-b:hover { background: var(--lb-glass-thumb); color: var(--lb-ink); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); }
+  .lb-rt-b:hover { background: var(--lb-gloss), var(--lb-glass-thumb); color: var(--lb-ink); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); }
   .lb-rt-b:active { transform: scale(var(--lb-press)); }
   .lb-rt-b[aria-disabled='true'] { color: var(--lb-ink-4); cursor: default; background: transparent; box-shadow: none; transform: none; }
   .lb-rt-home { min-width: 96px; }
   /* on the current day the label is the white thumb; away from it, it is the way back, in the accent (§5.17) */
-  .lb-rt-home:not(.lb-rt-off) { background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); font-weight: 600; }
+  .lb-rt-home:not(.lb-rt-off) { background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1); font-weight: 600; }
   .lb-rt-off, .lb-rt-off:hover { color: var(--lb-accent-ink); font-weight: 600; }
   .lb-rt-k { margin: 0; display: flex; gap: 4px; align-items: center; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   @media (max-width: 767px) {

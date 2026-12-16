@@ -61,9 +61,12 @@
   .lb-area { animation: lb-wave-fade var(--lb-d-print) var(--lb-ease-out) both; }
   .lb-crest {
     fill: none; stroke: var(--lb-wave-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
-    filter: drop-shadow(0 0 3px var(--lb-wave-glow)); stroke-dasharray: 1 1;
+    filter: drop-shadow(0 0 3px var(--lb-wave-glow));
+    /* dash and gap are twice the path: non-scaling-stroke dashes in screen space, where a stretched box makes the path
+       longer than pathLength, so a 1:1 dash cut the crest short */
+    stroke-dasharray: 2 2;
     animation: lb-wave-draw var(--lb-d-print) var(--lb-ease-out) both;
   }
   @keyframes lb-wave-fade { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes lb-wave-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes lb-wave-draw { from { stroke-dashoffset: 2; } to { stroke-dashoffset: 0; } }
 </style>

@@ -59,7 +59,7 @@
   /* The mini month: an L2 glass card at the top of the Day rail. The selected day is an accent pill, today accent ink
      with a soft ring; each date carries a rounded capacity pill (course when over). */
   .lb-mm {
-    padding: 10px 8px 10px; border-radius: var(--lb-r-lg); background: var(--lb-glass-2);
+    padding: 10px 8px 10px; border-radius: var(--lb-r-lg); background: var(--lb-gloss), var(--lb-glass-2);
     box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1);
   }
   .lb-mm-head { display: flex; align-items: center; justify-content: space-between; height: 26px; margin: 0 0 6px; padding: 0 2px 0 6px; }
@@ -90,14 +90,15 @@
   .lb-mm-today .lb-mm-n { font-weight: 700; color: var(--lb-accent-ink); }
   .lb-mm-sel, .lb-mm-sel:hover {
     background: var(--lb-accent-fill); color: var(--lb-on-accent);
-    box-shadow: inset 0 1px 0 var(--lb-spec), 0 6px 14px -6px var(--lb-accent-glow);
+    box-shadow: inset 0 1px 0 var(--lb-spec), 0 6px 16px -6px var(--lb-accent-glow);
   }
   .lb-mm-sel .lb-mm-n, .lb-mm-sel.lb-mm-today .lb-mm-n { color: var(--lb-on-accent); font-weight: 700; }
   .lb-mm-bar { position: relative; display: block; height: 3px; margin: 0 2px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-fill-2); }
-  .lb-mm-bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--lb-accent-2); }
+  /* each date's capacity: a tiny tube of the liquid gradient (GLASS.md §10.3; a CSS fill, not LbLiquid: 42 of them) */
+  .lb-mm-bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--lb-r-pill); background: var(--lb-liquid); box-shadow: 0 0 4px var(--lb-liquid-glow); }
   .lb-mm-sel .lb-mm-bar { background: var(--lb-spec-2); }
-  .lb-mm-sel .lb-mm-bar b { background: var(--lb-on-accent); }
+  .lb-mm-sel .lb-mm-bar b { background: var(--lb-on-accent); box-shadow: none; }
   /* course: over capacity (§2.3) */
   .lb-mm-bar.lb-mm-over { background: var(--lb-course-t); }
-  .lb-mm-bar.lb-mm-over b { background: var(--lb-course); }
+  .lb-mm-bar.lb-mm-over b { background: var(--lb-course); box-shadow: 0 0 4px var(--lb-course-glow); }
 </style>

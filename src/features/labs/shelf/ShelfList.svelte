@@ -135,7 +135,7 @@
           <button type="button" class="lb-sl-hide" onclick={onclose} title="Hide the Shelf (\)" aria-label="Hide the Shelf"><LbKey keys="\" /></button>
         {/if}
         {#if onclose && variant === 'drawer'}
-          <span class="lb-sl-close"><LbButton size="touch" variant="outline" onclick={onclose} title="Close the Shelf (\ or Esc)">Close</LbButton></span>
+          <span class="lb-sl-close"><LbButton size="touch" variant="quiet" onclick={onclose} title="Close the Shelf (\ or Esc)">Close</LbButton></span>
         {/if}
       </div>
       {#if view.count > 0}

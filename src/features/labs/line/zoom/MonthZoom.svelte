@@ -110,7 +110,7 @@
           {@const d = c.day}
           {@const rp = runBy.get(c.date)}
           <div class="lb-cell" role="gridcell" tabindex={c.date === active ? 0 : -1} data-date={c.date}
-            class:lb-out={c.out} class:lb-today={d.isToday} class:lb-iris={d.isToday} class:lb-over={d.capacity.over} class:lb-past={d.isPast}
+            class:lb-out={c.out} class:lb-today={d.isToday} class:lb-iris={d.isToday} class:lb-over={d.capacity.over} class:lb-past={d.isPast} class:lb-closed={c.kept !== null}
             aria-current={d.isToday ? 'date' : undefined} data-lb-zoom-anchor={d.isToday ? '' : undefined}
             aria-label={describe(c)} onclick={() => onpick(c.date)} onkeydown={(e) => cellKey(e, c.date)} onfocus={() => (focusDate = c.date)}>
             <div class="lb-in" aria-hidden="true">
@@ -200,6 +200,9 @@
   }
   .lb-in { position: relative; display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 9px 10px 11px; box-sizing: border-box; }
   .lb-money .lb-in { padding-bottom: 30px; }
+  /* a closed day's "kept" pill sits in the bottom-right corner: give it a line of its own */
+  .lb-closed .lb-in { padding-bottom: 32px; }
+  .lb-money .lb-closed .lb-in { padding-bottom: 56px; }
   .lb-top { display: flex; align-items: center; gap: 6px; min-height: 24px; }
   .lb-num { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; margin-left: -4px; font: 600 15px/1 var(--lb-f-ui); letter-spacing: -.01em; color: var(--lb-ink); }
   /* today's date: an accent pill */
@@ -260,6 +263,8 @@
     .lb-sp { display: none; }
     .lb-fix { position: absolute; left: 5px; top: 5px; width: 6px; height: 6px; }
     .lb-money .lb-in { padding-bottom: 28px; }
+    .lb-closed .lb-in { padding-bottom: 6px; }
+    .lb-money .lb-closed .lb-in { padding-bottom: 28px; }
     .lb-capline, .lb-fixed, .lb-kept, .lb-stat { display: none; }
     .lb-mark { position: absolute; right: 3px; top: 5px; font-size: 12px; }
     .lb-mark span { font-size: 0; }

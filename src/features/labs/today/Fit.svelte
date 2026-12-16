@@ -107,5 +107,5 @@
   .lb-phone { grid-template-columns: auto 1fr; gap: 16px; margin-top: 14px; }
   .lb-phone .lb-barwrap { padding-top: 9px; }
   .lb-phone .lb-labels { font-size: 12px; }
-  @media (max-width: 1360px) { .lb-mid { display: none; } }
+  @media (max-width: 1360px) { .lb-labels .lb-mid { display: none; } }
 </style>

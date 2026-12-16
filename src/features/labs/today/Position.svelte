@@ -77,16 +77,17 @@
 <style>
   /* "You are here" card (GLASS.md §9.5): sits in the hero card the page draws. A breathing course fix, the time as a
      big tabular figure on a soft accent halo, what's running with a liquid progress tube in its area colour, and an
-     accent-tint Start capsule that sheens on hover. */
+     primary (accent gradient) Start capsule that sheens on hover. */
   .lb-pos { min-width: 0; }
   .lb-pos :where(p) { margin: 0; }
-  .lb-lab { display: flex; align-items: center; gap: 7px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
+  .lb-lab { display: flex; align-items: center; gap: 7px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2); }
   /* course: the position-fix mark is "now" (§2.3) */
   .lb-fix { overflow: visible; }
   .lb-fix circle { fill: var(--lb-course-t); stroke: var(--lb-course); stroke-width: 1.5; }
   .lb-fix .lb-dot { fill: var(--lb-course); stroke: none; }
   .lb-fix .lb-halo { fill: var(--lb-course-glow); stroke: none; }
   .lb-now { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; min-width: 0; }
+  .lb-now > :global(.lb-glow) { flex: none; }
   .lb-fig { flex: none; font: 650 var(--lb-t-fig-l) var(--lb-f-ui); letter-spacing: var(--lb-track-display); color: var(--lb-ink); font-variant-numeric: tabular-nums; }
   .lb-q { min-width: 0; font: 500 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); }
   .lb-c { color: var(--lb-course); font-weight: 600; }
@@ -98,14 +99,14 @@
   .lb-free { margin-top: 12px; font: 600 var(--lb-t-title) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); }
   .lb-start {
     position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; max-width: 100%; margin: 12px 0 0; padding: 0 14px; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
-    background: var(--lb-gloss), var(--lb-accent-t); box-shadow: inset 0 1px 0 var(--lb-spec-2), inset 0 0 0 1px var(--lb-accent-p), 0 6px 16px -10px var(--lb-accent-glow); color: var(--lb-accent-ink); font: 600 12.5px/1 var(--lb-f-ui);
+    background: var(--lb-accent-fill); box-shadow: inset 0 1px 0 var(--lb-spec), inset 0 0 0 1px var(--lb-spec-2), 0 8px 18px -8px var(--lb-accent-glow); color: var(--lb-on-accent); font: 600 12.5px/1 var(--lb-f-ui);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
     transition: background-color var(--lb-d-hover) var(--lb-ease), box-shadow var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-hover) var(--lb-ease-spring);
   }
   .lb-start::before { content: ''; flex: none; width: 0; height: 0; border-style: solid; border-width: 4.5px 0 4.5px 7px; border-color: transparent transparent transparent currentColor; }
-  .lb-start:hover { background: var(--lb-gloss), var(--lb-accent-p); transform: translateY(var(--lb-lift)); box-shadow: inset 0 1px 0 var(--lb-spec-2), inset 0 0 0 1px var(--lb-accent-p), 0 10px 22px -10px var(--lb-accent-glow); }
+  .lb-start:hover { transform: translateY(var(--lb-lift)); box-shadow: inset 0 1px 0 var(--lb-spec), inset 0 0 0 1px var(--lb-spec-2), 0 12px 24px -8px var(--lb-accent-glow); }
   .lb-start:active { transform: scale(var(--lb-press)); }
-  .lb-k { font-weight: 500; color: var(--lb-accent-ink); opacity: .75; }
+  .lb-k { font-weight: 500; color: inherit; opacity: .8; }
   .lb-next { margin-top: 10px; font: 400 13px/1.3 var(--lb-f-ui); color: var(--lb-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lb-next b { color: var(--lb-ink); font-weight: 600; }
   .lb-next a { color: var(--lb-accent-ink); font-weight: 500; text-decoration: underline 1px transparent; text-underline-offset: 3px; transition: text-decoration-color var(--lb-d-hover) var(--lb-ease); }

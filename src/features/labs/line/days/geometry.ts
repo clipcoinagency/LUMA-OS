@@ -302,3 +302,21 @@ export function headerProjection(date: DateKey, spans: { id: string; start: numb
   if (!isTarget && !isSource) return null;
   return projectedPlanned(spans, isSource ? drag.itemId : null, isTarget ? { start: drag.to!.start, end: drag.to!.end } : null);
 }
+
+/** The energy relief as a smooth vertical wave (GLASS.md §10.4, drawn down the gutter / the Day band): one point at
+ *  the middle of each step, joined by cubic curves with vertical tangents, so the edge never overshoots the levels.
+ *  `xOf(level)` is the wave's x for a level; `base` is the x the fill closes back to. Returns the closed fill path and
+ *  the open crest path (empty strings when there are no steps). */
+export function reliefWave(steps: { start: number; end: number; level: number }[], y: (m: number) => number, xOf: (level: number) => number, base: number): { fill: string; crest: string } {
+  if (!steps.length) return { fill: '', crest: '' };
+  const f = (n: number) => Math.round(n * 10) / 10;
+  const first = steps[0]!, last = steps[steps.length - 1]!;
+  const pts: [number, number][] = [[xOf(first.level), y(first.start)], ...steps.map((s) => [xOf(s.level), y((s.start + s.end) / 2)] as [number, number]), [xOf(last.level), y(last.end)]];
+  let crest = `M${f(pts[0]![0])},${f(pts[0]![1])}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!, my = (y0 + y1) / 2;
+    crest += ` C${f(x0)},${f(my)} ${f(x1)},${f(my)} ${f(x1)},${f(y1)}`;
+  }
+  const fill = `M${f(base)},${f(pts[0]![1])} L${crest.slice(1)} L${f(base)},${f(pts[pts.length - 1]![1])} Z`;
+  return { fill, crest };
+}

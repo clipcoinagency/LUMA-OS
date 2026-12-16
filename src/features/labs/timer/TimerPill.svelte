@@ -12,6 +12,7 @@
   import { lbToast } from '../ui/toast.svelte';
   import LbKey from '../ui/LbKey.svelte';
   import LbPopover from '../ui/LbPopover.svelte';
+  import LbGlow from '../ui/LbGlow.svelte';
   import { hm, minuteOfIsoOn } from '../logic/time';
   import { elapsedSec, fmtClock, spokenClock } from './timer';
   import { currentAction, selectedTarget, startOn, stopTimer, toggleTimer } from './control.svelte';
@@ -80,22 +81,26 @@
 
 {#if props.variant === 'bar'}
   {#if run || mirror}
-    <button type="button" class="lb-tp lb-tp-on" bind:this={btn} onclick={click} aria-haspopup="menu" aria-expanded={menuOpen}
+    <button type="button" class="lb-tp lb-tp-on lb-sheen" bind:this={btn} onclick={click} aria-haspopup="menu" aria-expanded={menuOpen}
       aria-label="{mirror ? 'Life OS focus' : 'Timer'}: {(run?.title ?? mirror?.label) || 'Untitled'}, {spokenClock(sec)}. Open timer menu">
-      <i class="lb-tp-glyph" class:lb-tp-mirror={!!mirror} aria-hidden="true"></i>
+      {#if mirror}<i class="lb-tp-glyph lb-tp-mirror" aria-hidden="true"></i>{:else}<LbGlow tone="course" breathe spread={.6}><i class="lb-tp-glyph" aria-hidden="true"></i></LbGlow>{/if}
       <span class="lb-tp-clock">{fmtClock(sec)}</span>
       <span class="lb-tp-title">{run?.title ?? mirror?.label}</span>
       {#if mirror}<span class="lb-tp-src">Life OS</span>{/if}
     </button>
   {:else}
-    <button type="button" class="lb-tp lb-tp-idle" bind:this={btn} onclick={click} aria-disabled={!canStart || undefined} title={idleTitle}>
+    <button type="button" class="lb-tp lb-tp-idle" class:lb-sheen={canStart} bind:this={btn} onclick={click} aria-disabled={!canStart || undefined} title={idleTitle}>
       <span>Start timer</span><LbKey keys="Space" />
     </button>
   {/if}
 
   <LbPopover open={menuOpen && !!(run || mirror)} anchor={btn} onclose={closeMenu} label="Timer" role="menu" width={300} align="end">
     {#if run}
-      <p class="lb-tp-head"><span class="lb-tp-cap">Timing</span> <b>{run.title}</b> · since {hm(Math.round(minuteOfIsoOn(run.startedAt, run.date)))}</p>
+      <div class="lb-tp-hero">
+        <span class="lb-tp-live"><i class="lb-tp-glyph" aria-hidden="true"></i>Timing</span>
+        <span class="lb-tp-big">{fmtClock(sec)}</span>
+        <p class="lb-tp-head"><b>{run.title}</b> · since {hm(Math.round(minuteOfIsoOn(run.startedAt, run.date)))}</p>
+      </div>
       <button type="button" role="menuitem" class="lb-row" onclick={() => { closeMenu(); void stopTimer(); }}>Stop<LbKey keys="Space" /></button>
       <button type="button" role="menuitem" class="lb-row" onclick={() => { void meridian.nudgeTimer(5); }}>+5 min<span class="lb-tp-hint">count 5 more minutes</span></button>
       <button type="button" role="menuitem" class="lb-row" onclick={openInLine}>Open in Line<LbKey keys={['G', 'L']} /></button>
@@ -112,17 +117,21 @@
         {#if !sel || sel.itemId === run.itemId}<p class="lb-tp-none">Nothing else ahead today.</p>{/if}
       {/each}
     {:else if mirror}
-      <p class="lb-tp-head"><span class="lb-tp-cap">Life OS focus</span> <b>{mirror.label}</b></p>
+      <div class="lb-tp-hero">
+        <span class="lb-tp-live"><i class="lb-tp-glyph lb-tp-mirror" aria-hidden="true"></i>Life OS focus</span>
+        <span class="lb-tp-big">{fmtClock(sec)}</span>
+        <p class="lb-tp-head"><b>{mirror.label}</b></p>
+      </div>
       <p class="lb-tp-note">Running in Life OS. Meridian mirrors it here and won't start a second timer; the session is saved by Life OS when it ends.</p>
       <button type="button" role="menuitem" class="lb-row" onclick={() => { closeMenu(); focus.show(); }}>Open the focus session</button>
     {/if}
   </LbPopover>
 {:else if run}
-  <div class="lb-tp-phone" role="status" aria-label="Timer: {run.title}, {spokenClock(sec)}">
-    <i class="lb-tp-glyph" aria-hidden="true"></i>
+  <div class="lb-tp-phone lb-iris" role="status" aria-label="Timer: {run.title}, {spokenClock(sec)}">
+    <LbGlow tone="course" breathe spread={.6}><i class="lb-tp-glyph" aria-hidden="true"></i></LbGlow>
     <span class="lb-tp-clock">{fmtClock(sec)}</span>
     <span class="lb-tp-title">{run.title}</span>
-    <button type="button" class="lb-tp-stop" onclick={() => void stopTimer()}>Stop</button>
+    <button type="button" class="lb-tp-stop lb-sheen" onclick={() => void stopTimer()}>Stop</button>
   </div>
 {/if}
 

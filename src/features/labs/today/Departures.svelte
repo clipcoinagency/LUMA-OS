@@ -31,7 +31,9 @@
     if (!dm.isToday) return all.slice(0, 2 + maxAhead + 1);
     const w = departuresWindow(all, minute, { past: 2, min: 6 });
     const head = w.filter((b) => b.end <= minute || b.state === 'running');
-    return [...head, ...w.filter((b) => !head.includes(b)).slice(0, maxAhead)];
+    // the board reads by scheduled time: a running row (started early) sits where its schedule puts it, highlighted
+    return [...head, ...w.filter((b) => !head.includes(b)).slice(0, maxAhead)]
+      .map((b, i) => ({ b, i, t: scheduledStart(b, planMap) })).sort((a, c) => a.t - c.t || a.i - c.i).map((x) => x.b);
   });
   const more = $derived(all.length - rows.length);
   const nextId = $derived(dm.next?.item.id ?? null);
@@ -168,7 +170,7 @@
   .lb-k-skipped .lb-sq { opacity: .5; }
   /* course: at risk (over capacity) and the row in service (§5.6) */
   .lb-k-risk .lb-c-st { color: var(--lb-course); font-weight: 600; }
-  .lb-svc td, .lb-tbl tbody tr.lb-svc:hover td { background: var(--lb-glass-thumb); box-shadow: inset 0 1px 0 var(--lb-spec-2), inset 0 -1px 0 var(--lb-edge-2); }
+  .lb-svc td, .lb-tbl tbody tr.lb-svc:hover td { background: linear-gradient(var(--at), var(--at)), var(--lb-glass-thumb); box-shadow: inset 0 1px 0 var(--lb-spec-2), inset 0 -1px 0 var(--lb-edge-2); }
   .lb-svc .lb-c-st { font-weight: 600; color: var(--lb-ink); }
   .lb-svc td:first-child { box-shadow: inset 3px 0 0 var(--lb-course), inset 0 1px 0 var(--lb-spec-2), inset 0 -1px 0 var(--lb-edge-2); }
   .lb-pr { position: absolute; left: 6px; bottom: 3px; max-width: calc(100% - 12px); height: 3px; border-radius: var(--lb-r-pill); background: var(--a); box-shadow: 0 0 6px var(--ag); }

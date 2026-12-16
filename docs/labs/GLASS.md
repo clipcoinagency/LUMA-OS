@@ -410,3 +410,17 @@ These classes paint with `::before` (iris) and `::after` (sheen), so the host mu
   - Every duration is 0 under both reduced-motion switches.
   - The sky blobs stop under both switches and animate transform only.
 - **Fonts:** Meridian reuses the Inter file Life OS already bundles, within 140 KB. `scripts/check-singlefile.mjs` checks it is inlined once.
+
+---
+
+## 13. Critique round (16 Dec): rules that came out of it
+
+- A running block owns its extent: free-gap wells and pins are not drawn under it (it has a solid fill and sits above them).
+- Narrow day headers (< 150px) print compact figures (`+5h55`, `7h55 / 8h05`) and an icon-only Reflow; the over-capacity figure is never cut.
+- No hairline rulers or break marks: ticks every 3 hours only, the quarter-scale night is a small glass pill ("night ¼"), never "//".
+- Selected text at night is `--lb-sel-ink` (= `--lb-ink`) at weight 650 on `--lb-glass-sel` (white .28) plus a 1px `--lb-edge-2` rim.
+- The accuracy scale is the liquid ramp; rose appears only on the lowest step. Rose still means over capacity or drift.
+- The sky holds (animation paused) while an L3 layer is open, the tab is hidden, or after 45 s without input. Idle frames cost nothing.
+- Heavy panels mount a frame late (`ui/LbDefer`): the Inspector and the Year ribbon. Day and Days share one mounted view.
+- Toasts are centred, 12px above the footer / dock / status bar, and wait while a modal bottom sheet is open.
+- Placeholders are examples ("e.g. …") and lighter than typed text.

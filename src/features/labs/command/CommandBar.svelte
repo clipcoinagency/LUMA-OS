@@ -195,7 +195,7 @@
         {#if MODE_TAG[props.mode]}<span class="lb-cmd-mode">{MODE_TAG[props.mode]}</span>{/if}
         <TokenField bind:value={text} bind:inputEl size="lg" today={meridian.today} label="Command: search, add or go to a date" placeholder={PH[props.mode]}
           onkeydown={key} combobox={{ controls: listId, active: activeId, expanded: rows.length > 0 }} />
-        <button type="button" class="lb-cmd-esc" onclick={close} aria-label="Close the command bar"><LbKey keys="Esc" /></button>
+        <button type="button" class="lb-cmd-esc" onclick={close} aria-label="Close the command bar"><span class="lb-cmd-esc-k"><LbKey keys="Esc" /></span><svg class="lb-cmd-x" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="m3 3 8 8M11 3l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></button>
       </div>
 
       {#if res.boundary}
@@ -278,6 +278,7 @@
     background: none; box-shadow: none; cursor: pointer;
     transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
+  .lb-cmd-x { display: none; color: var(--lb-ink-2); }
   .lb-cmd-esc:hover { background: var(--lb-fill-2); }
   .lb-cmd-esc:active { transform: scale(var(--lb-press)); }
 
@@ -359,10 +360,14 @@
 
   /* phone: a full-screen glass sheet from the top; rows 48; the parse row wraps */
   @media (max-width: 767px) {
+    /* a floating glass card sized to its content (not a half-empty full-screen sheet) */
     .lb-cmd {
-      top: 0; width: 100%; height: 100dvh; max-height: none; border-radius: 0; padding-top: env(safe-area-inset-top); box-sizing: border-box;
-      box-shadow: var(--lb-sh-3); animation-name: lb-cmd-drop; --lb-iris-o: 0;
+      top: calc(8px + env(safe-area-inset-top)); width: calc(100% - 16px); height: auto; max-height: calc(100dvh - 16px - env(safe-area-inset-top)); border-radius: var(--lb-r-2xl); box-sizing: border-box;
+      box-shadow: var(--lb-sh-glass-3); animation-name: lb-cmd-drop; --lb-iris-o: 0;
     }
+    .lb-cmd-esc { background: var(--lb-fill-1); }
+    .lb-cmd-esc-k { display: none; }
+    .lb-cmd-x { display: block; }
     .lb-cmd-in { padding: 0 6px 0 16px; }
     .lb-cmd-esc { min-width: 44px; min-height: 44px; }
     .lb-cmd-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 10px 0; }

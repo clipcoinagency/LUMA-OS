@@ -24,11 +24,24 @@ export function glide(node: HTMLElement, opts: GlideOpts) {
   };
   const queue = () => { if (!raf) raf = requestAnimationFrame(measure); };
   queue();
+  // the track AND every tab in it are observed: a count that arrives after the first measure ("Shelf 6") widens its tab
+  // without resizing the track, and the thumb must follow it (a MutationObserver re-observes tabs and catches text changes)
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(queue) : null;
-  ro?.observe(node);
+  const watch = () => {
+    if (!ro) return;
+    ro.disconnect();
+    ro.observe(node);
+    for (const c of Array.from(node.children)) if (!c.classList.contains('lb-thumb')) ro.observe(c);
+  };
+  watch();
+  const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver((recs) => {
+    if (recs.some((r) => r.type === 'childList' && r.target === node)) watch();
+    queue();
+  }) : null;
+  mo?.observe(node, { childList: true, characterData: true, subtree: true });
   void document.fonts?.ready.then(queue);
   return {
     update(n: GlideOpts) { o = n; queue(); },
-    destroy() { ro?.disconnect(); if (raf) cancelAnimationFrame(raf); },
+    destroy() { ro?.disconnect(); mo?.disconnect(); if (raf) cancelAnimationFrame(raf); },
   };
 }

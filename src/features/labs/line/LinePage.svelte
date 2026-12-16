@@ -20,6 +20,7 @@
   import ShelfPanel from '../shelf/ShelfPanel.svelte';
   import DaysView from './days/DaysView.svelte';
   import Inspector from './days/Inspector.svelte';
+  import LbDefer from '../ui/LbDefer.svelte';
   import LineBar from './days/LineBar.svelte';
   import StatusBar from './days/StatusBar.svelte';
   import { cycleLens, daysShown, focusDate, goToday, lineLive, page, setDaysShown } from './days/actions.svelte';
@@ -171,7 +172,8 @@
     <div class="lb-ln-body">
       <div class="lb-ln-grid" data-cols={zoom === 1 ? 1 : daysShown()} data-shown={shown}>
         <ZoomStage>
-          {#key zoom}<DaysView {anchor} days={zoom === 1 ? 1 : daysShown()} />{/key}
+          <!-- one mounted view for Day and Days (no {#key zoom} remount): DaysView re-anchors the scroll when its scale changes -->
+          <DaysView {anchor} days={zoom === 1 ? 1 : daysShown()} />
         </ZoomStage>
       </div>
       {#if form === 'desktop' && meridian.sidePanel === 'shelf'}
@@ -183,7 +185,7 @@
             <button type="button" role="tab" aria-selected="true" class="lb-ln-tab lb-ln-on">Inspector <LbKey keys="I" /></button>
             <LbButton size="sm" variant="quiet" label="Hide the panel (\)" title="Hide the panel (\)" onclick={() => (meridian.sidePanel = null)}>×</LbButton>
           </div>
-          <div class="lb-ln-scroll"><Inspector /></div>
+          <div class="lb-ln-scroll"><LbDefer><Inspector /></LbDefer></div>
         </aside>
       {/if}
     </div>
@@ -192,7 +194,7 @@
     <ZoomStage>
       {#if zoom === 3}<MonthZoom {anchor} onpick={pick} />
       {:else if zoom === 4}<QuarterZoom {anchor} onpick={pick} />
-      {:else}<YearRibbon year={Number(anchor.slice(0, 4))} lens={meridian.prefs.yearLens} onlens={(l) => meridian.setPrefs({ yearLens: l })} onpick={pick} />
+      {:else}<LbDefer><YearRibbon year={Number(anchor.slice(0, 4))} lens={meridian.prefs.yearLens} onlens={(l) => meridian.setPrefs({ yearLens: l })} onpick={pick} /></LbDefer>
       {/if}
     </ZoomStage>
   {/if}

@@ -69,6 +69,16 @@
   // Day zoom always keeps the 32% right lane (slips, notes): a block never spans the whole sheet like a generic calendar
   const areaW = $derived(slipLane || mode === 'day' ? `68% - ${rail}px` : `100% - ${rail + rightIn}px`);
   const boxes = $derived(blocks.filter((b) => !(b.state === 'skipped' && (mode !== 'days' || !plan.length))));
+  // the running block owns its extent: free gaps are clipped away from it (a gap label never shows through it)
+  const openGaps = $derived.by((): Gap[] => {
+    const runs = blocks.filter((b) => b.state === 'running');
+    if (!runs.length) return model.gaps;
+    return model.gaps.flatMap((g) => {
+      let parts = [{ start: g.start, end: g.end }];
+      for (const r of runs) parts = parts.flatMap((p) => (r.end <= p.start || r.start >= p.end ? [p] : [{ start: p.start, end: r.start }, { start: r.end, end: p.end }].filter((q) => q.end - q.start >= 30)));
+      return parts.map((p) => ({ ...g, start: p.start, end: p.end, min: p.end - p.start }));
+    });
+  });
   const lay = $derived(layoutColumn(boxes.map((b) => ({ id: b.item.id, start: b.start, end: b.end })), { origin: from, pxPerMin, minBoxPx: 22 }));
   const byId = $derived(new Map(boxes.map((b) => [b.item.id, b])));
   const pins = $derived(lay.filter((l) => l.pin));
@@ -172,7 +182,7 @@
 
   <!-- free gaps (today and later, ≥ 30m inside the waking window) -->
   {#if showGaps && !previewing}
-    {#each model.gaps as g (g.start)}
+    {#each openGaps as g (g.start)}
       {@const h = (g.end - g.start) * pxPerMin}
       {#if h >= 14 && g.start >= from && g.end <= to}
         <button type="button" class="lb-gap" style="top:{y(g.start) + 4}px;height:{h - 8}px;left:calc({rail}px + 4px);width:calc({areaW} - 8px)"
@@ -311,7 +321,9 @@
 <style>
   /* A day column (GLASS.md §9.7): clear glass on the Line frame, a hairline between days, the hour grid in hairlines
      with every other hour on a faint fill. Today wears a soft accent wash. Nothing in a column is blurred. */
-  .lb-col { position: relative; overflow: hidden; border-left: 1px solid var(--lb-rule-2); background: transparent; min-width: 0; }
+  /* overflow: clip (not hidden): a clipped column is not a scroll container, so a Day-zoom block title can stick to the grid
+     under the day header (Block.svelte) instead of sticking inside the column */
+  .lb-col { position: relative; overflow: hidden; overflow: clip; border-left: 1px solid var(--lb-rule-2); background: transparent; min-width: 0; }
   .lb-today::before {
     content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
     background: linear-gradient(180deg, var(--lb-accent-t), var(--lb-accent-t) 40%, transparent); opacity: .7;
@@ -327,6 +339,11 @@
   @keyframes lb-bw-in { from { opacity: 0; } to { opacity: 1; } }
   .lb-habit { position: absolute; width: 4px; z-index: 1; border-radius: var(--lb-r-pill); background: var(--lb-a-body-p); }
   .lb-hband { position: absolute; left: 0; right: 0; z-index: 0; background: var(--lb-fill-1); pointer-events: none; }
+  /* night: the hour stripes and the column are lifted glass, never a near-black band (white .04 stripes on glass-2) */
+  @media (prefers-color-scheme: dark) {
+    .lb-col { background: var(--lb-glass-2); }
+    .lb-hband { background: var(--lb-stripe); }
+  }
   .lb-cross { position: absolute; left: 0; right: 0; height: 1px; margin-top: -0.5px; z-index: 1; background: var(--lb-rule-2); pointer-events: none; }
   .lb-guides { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 

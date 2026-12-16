@@ -118,6 +118,26 @@
     };
   });
 
+  // Day ↔ Days is the same mounted view (LinePage no longer remounts it per zoom: a remount rebuilt every column and block in
+  // the click's frame). The scale changes under it, so the anchor rule a mount applies (§8.2) is applied here: what was
+  // captured before the DOM changed (the old scale, scroll and dates) is put back after it.
+  let geo = { pxPerMin: 0, from: 0, dates: [] as DateKey[], todayIdx: -1 };
+  let carry: { at: number; offsetPx: number } | null = null;
+  let preMode: typeof mode | null = null;
+  $effect.pre(() => {
+    const md = mode, pm = preMode;
+    preMode = md;
+    if (pm === null || pm === md || pm === 'phone' || md === 'phone') return;
+    untrack(() => {
+      const s = scroller;
+      if (!s || !placed || !geo.pxPerMin) return;
+      const sel = meridian.selection ? meridian.item(meridian.selection) : null;
+      const at = sel && sel.start !== null && geo.dates.includes(sel.date) ? sel.start : geo.todayIdx >= 0 ? nowMin : geo.from + (s.scrollTop + (s.clientHeight - headH) / 2) / geo.pxPerMin;
+      carry = { at, offsetPx: (at - geo.from) * geo.pxPerMin - s.scrollTop };
+    });
+  });
+  $effect(() => { geo = { pxPerMin, from: range.from, dates: [...dates], todayIdx }; });
+
   // the form can change under a mounted view (window resized across a breakpoint): the scale changes, so put "now"
   // (or the first block) back in view the same way the first render does
   let lastMode: typeof mode | null = null;
@@ -126,14 +146,25 @@
     const prev = lastMode;
     lastMode = md;
     if (prev === null || prev === md || !placed) return;
-    untrack(() => requestAnimationFrame(() => {
+    const c = carry;
+    carry = null;
+    untrack(() => requestAnimationFrame(() => requestAnimationFrame(() => {
       const s = scroller;
       if (!s) return;
+      if (c && prev !== 'phone' && md !== 'phone') {
+        const sel = meridian.selection ? meridian.item(meridian.selection) : null;
+        const focusMin = sel && sel.start !== null && dates.includes(sel.date) ? sel.start : todayIdx >= 0 ? nowMin : null;
+        if (md === 'day' && focusMin !== null) {
+          // Day opens on now (or the selected block) at 30% of what is visible, like a mount
+          s.scrollTop = Math.max(0, (focusMin - range.from) * pxPerMin - Math.max(120, s.clientHeight - headH) * 0.3);
+        } else s.scrollTop = Math.max(0, (c.at - range.from) * pxPerMin - c.offsetPx);
+        return;
+      }
       const first = models.flatMap((m) => m.blocks).map((b) => b.start).sort((a, b) => a - b)[0] ?? null;
       const view = s.clientHeight - (md === 'phone' ? 0 : headH);
       const m = initialScrollMin({ todayInView: todayIdx >= 0, nowMin, firstStart: first, from: range.from, to: range.to, viewMin: view / pm });
       s.scrollTop = (m - range.from) * pm;
-    }));
+    })));
   });
 
   // ---------------------------------------------------------------- blocks as drawn (Show filter, live resize)
@@ -437,7 +468,7 @@
         {#each models as m, i (m.date)}
           <DayColumn date={m.date} model={m} blocks={drawn(m, i)} from={range.from} to={range.to} {pxPerMin} {mode} lens={colLens}
             selection={meridian.selection} {nowMin} sleep={sleepFor()} plan={show === 'plan' ? (meridian.snapshotOn(m.date)?.items ?? []) : []}
-            showGaps={show !== 'plan'} showBrackets={show === 'both'} moneyPins={moneyPinsFor(m)} focusSpans={focusFor(m.date)}
+            showGaps={show !== 'plan' && !empty} showBrackets={show === 'both'} moneyPins={moneyPinsFor(m)} focusSpans={focusFor(m.date)}
             landing={landingOn(m.date)} {heldId} reflowMoves={draft ? allMoves(draft.result).filter((x) => x.from.date === m.date) : []}
             reflowArrivals={draft ? allMoves(draft.result).filter((x) => x.to.date === m.date) : []} spillNote={spillNotes.get(m.date) ?? null} {freshId}
             curve={mode === 'day' ? curve : null} dropSpec={spec(m)} resizeTip={resizeTipFor(m.date)} {canDrag} onselect={select} {onresize}

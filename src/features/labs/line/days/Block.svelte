@@ -50,6 +50,8 @@
     : `${it.context && !inline ? `${it.context} · ` : ''}${fmtRange(b.start, b.end)}`);
   const livedPx = $derived(b.state === 'running' ? Math.max(0, Math.min(height, (nowMin - b.start) * pxPerMin)) : 0);
   const leftMin = $derived(Math.max(0, b.end - nowMin));
+  // the live status is its own line under the title and the time (never drawn over them): a fixed header row, then status
+  const showLeft = $derived(b.state === 'running' && showMeta && !inline && height >= (mode === 'days' ? 58 : 62));
   const onInk = $derived(!recede && !b.pressed && (b.state === 'lived' || (b.state === 'running' && livedPx >= 30)));
   let grabMin = 0;
   const payload = (): DragPayload => ({
@@ -101,11 +103,9 @@
   <span class="lb-bt">
     <span class="lb-ttl">{it.title}</span>
     {#if showMeta}<span class="lb-meta">{meta}</span>{/if}
+    {#if showLeft}<span class="lb-left">{fmtDur(leftMin)} left · {b.overrun ? 'running over' : 'on course'}</span>{/if}
   </span>
   {#if chip}<span class="lb-drift">{chip}</span>{/if}
-  {#if b.state === 'running' && height - livedPx >= 20}
-    <span class="lb-left" style="top:{livedPx + 3}px">{fmtDur(leftMin)} left · {b.overrun ? 'running over' : 'on course'}</span>
-  {/if}
   {#if selected && canResize}
     <!-- 16×3 handles with an 8px hit zone (§5.9); pointer only — Shift+[ ] resizes from the keyboard -->
     <i class="lb-h lb-h-top" aria-hidden="true" onpointerdown={(e) => { e.stopPropagation(); onresize(b, 'start', e); }}></i>
@@ -187,7 +187,11 @@
     position: absolute; left: 0; right: 0; top: 0; background: var(--lb-gloss), var(--ap); box-shadow: inset 3px 0 0 var(--a), inset 0 -1px 0 var(--ae);
     transition: height var(--lb-d-needle) var(--lb-ease-spring);
   }
-  .lb-left { position: absolute; left: 10px; right: 6px; font: 600 var(--lb-t-meta) var(--lb-f-ui); color: var(--a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-left { display: block; margin-top: 3px; font: 600 var(--lb-t-meta) var(--lb-f-ui); color: var(--a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* a running block hides whatever else is drawn beneath it (free-gap labels, pins): it is the one thing happening now */
+  .lb-st-running { z-index: 6; }
+  .lb-st-running:not(.lb-recede) { background: var(--lb-gloss), var(--lb-glass-solid); }
+  .lb-m-day .lb-left { font-size: 12.5px; }
 
   /* lens recession: the block steps back to neutral glass, its text to ink-2 */
   /* beats the area class (.lb-root .lb-a-*) that sets the area variables */

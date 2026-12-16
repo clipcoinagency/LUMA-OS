@@ -189,8 +189,10 @@
   .lb-cell:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-sh-glass-2); transition-duration: var(--lb-d-flap); }
   /* today: white glass with a prismatic iris rim (lb-iris) and a soft accent glow under it */
   .lb-today, .lb-today:hover { --lb-iris-w: 2px; background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), 0 10px 26px -10px var(--lb-accent-glow), 0 2px 12px -2px var(--lb-iris-glow); }
-  .lb-out { background: var(--lb-fill-1); box-shadow: inset 0 0 0 1px var(--lb-rule-2); }
-  .lb-out:hover { background: var(--lb-fill-2); box-shadow: inset 0 0 0 1px var(--lb-rule-2); }
+  /* out-of-month days: one muted look for every one of them — the plain fill well at .55, no rim, no course cue */
+  .lb-out, .lb-out:hover { background: var(--lb-fill-1); box-shadow: none; opacity: .55; }
+  .lb-out:hover { opacity: .8; }
+  .lb-out.lb-over::after { display: none; }
   .lb-out .lb-num { color: var(--lb-ink-3); }
   .lb-out .lb-in { opacity: .62; }
   /* over capacity: a glowing course pill hanging from the top edge (course: over capacity) */

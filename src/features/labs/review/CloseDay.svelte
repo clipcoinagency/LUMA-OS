@@ -177,53 +177,6 @@
           {/if}
         </section>
       {/if}
-      <section class="lb-cd-sec lb-cd-card lb-cd-week" aria-label="This week">
-        <div class="lb-cd-hd"><h2>This week</h2><a class="lb-cd-link" href={href(reviewArg('week', date, today))}>Week review ›</a></div>
-        <ol class="lb-cd-wk">
-          {#each weekDays as x (x)}
-            {@const k = keptOn(x)}
-            <li>
-              <a class="lb-cd-wd" class:lb-cd-wd-on={x === date} href={href(reviewArg('day', x, today))} aria-current={x === date ? 'date' : undefined}
-                aria-label="{fmtDayShort(x)}{k !== null ? `, ${k}% kept` : ''}{meridian.rhythmOn(x)?.closedAt ? ', closed' : ''}">
-                <span class="lb-cd-wl">{weekdayShort(x)}</span>
-                <DayDial date={x} size={28} />
-                <span class="lb-cd-wk-k">{k !== null ? `${k}%` : x > today ? '·' : '—'}</span>
-              </a>
-            </li>
-          {/each}
-        </ol>
-      </section>
-    </div>
-
-    <div class="lb-cd-right">
-      <section class="lb-cd-sec lb-cd-card lb-cd-dial" aria-label="Day Dial">
-        <LbGlow tone="iris" spread={0.8}><DayDial {date} size={dialSize} centre="kept" /></LbGlow>
-        <p class="lb-cd-dl">Outer ring plan · inner ring lived{#if d.isToday && !closed}{' '}· hand now{/if}</p>
-      </section>
-
-      <div class="lb-cd-card lb-cd-inputs">
-        <section class="lb-cd-sec" aria-label="Energy tonight">
-          <div class="lb-cd-hd"><h2>Energy tonight</h2><span class="lb-cd-keys"><LbKey keys={['1', '5']} sep="–" /></span></div>
-          <EnergySquares {date} size="large" keys={!closed && !d.isFuture} showLine />
-        </section>
-        <section class="lb-cd-sec" aria-label="Mood">
-          <div class="lb-cd-hd"><h2>Mood</h2><span>one word for the day</span></div>
-          <MoodChips {date} />
-        </section>
-        <section class="lb-cd-sec" aria-label="One line">
-          <div class="lb-cd-hd"><h2>One line</h2><span>{closed ? 'saved in Meridian' : 'saved when you close'}</span></div>
-          {#if closed}
-            <p class="lb-cd-note-saved">{rh?.note ? `“${rh.note}”` : 'No line was written.'}</p>
-          {:else}
-            <label class="lb-cd-note">
-              <span class="lb-cd-sr">One line about today</span>
-              <input type="text" bind:value={note} placeholder="One line about today" maxlength="200" disabled={d.isFuture} />
-            </label>
-          {/if}
-          <p class="lb-cd-journal">Also as a Life OS journal entry <LbBoundary reason="Meridian writes only tasks to Life OS in this preview" /></p>
-        </section>
-      </div>
-
       {#if !closed && !d.isFuture}
         <section class="lb-cd-sec lb-cd-card lb-cd-carry" aria-label="Carried decisions">
           <div class="lb-cd-hd"><h2>Carried decisions</h2><span>{carryRows.length ? `${carryRows.length} unfinished · T S D` : 'nothing unfinished'}</span></div>
@@ -255,6 +208,53 @@
           </div>
           {#if d.isToday && meridian.nowMin < meridian.prefs.closeMin}<p class="lb-cd-early">You can close any time; the usual time is {hm(meridian.prefs.closeMin)}.</p>{/if}
         {/if}
+      </section>
+    </div>
+
+    <div class="lb-cd-right">
+      <section class="lb-cd-sec lb-cd-card lb-cd-dial" aria-label="Day Dial">
+        <LbGlow tone="iris" spread={0.8}><DayDial {date} size={dialSize} centre="kept" /></LbGlow>
+        <p class="lb-cd-dl"><span>Plan outside</span><span>Lived inside</span>{#if d.isToday && !closed}<span>Hand: now</span>{/if}</p>
+      </section>
+
+      <div class="lb-cd-card lb-cd-inputs">
+        <section class="lb-cd-sec" aria-label="Energy tonight">
+          <div class="lb-cd-hd"><h2>Energy tonight</h2><span class="lb-cd-keys"><LbKey keys={['1', '5']} sep="–" /></span></div>
+          <EnergySquares {date} size="large" keys={!closed && !d.isFuture} showLine />
+        </section>
+        <section class="lb-cd-sec" aria-label="Mood">
+          <div class="lb-cd-hd"><h2>Mood</h2><span>one word for the day</span></div>
+          <MoodChips {date} />
+        </section>
+        <section class="lb-cd-sec" aria-label="One line">
+          <div class="lb-cd-hd"><h2>One line</h2><span>{closed ? 'saved in Meridian' : 'saved when you close'}</span></div>
+          {#if closed}
+            <p class="lb-cd-note-saved">{rh?.note ? `“${rh.note}”` : 'No line was written.'}</p>
+          {:else}
+            <label class="lb-cd-note">
+              <span class="lb-cd-sr">One line about today</span>
+              <input type="text" bind:value={note} placeholder="One line about today" maxlength="200" disabled={d.isFuture} />
+            </label>
+          {/if}
+          <p class="lb-cd-journal">Also as a Life OS journal entry <LbBoundary reason="Meridian writes only tasks to Life OS in this preview" /></p>
+        </section>
+      </div>
+
+      <section class="lb-cd-sec lb-cd-card lb-cd-week" aria-label="This week">
+        <div class="lb-cd-hd"><h2>This week</h2><a class="lb-cd-link" href={href(reviewArg('week', date, today))}>Week review ›</a></div>
+        <ol class="lb-cd-wk">
+          {#each weekDays as x (x)}
+            {@const k = keptOn(x)}
+            <li>
+              <a class="lb-cd-wd" class:lb-cd-wd-on={x === date} href={href(reviewArg('day', x, today))} aria-current={x === date ? 'date' : undefined}
+                aria-label="{fmtDayShort(x)}{k !== null ? `, ${k}% kept` : ''}{meridian.rhythmOn(x)?.closedAt ? ', closed' : ''}">
+                <span class="lb-cd-wl">{weekdayShort(x)}</span>
+                <DayDial date={x} size={28} />
+                <span class="lb-cd-wk-k">{k !== null ? `${k}%` : x > today ? '·' : '—'}</span>
+              </a>
+            </li>
+          {/each}
+        </ol>
       </section>
     </div>
   </div>
@@ -300,13 +300,15 @@
   }
   .lb-cd-wd:hover { background: var(--lb-fill-1); }
   .lb-cd-wd:active { transform: scale(var(--lb-press)); }
-  .lb-cd-wd-on, .lb-cd-wd-on:hover { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
+  .lb-cd-wd-on, .lb-cd-wd-on:hover { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-sel-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
   .lb-cd-wl { font: 500 12px/1 var(--lb-f-ui); }
   .lb-cd-wk-k { font: 600 12.5px/1 var(--lb-f-ui); color: var(--lb-ink); }
-  .lb-cd-wd-on .lb-cd-wk-k { color: var(--lb-accent-ink); }
+  .lb-cd-wd-on .lb-cd-wk-k { color: var(--lb-sel-ink); }
 
   .lb-cd-dial { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 22px; }
-  .lb-cd-dl { margin: 0; font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); text-align: center; }
+  /* the dial's legend: small glass pills (not a sentence) */
+  .lb-cd-dl { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2); }
+  .lb-cd-dl span { padding: 3px 10px; border-radius: var(--lb-r-pill); background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
   /* the one line: an input well that turns white glass with a soft ring on focus (LbInput's recipe) */
   .lb-cd-note {
     display: flex; align-items: center; height: 38px; padding: 0 12px; box-sizing: border-box; border-radius: var(--lb-r-md);
@@ -358,7 +360,8 @@
     .lb-cd-card { padding: 14px; }
     .lb-cd-act-open {
       position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 5; padding: 8px; border-radius: var(--lb-r-xl);
-      background: var(--lb-glass-3); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
+      /* L3 glass over a solid fill: the one surface that must hide what scrolls under it (nothing shows through the bar) */
+      background: var(--lb-gloss), var(--lb-glass-3), var(--lb-glass-solid); -webkit-backdrop-filter: var(--lb-blur-3); backdrop-filter: var(--lb-blur-3);
       box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-3);
     }
     .lb-cd-act-open .lb-cd-early { margin: 6px 6px 2px; }

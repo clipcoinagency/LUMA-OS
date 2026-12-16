@@ -49,8 +49,8 @@
   const lB = $derived(G.lT + G.lH);
   /** an hour label the now time ("14:34") would cover is left out (the needle names the time) */
   const underNow = (x: number) => dm.isToday && (nx + 46 > w
-    ? x + 16 > nx - 46 && x < nx + 4                                            // pill flipped to the needle's left
-    : x + 16 > nx - 2 && x < nx + 46);
+    ? x + 16 > nx - 60 && x < nx + 14                                           // pill flipped to the needle's left (14px clear)
+    : x + 16 > nx - 14 && x < nx + 60);                                         // a label within 14px of the pill is left out
   const cy = $derived(G.cT + G.cH - 7);
 
   // ---------------------------------------------------------------- text measuring (labels collide in pixels)
@@ -107,7 +107,9 @@
   // ---------------------------------------------------------------- course, blocks, labels
   const course = $derived(planCourse(plan, dm.blocks, now));
   const px = (b: { start: number; end: number }) => Math.max(1, s.x(b.end) - s.x(b.start) - 1);
-  const blocks = $derived(dm.blocks.filter((b) => b.end > from));
+  const blocks = $derived(dm.blocks.filter((b) => b.end > from).sort((a, b) => Number(a.state === 'running') - Number(b.state === 'running')));
+  /** the running block's extent: nothing is drawn under it (free-time wells and labels are clipped away from it) */
+  const runSpans = $derived(blocks.filter((b) => b.state === 'running').map((b) => ({ start: b.start, end: b.end })));
   const labels = $derived.by(() => {
     void fontsReady;
     const cands = blocks.filter((b) => b.state !== 'buffer' && px(b) >= (phone ? 14 : 24)).map((b) => {
@@ -117,7 +119,11 @@
     const tiers = placeLabels(cands, { tiers: G.tiers, gap: 4, maxX: s.x1 + 4 });
     return cands.filter((c) => tiers.has(c.id)).map((c) => ({ ...c, tier: tiers.get(c.id)! }));
   });
-  const gapsDrawn = $derived(dm.gaps.map((g) => ({ ...g, x: s.x(g.start), w: s.x(g.end) - s.x(g.start) - 1 })).filter((g) => g.w > 6));
+  const gapsDrawn = $derived(dm.gaps.flatMap((g) => {
+    let parts = [{ start: g.start, end: g.end }];
+    for (const r of runSpans) parts = parts.flatMap((p) => (r.end <= p.start || r.start >= p.end ? [p] : [{ start: p.start, end: r.start }, { start: r.end, end: p.end }].filter((q) => q.end - q.start >= 15)));
+    return parts.map((p) => ({ ...g, start: p.start, end: p.end, min: p.end - p.start, x: s.x(p.start), w: s.x(p.end) - s.x(p.start) - 1 }));
+  }).filter((g) => g.w > 6));
   const sleepRuns = $derived([
     { a: from, b: Math.max(from, wakeAt) },
     { a: bed, b: 1440 },
@@ -164,8 +170,8 @@
 
       <!-- ruler -->
       {#each ticks as t (t.min)}
-        <line class="lb-tick" class:lb-tick-h={t.hour} x1={t.x} x2={t.x} y1={G.base - (t.hour ? 6 : 3)} y2={G.base} />
-        {#if t.hour && !phone}<line class="lb-grid" x1={t.x} x2={t.x} y1={G.base + 2} y2={lB} />{/if}
+        {#if t.hour && (t.min / 60) % 3 === 0}<line class="lb-tick lb-tick-h" x1={t.x} x2={t.x} y1={G.base - 6} y2={G.base} />{/if}
+        {#if t.hour && !phone && (t.min / 60) % 3 === 0}<line class="lb-grid" x1={t.x} x2={t.x} y1={G.base + 2} y2={lB} />{/if}
         {#if t.label && !underNow(t.x)}<text class="lb-hr" x={t.x + 2} y={G.base - 9}>{t.label}</text>{/if}
       {/each}
       <line class="lb-base" x1={s.x0} x2={s.x1} y1={G.base} y2={G.base} />
@@ -176,7 +182,8 @@
         <text class="lb-rel-t" x={l.x + 3} y={l.y + (phone ? 11.5 : 10.5)}>{l.text}</text>
       {/each}
       {#if s.nightEnd !== null}
-        <text class="lb-meta" x={s.x0 + 2} y={G.rT + 12}>night, ¼ scale</text>
+        <rect class="lb-tag" x={s.x0 + 2} y={G.rT + 3} width="48" height="15" rx="7.5" />
+        <text class="lb-rel-t lb-night-t" x={s.x0 + 26} y={G.rT + 13.5} text-anchor="middle">night ¼</text>
       {/if}
 
       <!-- sleep and free time: soft wells behind the blocks -->
@@ -224,8 +231,10 @@
             {#if gloss}<rect class="lb-b-gloss" x={bx + 1} y={by + 1} width={Math.max(0, bw2 - 2)} height={bh * 0.55} rx={Math.max(0, rr - 1)} style="fill:url(#{uid}gl)" />{/if}
             <rect class="lb-b-run" x={bx + 0.5} y={by + 0.5} width={Math.max(0, bw2 - 1)} height={bh - 1} rx={Math.max(0, rr - 0.5)} />
             {#if bar}<rect class="lb-b-bar" x={bx + 4} y={by + 8} width="3" height={bh - 16} rx="1.5" />{/if}
-            {#if bx + bw2 - lx >= 84 && !phone}
-              <text class="lb-b-left" x={lx + 7} y={by + 16}>{fmtDur(Math.max(0, (b.item.end ?? b.end) - minute))} left</text>
+            {@const leftT = `${fmtDur(Math.max(0, (b.item.end ?? b.end) - minute))} left`}
+            {@const chipW = b.drift !== null || b.overrun !== null ? tw(b.overrun !== null ? fmtDrift(b.overrun) : fmtDrift(b.drift!), 11, 600) + 24 : 0}
+            {#if bx + bw2 - lx >= tw(leftT, 11, 600) + chipW + 16 && !phone}
+              <text class="lb-b-left" x={lx + 7} y={by + 16}>{leftT}</text>
             {/if}
           {:else if b.state === 'lived'}
             <rect class="lb-b-fill" x={bx} y={by} width={bw2} height={bh} rx={rr} />
@@ -261,11 +270,6 @@
       {/each}
       {#if sleepText && !phone && s.nightEnd !== null}
         <text class="lb-meta lb-sleep-t" x={s.x0 + 8} y={G.lT + G.lH / 2 + 4}>{sleepText}</text>
-      {/if}
-      {#if s.breakX !== null}
-        {#each [G.base, lB - 4] as by (by)}
-          <path class="lb-break" d="M{s.breakX - 5} {by + 5} l4 -10 M{s.breakX + 1} {by + 5} l4 -10" />
-        {/each}
       {/if}
 
       <!-- labels with leaders: leaders first, then each label on a glass tag, so a second-tier leader passes behind a
@@ -329,14 +333,14 @@
   .lb-rl .lb-rl-c { color: var(--lb-course); font-weight: 600; }
 
   .lb-tick { stroke: var(--lb-ink-4); stroke-width: 1; stroke-linecap: round; }
-  .lb-tick-h { stroke: var(--lb-ink-3); stroke-width: 1.2; }
-  .lb-grid { stroke: var(--lb-fill-2); stroke-width: 1; stroke-dasharray: 2 4; stroke-linecap: round; }
+  .lb-tick-h { stroke: var(--lb-ink-4); stroke-opacity: .7; stroke-width: 1; }
+  .lb-grid { stroke: var(--lb-fill-2); stroke-width: 1; stroke-linecap: round; }
   .lb-base { stroke: var(--lb-edge-3); stroke-width: 1; }
   .lb-hr { font: 500 10.5px var(--lb-f-ui); fill: var(--lb-ink-3); font-variant-numeric: tabular-nums; }
   .lb-meta { font: 500 11px var(--lb-f-ui); fill: var(--lb-ink-3); }
   .lb-meta-2 { fill: var(--lb-ink-3); }
   /* the wave's peak and dip names: small white glass pills */
-  .lb-tag { fill: var(--lb-glass-thumb); stroke: var(--lb-edge-2); stroke-width: 1; filter: drop-shadow(0 2px 4px var(--lb-wave-glow)); }
+  .lb-tag { fill: var(--lb-glass-solid); stroke: var(--lb-edge-2); stroke-width: 1; filter: drop-shadow(0 2px 4px var(--lb-wave-glow)); }
   .lb-rel-t { font: 600 10.5px var(--lb-f-ui); fill: var(--lb-relief-ink); }
 
   /* sleep and free time: soft rounded wells */
@@ -378,7 +382,7 @@
   .lb-chip-bg { fill: var(--lb-glass-thumb); }
   .lb-chip { fill: var(--lb-course-t); }
   .lb-drift { font: 600 11px var(--lb-f-ui); fill: var(--lb-course); font-variant-numeric: tabular-nums; }
-  .lb-break { stroke: var(--lb-ink-4); stroke-width: 1.2; stroke-linecap: round; fill: none; }
+  .lb-night-t { fill: var(--lb-ink-2); }
   .lb-leader { stroke: var(--lb-edge-3); stroke-width: 1; stroke-dasharray: 2 2; }
   .lb-ltag { fill: var(--lb-glass-thumb); stroke: var(--lb-edge-2); stroke-width: 1; }
   .lb-lab { font: 500 12px var(--lb-f-ui); fill: var(--lb-ink); }

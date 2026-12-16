@@ -46,7 +46,7 @@
   .lb-tf-mirror {
     position: absolute; inset: 0 auto 0 0; white-space: pre; pointer-events: none; color: var(--lb-ink); font: inherit; letter-spacing: 0;
   }
-  .lb-tf-ph { color: var(--lb-ink-3); font-weight: 400; }
+  .lb-tf-ph { color: var(--lb-ink-3); font-weight: 400; opacity: .68; }
   /* the input inherits "transparent" from .lb-tf (the Meridian reset sets color: inherit on inputs) */
   .lb-tf-input { position: relative; display: block; width: 100%; height: 100%; caret-color: var(--lb-ink); letter-spacing: 0; }
   /* glass v2: each token is a soft luminous highlight in its colour (a tint behind it, no padding, so the mirror stays

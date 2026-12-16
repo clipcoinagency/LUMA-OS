@@ -39,7 +39,13 @@
   let hostW = $state(0);
   // clientWidth includes the section padding (24, or 16 on tablet and phone)
   const plotW = $derived(Math.max(200, hostW - 2 * (phone || tablet ? 16 : 24) - (phone ? 32 : AXIS)));
-  const ribbonH = $derived(tablet ? 280 : 360);
+  // while the close-up is open the ribbon gives it room: clamp(220px, 32vh, 340px), so the loupe's figures stay above the fold
+  let winH = $state(typeof window === 'undefined' ? 900 : window.innerHeight);
+  const ribbonH = $derived.by(() => {
+    const base = tablet ? 280 : 360;
+    if (loupe === null || phone) return base;
+    return Math.round(Math.min(base, Math.max(220, Math.min(340, winH * 0.32))));
+  });
 
   // ---------------------------------------------------------------- data (the whole year, read on demand)
   type Source = Awaited<ReturnType<typeof meridian.yearSource>>;
@@ -270,7 +276,7 @@
     if (!model || !hover) return '';
     if (hover.min === null || !timeLens(lens)) return dayText(hover.ix);
     const cell = cellWords(model, hover.ix, hover.min), read = lensReading(model, hover.ix, lens, money);
-    return `${fmtDayShort(model.dates[hover.ix]!)} · ${cell}${read && read !== cell ? ` · ${read}` : ''}`;
+    return `${fmtDayShort(model.dates[hover.ix]!)} · ${cell}${read && !cell.includes(read) ? ` · ${read}` : ''}`;
   });
   const hoverLeft = $derived(hover ? Math.min(plotW - 300, Math.max(0, (hover.ix + 0.5) * dayW - 150)) : 0);
 
@@ -313,6 +319,7 @@
   const lensWord = $derived(YEAR_LENSES.find((l) => l.value === lens)?.label ?? '');
 </script>
 
+<svelte:window bind:innerHeight={winH} />
 <section class="lb-year" class:lb-phone={phone} class:lb-tablet={tablet} aria-label="Year {year}" bind:this={host} bind:clientWidth={hostW}>
   <header class="lb-yhead">
     <div class="lb-ytext">
@@ -367,7 +374,7 @@
       <div class="lb-rrow" style:height="{ribbonH}px">
         <div class="lb-yaxis" aria-hidden="true">
           {#each axisTicks as h (h)}<span class="lb-tick" style:top="{compressedPos(h * 60) * ribbonH}px">{String(h).padStart(2, '0')}</span>{/each}
-          <span class="lb-break" style:top="{compressedPos(180) * ribbonH}px">//</span>
+          <span class="lb-break" style:top="{compressedPos(180) * ribbonH}px" title="00–06 is drawn at a quarter scale">¼</span>
         </div>
         <div class="lb-ribbon" role="slider" tabindex="0" aria-label="Year ribbon {year}: choose a day"
           aria-valuemin={1} aria-valuemax={n} aria-valuenow={(sel ?? 0) + 1} aria-valuetext={sel !== null ? dayText(sel) : ''}
@@ -471,7 +478,7 @@
       </div>
     {/if}
     <div class="lb-pplot">
-      <div class="lb-ptime" aria-hidden="true"><span class="lb-pbreak" style:left="0px" title="00–06, drawn at a quarter scale">//</span>{#each [6, 12, 18, 24] as h (h)}<span class:lb-pend={h === 24} style:left="{compressedPos(h * 60) * plotW}px">{String(h).padStart(2, '0')}</span>{/each}</div>
+      <div class="lb-ptime" aria-hidden="true"><span class="lb-pbreak" style:left="0px" title="00–06, drawn at a quarter scale">night ¼</span>{#each [6, 12, 18, 24] as h (h)}<span class:lb-pend={h === 24} style:left="{compressedPos(h * 60) * plotW}px">{String(h).padStart(2, '0')}</span>{/each}</div>
       <div class="lb-prow">
         <div class="lb-pmonths">
           {#each months as m (m.month)}
@@ -661,7 +668,7 @@
   .lb-month::before { content: ''; position: absolute; left: 2px; bottom: -3px; height: 5px; width: 1px; background: var(--lb-ink-4); }
   .lb-month:hover { background: var(--lb-fill-2); color: var(--lb-ink); }
   .lb-month:active { transform: scale(var(--lb-press)); }
-  .lb-month.lb-on { background: var(--lb-gloss), var(--lb-glass-thumb); color: var(--lb-accent-ink); box-shadow: var(--lb-sh-glass-2), 0 2px 10px -2px var(--lb-iris-glow); }
+  .lb-month.lb-on { background: var(--lb-gloss), var(--lb-glass-sel); color: var(--lb-sel-ink); box-shadow: var(--lb-sh-glass-2), 0 2px 10px -2px var(--lb-iris-glow); }
 
   .lb-rrow { position: relative; }
   .lb-yaxis { position: absolute; left: calc(-1 * var(--lb-axis)); width: var(--lb-axis); top: 0; bottom: 0; }
@@ -669,7 +676,11 @@
   .lb-tick::after { content: ''; position: absolute; right: -10px; top: 50%; width: 5px; height: 1px; border-radius: var(--lb-r-pill); background: var(--lb-ink-4); }
   .lb-tick:first-child { transform: none; }
   .lb-tick:nth-child(5) { transform: translateY(-100%); }
-  .lb-break { position: absolute; right: 12px; transform: translateY(-50%); font: 600 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); letter-spacing: -.1em; }
+  /* the quarter-scale night: a small glass pill, not a break mark */
+  .lb-break {
+    position: absolute; right: 36px; transform: translateY(-50%); padding: 2px 6px; border-radius: var(--lb-r-pill); background: var(--lb-glass-2);
+    box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); font: 600 10.5px/1 var(--lb-f-ui); color: var(--lb-ink-2);
+  }
   /* the ribbon: a rounded glass well; the rim is drawn above the canvases by ::after */
   .lb-ribbon { position: relative; height: 100%; cursor: crosshair; border-radius: var(--lb-r-lg); overflow: hidden; background: var(--lb-gloss), var(--lb-glass-2); outline-offset: 3px; box-shadow: var(--lb-sh-1); }
   .lb-ribbon::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; box-shadow: var(--lb-hi), inset 0 0 0 1px var(--lb-edge-2); }
@@ -819,7 +830,7 @@
   .lb-pplot { padding-top: 6px; }
   .lb-ptime { position: relative; height: 20px; margin-left: 32px; }
   .lb-ptime span { position: absolute; top: 3px; transform: translateX(-50%); font: 500 12px/1 var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-ptime .lb-pbreak { transform: none; color: var(--lb-ink-3); letter-spacing: -.02em; }
+  .lb-ptime .lb-pbreak { transform: none; top: 1px; padding: 3px 7px; border-radius: var(--lb-r-pill); background: var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); font-size: 11px; color: var(--lb-ink-2); }
   .lb-ptime .lb-pend { transform: translateX(-100%); }
   .lb-ltime span:first-child { transform: none; }
   .lb-ltime span:last-child { transform: translateX(-100%); }

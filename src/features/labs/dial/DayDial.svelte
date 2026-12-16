@@ -127,7 +127,7 @@
   {#if !mini}
     <span class="lb-dd-c" class:lb-dd-c-pool={!!pool} style="width:{Math.round(R * 1.08)}px">
       <span class="lb-dd-fig" style="font-size:{figPx}px">{centre.fig}{#if centre.unit}<span class="lb-dd-unit">{centre.unit}</span>{/if}</span>
-      <span class="lb-dd-sub">{centre.sub}</span>
+      {#if size >= 150}<span class="lb-dd-sub">{centre.sub}</span>{/if}
     </span>
   {/if}
 </span>

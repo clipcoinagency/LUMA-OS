@@ -46,7 +46,7 @@
   <span class="lb-flex"></span>
   <button type="button" class="lb-cmd lb-sheen" aria-label="Search, add or go to a date (Ctrl K)" onclick={() => meridian.openCommand('any')}>
     <svg class="lb-glass-ico" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M9.5 9.5 13 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-    <span class="lb-ph">Search, add or go to a date…</span><LbKey keys={['Ctrl', 'K']} />
+    <span class="lb-ph"><span class="lb-ph-l">Search, add or go to a date…</span><span class="lb-ph-s">Search or add…</span></span><LbKey keys={['Ctrl', 'K']} />
   </button>
   <TimerPill variant="bar" />
   <button type="button" class="lb-exit lb-sheen" onclick={exitLabs} title="Ctrl Shift L" aria-label="Exit to Life OS"><span class="lb-arrow" aria-hidden="true">←</span> Exit<span class="lb-exit-long">{' '}to Life OS</span></button>
@@ -109,7 +109,7 @@
   }
   .lb-thumb {
     position: absolute; left: 0; top: 3px; bottom: 3px; width: var(--gw, 0px); transform: translateX(var(--gx, 0px)); border-radius: var(--lb-r-pill);
-    background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), var(--lb-sh-1), 0 4px 16px -4px var(--lb-iris-glow); opacity: var(--go, 0);
+    background: var(--lb-gloss), var(--lb-glass-sel); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1), 0 4px 16px -4px var(--lb-iris-glow); opacity: var(--go, 0);
     transition: transform var(--lb-d-panel) var(--lb-ease-spring), width var(--lb-d-panel) var(--lb-ease-spring), opacity var(--lb-d-hover) var(--lb-ease);
     pointer-events: none;
   }
@@ -121,7 +121,7 @@
   .lb-tab:hover { color: var(--lb-ink); }
   .lb-tab:not([aria-current='page']):hover { background: var(--lb-glass-2); }
   .lb-tab:active { transform: scale(var(--lb-press)); }
-  .lb-tab[aria-current='page'] { color: var(--lb-ink); font-weight: 600; }
+  .lb-tab[aria-current='page'] { color: var(--lb-ink); font-weight: 650; }
   .lb-sub { font-size: 11px; font-weight: 500; color: var(--lb-ink-3); }
   .lb-due { color: var(--lb-course); font-weight: 650; }
   .lb-flex { flex: 1; }
@@ -137,6 +137,9 @@
   .lb-cmd:active { transform: scale(var(--lb-press)); }
   .lb-cmd > :global(.lb-keys) { margin-left: auto; }
   .lb-ph { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-ph-s { display: none; }
+  /* under 1100px the placeholder shortens instead of truncating */
+  @media (max-width: 1100px) { .lb-ph-l { display: none; } .lb-ph-s { display: inline; } }
 
   .lb-exit {
     position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; margin: 0; padding: 0 15px; border: 0; border-radius: var(--lb-r-pill);
@@ -192,7 +195,7 @@
     .lb-cell:active { transform: scale(var(--lb-press)); }
     .lb-cell .lb-l { font: 500 13.5px/1 var(--lb-f-ui); }
     .lb-cell .lb-s { font: 400 11px/1 var(--lb-f-ui); color: var(--lb-ink-3); white-space: nowrap; }
-    .lb-cell[aria-current='page'] { color: var(--lb-accent-ink); }
+    .lb-cell[aria-current='page'] { color: var(--lb-sel-ink); }
     .lb-cell[aria-current='page'] .lb-l { font-weight: 650; }
   }
 </style>

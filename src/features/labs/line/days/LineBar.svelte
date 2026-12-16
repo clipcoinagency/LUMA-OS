@@ -23,9 +23,11 @@
   const money = $derived(meridian.life?.money ?? null);
   const moneyHint = $derived(meridian.prefs.lens !== 'money' && !!money?.financeActive && (money.billsDue.length > 0 || money.income.length > 0));
   const NAMES = ['Day', 'Days', 'Month', 'Quarter', 'Year'] as const;
-  const lensOpts: { value: Lens; label: string }[] = [
+  const lensOpts: { value: Lens; label: string; dot?: boolean; title?: string }[] = [
     { value: 'time', label: 'Time' }, { value: 'money', label: 'Money' }, { value: 'body', label: 'Body' }, { value: 'focus', label: 'Focus' },
   ];
+  // bills or paydays in range: a small amber dot on the Money option (never a rule under the control)
+  const lensSeg = $derived(lensOpts.map((l) => (l.value === 'money' && moneyHint ? { ...l, dot: true, title: 'Bills or paydays in range' } : l)));
   const showOpts: { value: ShowMode; label: string }[] = [{ value: 'plan', label: 'Plan' }, { value: 'lived', label: 'Lived' }, { value: 'both', label: 'Both' }];
   const showAvail = $derived(z <= 2);
   const panelOn = $derived(form === 'tablet' ? lineLive.drawerOpen : meridian.sidePanel !== null);
@@ -98,9 +100,9 @@
 
     <!-- the Year has its own lens (DESIGN §6.1 Line, Year: no lens switcher in the toolbar) -->
     {#if z !== 5}
-      <div class="lb-lb-lens" class:lb-lb-hint={moneyHint}>
+      <div class="lb-lb-lens">
         <span class="lb-lb-lab">Lens</span>
-        <LbSegmented options={lensOpts} value={meridian.prefs.lens} onchange={(v) => meridian.setPrefs({ lens: v })} label="Lens" />
+        <LbSegmented options={lensSeg} value={meridian.prefs.lens} onchange={(v) => meridian.setPrefs({ lens: v })} label="Lens" />
         <LbKey keys="L" />
       </div>
     {/if}
@@ -139,11 +141,7 @@
   .lb-lb-sp { flex: 1; min-width: 0; }
   .lb-lb-lens, .lb-lb-show { display: inline-flex; align-items: center; gap: 8px; flex: none; position: relative; }
   .lb-lb-lab { display: inline-flex; align-items: center; gap: 5px; font: 500 11.5px/1.25 var(--lb-f-ui); color: var(--lb-ink-3); }
-  /* a money dot on the lens when bills or paydays are in range and the lens is not Money (§5.17) */
-  .lb-lb-hint::after {
-    content: ''; position: absolute; left: 12px; right: 34px; bottom: -6px; height: 3px; border-radius: var(--lb-r-pill);
-    background: var(--lb-a-money); box-shadow: 0 0 6px var(--lb-a-money-g);
-  }
+  /* (the money dot sits on the Money option itself: LbSegmented `dot`) */
 
   /* the zoom scale: a pill well; the glass thumb glides to the active zoom */
   .lb-sc {
@@ -166,7 +164,7 @@
   .lb-sc-s:hover .lb-sc-l { color: var(--lb-ink); }
   .lb-sc-s:active { transform: scale(var(--lb-press)); }
   .lb-sc-on .lb-sc-l { color: var(--lb-ink); font-weight: 650; }
-  .lb-sc-on .lb-sc-k { color: var(--lb-accent-ink); }
+  .lb-sc-on .lb-sc-k { color: var(--lb-sel-ink); }
 
   .lb-lb-h { white-space: nowrap; flex: none; }
   /* a laptop-wide frame: the zoom key figures step out (the status bar keeps "1–5 zoom") so the range stays whole */

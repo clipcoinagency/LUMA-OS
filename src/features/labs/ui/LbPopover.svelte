@@ -25,10 +25,14 @@
     // phone: keep clear of the bottom nav and the toast above it (62 + 16 + 48), so a toast never covers the actions
     const bottomLimit = window.innerHeight - (window.innerWidth < 768 ? 126 : 16);
     // below when it fits, else above when it fits, else as low as it can go without passing the limit
-    const top = a.bottom + 4 + h <= bottomLimit ? a.bottom + 4 : a.top - 4 - h >= 8 ? a.top - 4 - h : Math.max(8, bottomLimit - h);
+    // an 8px anchor offset, and never closer than 8px to the app bar a popover opens from
+    const GAP = 8;
+    const bar = window.innerWidth >= 768 ? document.querySelector('.lb-root .lb-bar') : null;
+    const minTop = Math.max(8, bar ? bar.getBoundingClientRect().bottom + 8 : 8);
+    const top = a.bottom + GAP + h <= bottomLimit ? a.bottom + GAP : a.top - GAP - h >= minTop ? a.top - GAP - h : Math.max(minTop, bottomLimit - h);
     const left = align === 'end' ? a.right - w : a.left;
     // an anchor below the fold (a page footer) still opens the popover inside the window
-    const t = Math.max(8, Math.min(top, bottomLimit - h));
+    const t = Math.max(minTop, Math.min(top, bottomLimit - h));
     pos = { top: t, left: Math.max(8, Math.min(left, window.innerWidth - w - 8)), above: t + h <= a.top };
   }
 
@@ -57,7 +61,7 @@
 </script>
 
 {#if open}
-  <div class="lb-pop" use:portal bind:this={el} {role} aria-label={label} style="top:{pos.top}px;left:{pos.left}px;width:{width}px;--lb-pop-origin:{pos.above ? 'bottom' : 'top'} {align === 'end' ? 'right' : 'left'};--lb-pop-dy:{pos.above ? 4 : -4}px">
+  <div class="lb-pop" use:portal bind:this={el} {role} aria-label={label} style="top:{pos.top}px;left:{pos.left}px;width:{width}px;--lb-pop-origin:{pos.above ? 'bottom' : 'top'} {align === 'end' ? 'right' : 'left'};--lb-pop-dy:{pos.above ? 6 : -6}px">
     {@render children()}
   </div>
 {/if}

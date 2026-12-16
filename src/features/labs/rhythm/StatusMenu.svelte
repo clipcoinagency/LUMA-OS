@@ -77,18 +77,18 @@
   }
   .lb-st-chip:hover { background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
   .lb-st-chip:active { transform: scale(var(--lb-press)); }
-  .lb-st-chip[aria-expanded='true'] { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); transform: none; }
+  .lb-st-chip[aria-expanded='true'] { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-sel-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); transform: none; }
   .lb-st-caret { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; color: var(--lb-ink-3); transition: transform var(--lb-d-step) var(--lb-ease); }
-  .lb-st-chip[aria-expanded='true'] .lb-st-caret { transform: rotate(180deg); color: var(--lb-accent-ink); }
+  .lb-st-chip[aria-expanded='true'] .lb-st-caret { transform: rotate(180deg); color: var(--lb-sel-ink); }
   .lb-st-head { margin: 4px 14px 8px; font: 600 var(--lb-t-h) var(--lb-f-ui); letter-spacing: var(--lb-track-title); color: var(--lb-ink); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .lb-st-head span { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); }
   .lb-st-menu .lb-st-row { min-height: 44px; align-items: center; padding-top: 5px; padding-bottom: 5px; gap: 10px; }
-  .lb-st-menu .lb-st-row[aria-checked='true'] { background: var(--lb-accent-t); color: var(--lb-accent-ink); }
+  .lb-st-menu .lb-st-row[aria-checked='true'] { background: var(--lb-accent-t); color: var(--lb-sel-ink); }
   .lb-st-g {
     width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--lb-r-pill);
     background: var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); color: var(--lb-ink);
   }
-  .lb-st-row[aria-checked='true'] .lb-st-g { color: var(--lb-accent-ink); }
+  .lb-st-row[aria-checked='true'] .lb-st-g { color: var(--lb-sel-ink); }
   .lb-st-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .lb-st-l { font: 600 12.5px/1.2 var(--lb-f-ui); }
   .lb-st-e { font: 400 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-3); white-space: normal; }

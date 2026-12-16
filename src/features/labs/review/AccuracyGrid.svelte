@@ -59,17 +59,18 @@
   }
   .lb-ag-day b { font-weight: 500; color: var(--lb-ink); }
   .lb-ag-day:hover { background: var(--lb-fill-1); color: var(--lb-ink); }
-  .lb-ag-today, .lb-ag-today:hover { background: var(--lb-accent-t); color: var(--lb-accent-ink); }
-  .lb-ag-today b { font-weight: 650; color: var(--lb-accent-ink); }
+  .lb-ag-today, .lb-ag-today:hover { background: var(--lb-accent-t); color: var(--lb-sel-ink); }
+  .lb-ag-today b { font-weight: 650; color: var(--lb-sel-ink); }
   .lb-ag-sel { box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
   .lb-ag-c { display: block; height: 26px; box-sizing: border-box; border-radius: var(--lb-r-xs); }
   .lb-ag-k { font: 600 12.5px/26px var(--lb-f-ui); color: var(--lb-ink); text-align: right; }
-  /* the plan's colour as the accuracy scale (§5.24 "Plan accuracy": course tint → course in 5 soft steps) */
+  /* the accuracy scale is the liquid ramp (what was kept), never the rose: rose means over capacity and drift, so it only
+     tints the lowest step (mostly missed). No step is stronger than .55 */
   .lb-ag-s1 { background: var(--lb-course-t); }
-  .lb-ag-s2 { background: var(--lb-course-p); }
-  .lb-ag-s3 { background: var(--lb-course); opacity: .48; }
-  .lb-ag-s4 { background: var(--lb-course); opacity: .72; }
-  .lb-ag-s5 { background: var(--lb-gloss), var(--lb-course); box-shadow: var(--lb-hi-soft), 0 2px 8px -3px var(--lb-course-glow); }
+  .lb-ag-s2 { background: var(--lb-liquid-2); opacity: .22; }
+  .lb-ag-s3 { background: var(--lb-liquid-2); opacity: .34; }
+  .lb-ag-s4 { background: var(--lb-liquid); opacity: .46; }
+  .lb-ag-s5 { background: var(--lb-gloss), var(--lb-liquid); opacity: .55; box-shadow: var(--lb-hi-soft), 0 2px 8px -3px var(--lb-liquid-glow); }
   .lb-ag-none { background: var(--lb-fill-1); }
   .lb-ag-ahead { border: 1px dashed var(--lb-edge-2); background: transparent; }
   .lb-ag-sw.lb-ag-ahead { border-color: var(--lb-edge-3); }

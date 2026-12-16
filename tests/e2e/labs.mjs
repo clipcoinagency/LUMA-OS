@@ -146,6 +146,8 @@ try {
   check(true, 'G then T goes back to Today');
 
   // ---------------------------------------------------------------- 4. sample week, About, boundary note
+  // the page swap after G T is a tick behind the hash: wait for the footer rather than racing it
+  await page.getByText('not part of Life OS backups').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   check(await page.getByText('not part of Life OS backups').first().isVisible(), 'The backups boundary note is shown');
   const offer = page.getByRole('button', { name: 'Try with a sample week' }).first();
   check(await offer.isVisible(), 'A blank workspace is offered the sample week');

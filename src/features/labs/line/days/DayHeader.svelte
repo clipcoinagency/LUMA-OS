@@ -28,6 +28,10 @@
   } = $props();
 
   let host: HTMLElement | undefined = $state();
+  // a narrow column (5–7 days) keeps the one figure that matters: figures compact below ~150px, Reflow shrinks to a key
+  let hw = $state(200);
+  const compact = $derived(hw < 150);
+  const cmp = (m: number): string => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h === 0 ? `${r}m` : r === 0 ? `${h}h` : `${h}h${String(r).padStart(2, '0')}`; };
   const d = $derived(model.date);
   const cap = $derived(model.capacity);
   const planned = $derived(projected ?? cap.plannedMin);
@@ -51,7 +55,7 @@
   const dialLabel = $derived(`${weekdayShort(d)}: ${fmtDur(cap.plannedMin)} planned, ${fmtDur(cap.livedMin)} lived`);
 </script>
 
-<div class="lb-dh" class:lb-dh-today={model.isToday} class:lb-dh-over={over} class:lb-dh-act={active} class:lb-dh-closed={model.closed} bind:this={host} data-dh={d} role="group" data-lb-zoom-anchor={model.isToday ? "" : undefined}
+<div class="lb-dh" class:lb-dh-today={model.isToday} class:lb-dh-over={over} class:lb-dh-act={active} class:lb-dh-closed={model.closed} bind:this={host} bind:clientWidth={hw} data-dh={d} role="group" data-lb-zoom-anchor={model.isToday ? "" : undefined}
   aria-label="{fmtDayShort(d)}{model.isToday ? ', today' : ''}: {fmtDur(planned)} planned of {fmtDur(cap.capacityMin)}{over ? `, over by ${fmtDur(overMin)}` : ''}">
   <div class="lb-r1">
     <span class="lb-wd">{model.isToday ? 'Today' : weekdayShort(d)}{#if type}<span class="lb-type">{' '}· {type.name.replace(/ day$/i, '')}</span>{/if}</span>
@@ -75,13 +79,13 @@
       <span>Closed{kept !== null ? ` · ${kept}% kept` : ''}</span>
     {:else if over}
       <!-- course: over capacity (§2.3) -->
-      <span class="lb-overt">Over by {fmtDur(overMin)}</span>
+      <span class="lb-overt" title={compact ? `Over by ${fmtDur(overMin)}` : undefined}>{compact ? `+${cmp(overMin)}` : `Over by ${fmtDur(overMin)}`}</span>
       {#if projected === null}
-        <button type="button" class="lb-rf" onclick={() => host && onreflow(d, host)}><LbKey keys="R" />Reflow</button>
+        <button type="button" class="lb-rf" class:lb-rf-ico={compact} title="Reflow {fmtDayShort(d)}" aria-label="Reflow {fmtDayShort(d)}" onclick={() => host && onreflow(d, host)}><LbKey keys="R" />{#if !compact}Reflow{/if}</button>
       {/if}
     {:else}
-      <span>{fmtDur(planned)} / {fmtDur(cap.capacityMin)}{#if cap.reason}<span class="lb-why">{' '}· {STATUS_LABEL[cap.reason]}</span>{/if}</span>
-      {#if drift !== null && drift !== 0}<span class="lb-drift">{drift > 0 ? '+' : '−'}{fmtDur(Math.abs(drift))}</span>
+      <span title={compact ? `${fmtDur(planned)} planned of ${fmtDur(cap.capacityMin)}` : undefined}>{compact ? `${cmp(planned)} / ${cmp(cap.capacityMin)}` : `${fmtDur(planned)} / ${fmtDur(cap.capacityMin)}`}{#if cap.reason && !compact}<span class="lb-why">{' '}· {STATUS_LABEL[cap.reason]}</span>{/if}</span>
+      {#if drift !== null && drift !== 0}<span class="lb-drift">{drift > 0 ? '+' : '−'}{compact ? cmp(Math.abs(drift)) : fmtDur(Math.abs(drift))}</span>
       {:else if skipped}<span class="lb-skip">{skipped} skipped</span>{/if}
     {/if}
   </div>
@@ -125,17 +129,19 @@
   }
   .lb-dh-today .lb-num:hover { box-shadow: inset 0 1px 0 var(--lb-spec), 0 8px 18px -6px var(--lb-accent-glow); }
   .lb-dial { display: inline-flex; flex: none; width: 28px; height: 28px; }
-  .lb-r3 { font: 500 11.5px/1 var(--lb-f-ui); color: var(--lb-ink); white-space: nowrap; }
+  .lb-r3 { font: 500 11px/1 var(--lb-f-ui); letter-spacing: -.01em; color: var(--lb-ink); white-space: nowrap; }
   .lb-r3 > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .lb-r3 > .lb-overt:first-child { overflow: visible; }
   .lb-why { color: var(--lb-ink-3); font-weight: 400; }
   .lb-drift { color: var(--lb-course); font-weight: 650; }
   .lb-skip { color: var(--lb-ink-3); }
-  .lb-overt { color: var(--lb-course); font-weight: 650; }
+  .lb-overt { color: var(--lb-course); font-weight: 650; flex: none; }
   .lb-rf {
     display: inline-flex; align-items: center; gap: 4px; height: 20px; margin: 0; padding: 0 7px 0 3px; box-sizing: border-box; border: 0; border-radius: var(--lb-r-pill);
     background: var(--lb-course-t); box-shadow: none; color: var(--lb-course); font: 600 11.5px/1 var(--lb-f-ui); cursor: pointer;
     transition: background-color var(--lb-d-hover) var(--lb-ease), transform var(--lb-d-snap) var(--lb-ease);
   }
+  .lb-rf-ico { padding: 0 4px; gap: 0; }
   .lb-rf:hover { background: var(--lb-course-p); }
   .lb-rf:active { transform: scale(var(--lb-press)); }
   .lb-r4 { position: relative; display: flex; align-items: center; height: 6px; margin-right: 2px; }

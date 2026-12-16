@@ -320,7 +320,13 @@
   .lb-m-pos { padding: 14px 16px 16px; }
   .lb-band-strip { margin-top: 18px; padding: 12px 14px 8px; }
   .lb-band-lower { display: grid; grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr)); gap: var(--lb-gap); margin-top: var(--lb-gap); }
-  .lb-band-foot { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--lb-gap); margin-top: var(--lb-gap); }
+  /* the lowest cards usually start below the fold: content-visibility skips their layout and paint until they scroll near.
+     Paint containment clips at the wrapper, so it carries 20px of padding (netted out by margin) for the cards' shadows */
+  .lb-band-foot {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--lb-gap);
+    padding: 20px; margin: calc(var(--lb-gap) - 20px) -20px -20px;
+    content-visibility: auto; contain-intrinsic-size: auto 260px;
+  }
 
   /* collar right: pager, survey status, C */
   .lb-pager { display: inline-flex; gap: 4px; margin-right: 4px; }
@@ -349,7 +355,7 @@
     .lb-m-dial { grid-area: dial; display: flex; justify-content: flex-end; align-items: flex-start; }
     .lb-band-lower { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .lb-band-lower > .lb-c-dep { grid-column: 1 / -1; }
-    .lb-band-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lb-band-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; margin: calc(var(--lb-gap) - 14px) -14px -14px; }
     .lb-close { display: none; }
   }
 

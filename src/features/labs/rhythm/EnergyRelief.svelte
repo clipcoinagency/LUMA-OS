@@ -16,6 +16,7 @@
   let w = $state(600);
   const from = $derived(Math.floor(wake / 60) * 60), to = $derived(Math.min(1440, Math.ceil(sleep / 60) * 60));
   const AX = 18;                                   // axis band at the bottom
+  const TOP = 28;                                  // headroom above the plot: the peak pill stands 14px above the crest, never on a tap dot
   const plotH = $derived(height - AX);
   const span = $derived(Math.max(1, to - from));
   const x = (m: number) => ((m - from) / span) * w;
@@ -49,9 +50,10 @@
   const pk = $derived(chip(pd.peak, 'peak'));
 </script>
 
-<div class="lb-er" bind:clientWidth={w} style="height:{height}px">
-  <div class="lb-er-wave" style="height:{plotH}px" aria-hidden="true">{#key pts.map((p) => p.join(',')).join(' ')}<LbWave points={pts} />{/key}</div>
-  <svg width={w} height={height} viewBox="0 0 {w} {height}" aria-hidden="true" focusable="false">
+<div class="lb-er" bind:clientWidth={w} style="height:{height + TOP}px">
+  <div class="lb-er-wave" style="top:{TOP}px;height:{plotH}px" aria-hidden="true">{#key pts.map((p) => p.join(',')).join(' ')}<LbWave points={pts} />{/key}</div>
+  <svg width={w} height={height + TOP} viewBox="0 0 {w} {height + TOP}" aria-hidden="true" focusable="false">
+    <g transform="translate(0 {TOP})">
     <line class="lb-er-base" x1="0" y1={plotH} x2={w} y2={plotH} />
     {#each hours as h (h)}
       <line class="lb-er-tick" x1={x(h)} y1={plotH + 2} x2={x(h)} y2={plotH + (h % 180 === 0 ? 6 : 4)} />
@@ -62,12 +64,12 @@
       <circle class="lb-er-nowdot" cx={nowX} cy="4" r="3.5" />
     {/if}
     <g class="lb-er-pill">
-      <rect class="lb-er-chip" x={pk.x} y={Math.max(0, y(pd.peak.level) - 22)} width={pk.w} height="16" rx="8" />
-      <text class="lb-er-lab" x={pk.x + 7} y={Math.max(0, y(pd.peak.level) - 22) + 11.5}>{pk.text}</text>
+      <rect class="lb-er-chip" x={pk.x} y={Math.max(2 - TOP, y(pd.peak.level) - 30)} width={pk.w} height="16" rx="8" />
+      <text class="lb-er-lab" x={pk.x + 7} y={Math.max(2 - TOP, y(pd.peak.level) - 30) + 11.5}>{pk.text}</text>
     </g>
     {#if pd.dip}
       {@const dp = chip(pd.dip, 'dip · keep it light')}
-      {@const dy = plotH - y(pd.dip.level) >= 30 ? y(pd.dip.level) + 9 : Math.max(0, y(pd.dip.level) - 22)}
+      {@const dy = plotH - y(pd.dip.level) >= 34 ? y(pd.dip.level) + 14 : Math.max(2 - TOP, y(pd.dip.level) - 30)}
       <g class="lb-er-pill">
         <rect class="lb-er-chip" x={dp.x} y={dy} width={dp.w} height="16" rx="8" />
         <text class="lb-er-lab" x={dp.x + 7} y={dy + 11.5}>{dp.text}</text>
@@ -76,6 +78,7 @@
     {#each visTaps as t, i (i)}
       <circle class="lb-er-tap" cx={x(t.at)} cy={y(t.level)} r="4.5"><title>Tap {t.level} at {hm(t.at)}</title></circle>
     {/each}
+    </g>
   </svg>
 </div>
 

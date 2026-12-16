@@ -282,7 +282,7 @@
   .lb-cw-tb td a:hover { color: var(--lb-accent-ink); text-decoration: underline 1px; text-underline-offset: 3px; }
   .lb-cw-tb .lb-cw-n { text-align: right; }
   .lb-cw-today td, .lb-cw-tb tbody tr.lb-cw-today:hover td { background: var(--lb-accent-t); color: var(--lb-ink); font-weight: 600; border-bottom-color: transparent; }
-  .lb-cw-today td a { color: var(--lb-accent-ink); font-weight: 600; }
+  .lb-cw-today td a { color: var(--lb-sel-ink); font-weight: 600; }
   .lb-cw-st { display: inline-flex; align-items: center; gap: 7px; color: var(--lb-ink-2); }
 
   /* seven mini dials as soft tiles; today in the accent tint */
@@ -294,8 +294,8 @@
   .lb-cw-dials a b { font: 600 13px/1 var(--lb-f-ui); color: var(--lb-ink); }
   .lb-cw-dials a:hover { background: var(--lb-fill-1); }
   .lb-cw-dials a:active { transform: scale(var(--lb-press)); }
-  .lb-cw-dials a.lb-cw-dt, .lb-cw-dials a.lb-cw-dt:hover { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-accent-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
-  .lb-cw-dials a.lb-cw-dt b { color: var(--lb-accent-ink); }
+  .lb-cw-dials a.lb-cw-dt, .lb-cw-dials a.lb-cw-dt:hover { background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-sel-ink); box-shadow: inset 0 0 0 1px var(--lb-accent-glow); }
+  .lb-cw-dials a.lb-cw-dt b { color: var(--lb-sel-ink); }
   .lb-cw-hero { position: relative; --lb-iris-o: .55; padding: 16px 10px 10px; box-shadow: var(--lb-sh-glass-2), 0 12px 30px -16px var(--lb-iris-glow); }
   .lb-cw-kept { display: flex; align-items: center; gap: 16px; padding: 0 8px 12px; }
   .lb-cw-kf { font: 650 26px/1 var(--lb-f-ui); letter-spacing: var(--lb-track-display); color: var(--lb-ink); font-variant-numeric: tabular-nums; }

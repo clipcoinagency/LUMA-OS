@@ -42,6 +42,20 @@
     return n >= 7 ? `${t.slice(0, n - 1).trimEnd()}…` : null;
   };
 
+  /** the title as up to two lines inside `room` px (a long title wraps at a space before it is cut with an ellipsis) */
+  const fitLines = (t: string, room: number, ch: number): string[] | null => {
+    const n = Math.floor(room / ch);
+    if (t.length <= n) return [t];
+    const words = t.split(' ');
+    let l1 = '';
+    let i = 0;
+    while (i < words.length && (l1 ? l1 + ' ' + words[i] : words[i]!).length <= n) { l1 = l1 ? l1 + ' ' + words[i] : words[i]!; i++; }
+    if (!l1 || n < 5) { const one = fitText(t, room, ch); return one ? [one] : null; }
+    const rest = words.slice(i).join(' ');
+    if (!rest) return [l1];
+    return [l1, rest.length <= n ? rest : n >= 5 ? `${rest.slice(0, n - 1).trimEnd()}…` : ''].filter(Boolean);
+  };
+
   const hours = $derived.by(() => {
     const out: { m: number; label: boolean }[] = [];
     const step = narrow ? 3 : plotW > 900 ? 1 : 2;
@@ -76,7 +90,7 @@
   /** lived titles that don't fit inside their block go under the strip like the Day Strip's (two tiers, ink-4 leaders);
    *  one that fits in neither tier is dropped (the Ledger lists every item) */
   const under = $derived.by(() => {
-    const c = livedBoxes.filter((b) => b.area !== 'buffer' && fitText(b.title, b.x1 - b.x0 - 10, CH) === null)
+    const c = livedBoxes.filter((b) => b.area !== 'buffer' && fitLines(b.title, b.x1 - b.x0 - 10, CH) === null)
       .map((b) => ({ id: b.id + b.x0, x: Math.max(LAB, (b.x0 + b.x1) / 2 - 2), w: b.title.length * CH + 6, title: b.title, mid: (b.x0 + b.x1) / 2 }));
     const tiers = placeLabels(c, { tiers: 2, gap: 8, maxX: LAB + plotW });
     return c.filter((l) => tiers.has(l.id)).map((l) => ({ ...l, tier: tiers.get(l.id)! }));
@@ -133,14 +147,13 @@
     <rect class="lb-cs-lane" x={LAB - 4} y={Y.plan - 4} width={plotW + 8} height={Y.planH + 8} rx="12" />
     <rect class="lb-cs-lane" x={LAB - 4} y={Y.lived - 4} width={plotW + 8} height={Y.livedH + 8} rx="12" />
     {#each hours as h (h.m)}
-      <line class="lb-cs-tick" x1={x(h.m)} y1={Y.base - (h.label ? 8 : 5)} x2={x(h.m)} y2={Y.base} />
+      {#if (h.m / 60) % 3 === 0}<line class="lb-cs-tick" x1={x(h.m)} y1={Y.base - 7} x2={x(h.m)} y2={Y.base} />{/if}
       {#if h.label}<text class="lb-cs-hr" x={x(h.m) + 2} y={Y.base - 10}>{String(h.m / 60).padStart(2, '0')}</text>{/if}
-      <line class="lb-cs-grid" x1={x(h.m)} y1={Y.plan} x2={x(h.m)} y2={Y.lived + Y.livedH} />
+      {#if (h.m / 60) % 3 === 0}<line class="lb-cs-grid" x1={x(h.m)} y1={Y.plan} x2={x(h.m)} y2={Y.lived + Y.livedH} />{/if}
     {/each}
     {#if !narrow && nightEnd > 0}
-      {@const bx = x(nightEnd)}
-      <path class="lb-cs-break" d="M{bx - 6} {Y.base + 4}l4 -8M{bx - 1} {Y.base + 4}l4 -8" />
-      <text class="lb-cs-night" x={LAB + 2} y={Y.lived + Y.livedH + 4}>night, ¼ scale</text>
+      <rect class="lb-cs-npill" x={LAB + 2} y={Y.lived + Y.livedH + 5} width="48" height="16" rx="8" />
+      <text class="lb-cs-night" x={LAB + 26} y={Y.lived + Y.livedH + 16.5} text-anchor="middle">night ¼</text>
     {/if}
     <!-- sleep before waking -->
     {#if sleepEnd !== null && sleepEnd > 0}
@@ -148,10 +161,11 @@
     {/if}
     <!-- plan row -->
     {#each planBoxes as b (b.id)}
+      {@const ln = fitLines(b.title, b.x1 - b.x0 - 8, CH_PLAN)}
       <g class="lb-a-{b.area}">
         <rect class="lb-cs-plan" x={b.x0 + 1} y={Y.plan + 1} width={Math.max(1, b.x1 - b.x0 - 2)} height={Y.planH - 2} rx={Math.min(6, Math.max(0, (b.x1 - b.x0 - 2) / 2))}><title>{b.title} · planned {b.range}</title></rect>
         <line class="lb-cs-pline" x1={b.x0 + 2} y1={Y.plan + 1} x2={Math.max(b.x0 + 2, b.x1 - 2)} y2={Y.plan + 1} />
-        {#if fitText(b.title, b.x1 - b.x0 - 8, CH_PLAN)}<text class="lb-cs-t lb-cs-tplan" x={b.x0 + 5} y={Y.plan + 18}>{fitText(b.title, b.x1 - b.x0 - 8, CH_PLAN)}</text>{/if}
+        {#if ln}<text class="lb-cs-t lb-cs-tplan" x={b.x0 + 5} y={Y.plan + (ln.length > 1 ? 16 : 18)}>{#each ln as s, i (i)}<tspan x={b.x0 + 5} dy={i ? 12.5 : 0}>{s}</tspan>{/each}</text>{/if}
       </g>
     {/each}
     {#if !snapshot}<text class="lb-cs-none" x={LAB + 8} y={Y.plan + 24}>No plan was set{day.isToday ? ' today' : ' that day'}, so only lived time is drawn.</text>{/if}
@@ -159,6 +173,7 @@
     {#each links as l, i (i)}<line class="lb-cs-link" x1={l.x0} y1={Y.plan + Y.planH} x2={l.x1} y2={Y.lived} />{/each}
     <!-- lived row -->
     {#each livedBoxes as b (b.id + b.x0)}
+      {@const ln = b.area !== 'buffer' ? fitLines(b.title, b.x1 - b.x0 - 10, CH) : null}
       <g class="lb-a-{b.area}">
         {#if b.area === 'buffer'}
           <rect class="lb-cs-buf" x={b.x0 + 0.5} y={Y.lived + 0.5} width={Math.max(1, b.x1 - b.x0 - 2)} height={Y.livedH - 1} rx={Math.min(6, Math.max(0, (b.x1 - b.x0 - 2) / 2))} />
@@ -168,7 +183,7 @@
         {:else}
           <rect class="lb-cs-ahead" class:lb-cs-flex={b.kind === 'flex'} x={b.x0 + 0.5} y={Y.lived + 0.5} width={Math.max(1, b.x1 - b.x0 - 2)} height={Y.livedH - 1} rx={Math.min(6, Math.max(0, (b.x1 - b.x0 - 2) / 2))} />
         {/if}
-        {#if b.area !== 'buffer' && fitText(b.title, b.x1 - b.x0 - 10, CH)}<text class="lb-cs-t" class:lb-cs-tah={b.kind !== 'lived'} x={b.x0 + (b.kind === 'lived' ? 8 : 6)} y={Y.lived + 17}>{fitText(b.title, b.x1 - b.x0 - 10, CH)}</text>{/if}
+        {#if ln}<text class="lb-cs-t" class:lb-cs-tah={b.kind !== 'lived'} x={b.x0 + (b.kind === 'lived' ? 8 : 6)} y={Y.lived + (ln.length > 1 ? 15 : 17)}>{#each ln as s, i (i)}<tspan x={b.x0 + (b.kind === 'lived' ? 8 : 6)} dy={i ? 13.5 : 0}>{s}</tspan>{/each}</text>{/if}
       </g>
     {/each}
     <!-- lived titles too long for their block: under the strip, two tiers, ink-4 leaders -->
@@ -204,12 +219,12 @@
   .lb-cs-lab3 { fill: var(--lb-ink-3); font-weight: 400; font-size: 11px; }
   /* the ruler: a soft hairline with quiet ticks */
   .lb-cs-base { stroke: var(--lb-edge-3); stroke-width: 1px; }
-  .lb-cs-tick { stroke: var(--lb-edge-3); stroke-width: 1px; stroke-linecap: round; }
+  .lb-cs-tick { stroke: var(--lb-ink-4); stroke-opacity: .7; stroke-width: 1px; stroke-linecap: round; }
   .lb-cs-hr { fill: var(--lb-ink-3); font: 400 11px var(--lb-f-ui); }
-  .lb-cs-grid { stroke: var(--lb-rule-2); stroke-width: 1px; }
+  .lb-cs-grid { stroke: var(--lb-fill-2); stroke-width: 1px; }
   .lb-cs-lane { fill: var(--lb-fill-1); stroke: var(--lb-edge-2); stroke-width: 1px; }
-  .lb-cs-break { stroke: var(--lb-ink-4); stroke-width: 1.2px; stroke-linecap: round; fill: none; }
-  .lb-cs-night { fill: var(--lb-ink-3); font: 400 11px var(--lb-f-ui); dominant-baseline: hanging; }
+  .lb-cs-npill { fill: var(--lb-glass-2); stroke: var(--lb-edge-2); stroke-width: 1px; }
+  .lb-cs-night { fill: var(--lb-ink-2); font: 500 11px var(--lb-f-ui); }
   .lb-cs-sleep { fill: var(--lb-sleep); stroke: none; }
   /* the plan: tinted dashed glass (ahead-flexible) under the course plan line (§6) */
   .lb-cs-plan { fill: var(--at); stroke: var(--ae); stroke-width: 1px; stroke-dasharray: 3 2.5; }

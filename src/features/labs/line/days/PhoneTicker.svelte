@@ -66,10 +66,10 @@
   }
   .lb-tk-c:active { transform: scale(var(--lb-press)); }
   .lb-tk-wd { font: 500 12px/14px var(--lb-f-ui); color: var(--lb-ink-3); }
-  .lb-tk-today .lb-tk-wd { color: var(--lb-accent-ink); font-weight: 650; }
+  .lb-tk-today .lb-tk-wd { color: var(--lb-sel-ink); font-weight: 650; }
   .lb-tk-row { display: flex; align-items: center; justify-content: space-between; gap: 1px; min-width: 0; }
   .lb-tk-n { font: 500 18px/1 var(--lb-f-ui); letter-spacing: -.03em; }
-  .lb-tk-today .lb-tk-n { font-weight: 700; color: var(--lb-accent-ink); }
+  .lb-tk-today .lb-tk-n { font-weight: 700; color: var(--lb-sel-ink); }
   .lb-tk-dial { display: inline-flex; width: 18px; height: 18px; flex: none; }
   .lb-tk-bar { position: relative; display: block; height: 5px; overflow: hidden; border-radius: var(--lb-r-pill); background: var(--lb-liquid-track); box-shadow: inset 0 0 0 1px var(--lb-edge-2); }
   /* capacity: a tiny liquid tube (GLASS.md §10.3; CSS, seven of them) */
@@ -80,7 +80,7 @@
   .lb-tk-m { position: absolute; top: 10px; right: 5px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid var(--lb-a-money); }
   .lb-tk-m.lb-tk-up { border-top: 0; border-bottom: 6px solid var(--lb-a-money); }
   /* the selected day: a white glass tile */
-  .lb-tk-sel { background: var(--lb-gloss), var(--lb-glass-thumb); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1), 0 4px 14px -6px var(--lb-iris-glow); }
+  .lb-tk-sel { background: var(--lb-gloss), var(--lb-glass-sel); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1), 0 4px 14px -6px var(--lb-iris-glow); }
   .lb-tk-sel .lb-tk-wd { color: var(--lb-ink); }
-  .lb-tk-sel.lb-tk-today .lb-tk-wd { color: var(--lb-accent-ink); }
+  .lb-tk-sel.lb-tk-today .lb-tk-wd { color: var(--lb-sel-ink); }
 </style>

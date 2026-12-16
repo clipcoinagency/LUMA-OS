@@ -8,6 +8,7 @@
   import { labsKeys } from '../keys.svelte';
   import { fmtDayShort, fmtDur, hm, weekdayShort } from '../logic/time';
   import LbPopover from './LbPopover.svelte';
+  import LbBottomSheet from './LbBottomSheet.svelte';
   import LbButton from './LbButton.svelte';
 
   let { open, date, anchor, onclose }: {
@@ -17,6 +18,11 @@
     anchor: HTMLElement | null | undefined;
     onclose: () => void;
   } = $props();
+
+  let vw = $state(typeof window === 'undefined' ? 1200 : window.innerWidth);
+  const phone = $derived(vw < 768);
+  let sheetDetent = $state<'peek' | 'half' | 'full'>('half');
+  $effect(() => { if (open) sheetDetent = 'half'; });
 
   // the proposal is computed once per opening (it must not shift under the user while they read it)
   let result = $state<ReturnType<typeof meridian.reflowPreview> | null>(null);
@@ -46,7 +52,9 @@
   });
 </script>
 
-<LbPopover {open} {anchor} {onclose} label="Reflow preview" width={320}>
+<svelte:window bind:innerWidth={vw} />
+
+{#snippet body()}
   {#if result}
     <div class="lb-rf">
       <p class="lb-rf-t">Reflow after {from}</p>
@@ -79,7 +87,13 @@
       </div>
     </div>
   {/if}
-</LbPopover>
+{/snippet}
+{#if phone}
+  <!-- phone (≤ 767px): a bottom sheet over the Shelf (which drops to its peek), never a popover pressed against the toolbar -->
+  <LbBottomSheet open={open && !!result} side="bottom" label="Reflow preview" bind:detent={sheetDetent} detents={['half', 'full']} {onclose}>{@render body()}</LbBottomSheet>
+{:else}
+<LbPopover {open} {anchor} {onclose} label="Reflow preview" width={320}>{@render body()}</LbPopover>
+{/if}
 
 <style>
   .lb-rf { padding: 6px 16px 10px; font: 400 12.5px/1.35 var(--lb-f-ui); color: var(--lb-ink); }

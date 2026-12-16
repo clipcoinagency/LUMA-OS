@@ -56,7 +56,7 @@
     </div>
     <div class="lb-labels" aria-hidden="true">
       <span class="lb-l"><i class="lb-k lb-k-l"></i>Lived {fmtDur(cap.livedMin)}</span>
-      {#if !phone && cap.aheadMin > 0}<span class="lb-mid" style="--lw:{livedPct}%"><i class="lb-k lb-k-a"></i>Still planned {fmtDur(cap.aheadMin)}</span>{/if}
+      {#if !phone && cap.aheadMin > 0 && !cap.over}<span class="lb-mid"><i class="lb-k lb-k-a"></i>Still planned {fmtDur(cap.aheadMin)}</span>{/if}
       <!-- course: over capacity (§2.3) -->
       {#if cap.over}<span class="lb-r lb-c"><i class="lb-k lb-k-o"></i>Over {fmtDur(cap.overMin)}</span>{:else}<span class="lb-r"><i class="lb-k lb-k-f"></i>{fmtDur(cap.freeMin)} free</span>{/if}
     </div>
@@ -89,19 +89,18 @@
     position: absolute; top: 0; right: 0; height: var(--th); display: block; border-radius: var(--lb-r-pill);
     background: var(--lb-course); box-shadow: inset 0 1px 0 var(--lb-spec-2), 0 0 12px var(--lb-course-glow);
   }
+  /* the legend flows (never absolutely placed): its items wrap with a 6/16 gap, so over capacity nothing can touch */
   .lb-labels {
-    position: relative; height: 16px; margin-top: 9px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 16px; margin-top: 9px; font: 500 var(--lb-t-meta) var(--lb-f-ui); color: var(--lb-ink-2);
     white-space: nowrap; font-variant-numeric: tabular-nums;
   }
-  .lb-labels span { position: absolute; top: 0; display: inline-flex; align-items: center; gap: 6px; }
+  .lb-labels span { display: inline-flex; align-items: center; gap: 6px; }
   .lb-k { width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .lb-k-l { background: var(--lb-liquid); box-shadow: 0 0 6px var(--lb-liquid-glow); }
   .lb-k-a { background: var(--lb-liquid-plan); box-shadow: inset 0 0 0 1px var(--lb-liquid-plan); }
   .lb-k-f { background: var(--lb-liquid-track); box-shadow: inset 0 0 0 1px var(--lb-edge-3); }
   .lb-k-o { background: var(--lb-course); box-shadow: 0 0 6px var(--lb-course-glow); }
-  .lb-l { left: 0; }
-  .lb-mid { left: clamp(92px, var(--lw), calc(100% - 210px)); }
-  .lb-r { right: 0; }
+  .lb-r { margin-left: auto; }
   .lb-c { color: var(--lb-course); font-weight: 600; }
   .lb-acts { display: flex; gap: 8px; padding-top: 3px; }
   .lb-phone { grid-template-columns: auto 1fr; gap: 16px; margin-top: 14px; }

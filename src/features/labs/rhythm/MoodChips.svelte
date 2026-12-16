@@ -40,7 +40,7 @@
   .lb-md-chip:hover { background: var(--lb-gloss), var(--lb-glass-thumb); color: var(--lb-ink); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-1); }
   .lb-md-chip:active { transform: scale(var(--lb-press)); }
   .lb-md-chip[aria-checked='true'], .lb-md-chip[aria-checked='true']:hover {
-    background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-accent-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--lb-accent-glow), 0 4px 14px -6px var(--lb-accent-glow);
+    background: var(--lb-gloss), var(--lb-accent-t); color: var(--lb-sel-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--lb-accent-glow), 0 4px 14px -6px var(--lb-accent-glow);
   }
   @media (max-width: 1199px) { .lb-md-chip { height: 40px; padding: 0 14px; font-size: 13px; } }
   @media (max-width: 767px) { .lb-md-chip { height: 44px; font-size: 14px; flex: 1 1 0; padding: 0 6px; } .lb-md { display: flex; } }

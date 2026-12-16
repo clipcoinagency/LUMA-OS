@@ -46,6 +46,34 @@
     };
   });
 
+  // The sky stands still when nothing needs it (GLASS.md §2, §12): while a popover / sheet / command bar is open, while the
+  // tab is hidden, and after 45 s without input. Idle frames then cost nothing, and blur layers stop re-sampling the drift.
+  let skyHold = $state(false);
+  $effect(() => {
+    const el = root;
+    if (!el) return;
+    let idle = false, layerOpen = false, hidden = document.hidden, timer = 0;
+    const apply = () => { skyHold = idle || layerOpen || hidden; };
+    const poke = () => {
+      if (idle) { idle = false; apply(); }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { idle = true; apply(); }, 45000);
+    };
+    const onVis = () => { hidden = document.hidden; apply(); };
+    const layer = el.querySelector('#lb-layer');
+    const mo = layer ? new MutationObserver(() => { layerOpen = layer.childElementCount > 0; apply(); }) : null;
+    if (layer) mo!.observe(layer, { childList: true });
+    const evs = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+    for (const e of evs) window.addEventListener(e, poke, { passive: true });
+    document.addEventListener('visibilitychange', onVis);
+    poke(); apply();
+    return () => {
+      clearTimeout(timer); mo?.disconnect();
+      for (const e of evs) window.removeEventListener(e, poke);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  });
+
   // #/labs/line/<date> moves the Line to that date; #/labs/today/<date> is read by TodayPage.
   $effect(() => {
     if (meridian.page === 'line' && isDate(meridian.arg)) meridian.setAnchor(meridian.arg);
@@ -112,7 +140,7 @@
   });
 </script>
 
-<main id="labs-main" class="lb-root" class:lb-timer-on={!!meridian.runningTimer} bind:this={root} tabindex="-1" aria-label="Meridian (preview)" style="--lb-banner-h:{bannerH}px">
+<main id="labs-main" class="lb-root" class:lb-timer-on={!!meridian.runningTimer} data-sky={skyHold ? 'hold' : undefined} bind:this={root} tabindex="-1" aria-label="Meridian (preview)" style="--lb-banner-h:{bannerH}px">
   <!-- Meridian's own sky (GLASS.md §2): a pastel aurora of slowly drifting colour blobs behind every glass surface
        (transform-only animation, frozen under reduced motion). -->
   <div class="lb-sky" aria-hidden="true"><i class="lb-blob lb-b1"></i><i class="lb-blob lb-b2"></i><i class="lb-blob lb-b3"></i><i class="lb-blob lb-b4"></i><i class="lb-blob lb-b5"></i></div>
@@ -231,7 +259,7 @@
     --lb-rule:rgba(48,40,110,.12); --lb-rule-2:rgba(48,40,110,.07);
 
     /* -------- accent (Meridian violet-indigo) and the one signal colour (course: over capacity and plan drift only) */
-    --lb-accent:#5B54F0; --lb-accent-ink:#4338D8; --lb-accent-2:#8F86FF;
+    --lb-accent:#5B54F0; --lb-accent-ink:#4338D8; --lb-accent-2:#8F86FF; --lb-sel-ink:var(--lb-accent-ink); --lb-glass-sel:var(--lb-glass-thumb);
     --lb-accent-t:rgba(98,84,240,.12); --lb-accent-p:rgba(98,84,240,.22); --lb-accent-glow:rgba(98,84,240,.40);
     --lb-accent-fill:linear-gradient(135deg, #7A5CF5 0%, #5B5CF2 50%, #4A6AF0 100%);
     --lb-course:#C8195E; --lb-course-t:rgba(230,40,110,.12); --lb-course-p:rgba(230,40,110,.22); --lb-course-glow:rgba(230,40,110,.38);
@@ -248,7 +276,7 @@
     --lb-liquid:linear-gradient(90deg, var(--lb-liquid-1) 0%, var(--lb-liquid-2) 48%, var(--lb-liquid-3) 100%);
     --lb-liquid-a:.5; --lb-liquid-hi:rgba(255,255,255,.62); --lb-liquid-glow:rgba(108,120,255,.46); --lb-liquid-plan:rgba(108,120,255,.20);
     --lb-liquid-track:rgba(255,255,255,.34);
-    --lb-wave-1:rgba(255,170,96,.66); --lb-wave-2:rgba(255,140,176,.30); --lb-wave-3:rgba(255,196,160,0);
+    --lb-wave-1:rgba(255,160,84,.72); --lb-wave-2:rgba(255,150,150,.38); --lb-wave-3:rgba(255,196,160,0);
     --lb-wave-line:#F0893A; --lb-wave-glow:rgba(255,150,70,.55);
 
     /* -------- energy relief (warm, translucent: 1 calm → 5 peak) and sleep */
@@ -323,16 +351,16 @@
       --lb-ink:#F2F4FF; --lb-ink-2:#D0D5EE; --lb-ink-3:#B0B7D8; --lb-ink-4:#6E76A0; --lb-ink-hover:#FFFFFF; --lb-on-ink:#10123A;
       --lb-spec:rgba(255,255,255,.40); --lb-spec-2:rgba(255,255,255,.18);
       --lb-glass-1:rgba(30,34,88,.34); --lb-glass-2:rgba(255,255,255,.07); --lb-glass-3:rgba(30,34,86,.72);
-      --lb-glass-bar:rgba(26,30,78,.42); --lb-glass-thumb:rgba(255,255,255,.20); --lb-glass-solid:#1D2252;
+      --lb-glass-bar:rgba(26,30,78,.42); --lb-glass-thumb:rgba(255,255,255,.20); --lb-glass-sel:rgba(255,255,255,.28); --lb-glass-solid:#1D2252;
       --lb-gloss:linear-gradient(162deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.03) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.05) 100%);
-      --lb-fill-1:rgba(255,255,255,.07); --lb-fill-2:rgba(255,255,255,.11); --lb-fill-3:rgba(255,255,255,.16);
+      --lb-fill-1:rgba(255,255,255,.07); --lb-fill-2:rgba(255,255,255,.11); --lb-fill-3:rgba(255,255,255,.16); --lb-stripe:rgba(255,255,255,.04);
       --lb-edge:rgba(255,255,255,.24); --lb-edge-2:rgba(255,255,255,.14); --lb-edge-3:rgba(255,255,255,.26); --lb-edge-ink:rgba(255,255,255,.10);
       --lb-hi:inset 0 1px 0 rgba(255,255,255,.24), inset 0 0 0 1px rgba(255,255,255,.05), inset 0 -1px 0 rgba(255,255,255,.06), inset 0 0 26px rgba(170,160,255,.07);
       --lb-hi-soft:inset 0 1px 0 rgba(255,255,255,.15);
       --lb-scrim:rgba(8,8,32,.40);
       --lb-page:rgba(28,32,82,.90); --lb-page-2:rgba(255,255,255,.08); --lb-page-3:rgba(255,255,255,.13); --lb-sheet:rgba(40,44,100,.42);
       --lb-rule:rgba(255,255,255,.15); --lb-rule-2:rgba(255,255,255,.09);
-      --lb-accent:#9A8CFF; --lb-accent-ink:#BDB4FF; --lb-accent-2:#C6BDFF;
+      --lb-accent:#9A8CFF; --lb-accent-ink:#BDB4FF; --lb-accent-2:#C6BDFF; --lb-sel-ink:#F2F4FF;
       --lb-accent-t:rgba(154,140,255,.18); --lb-accent-p:rgba(154,140,255,.30); --lb-accent-glow:rgba(154,140,255,.50);
       --lb-accent-fill:linear-gradient(135deg, #8A66FF 0%, #6660F5 50%, #4C70F0 100%);
       --lb-course:#FF7AAE; --lb-course-t:rgba(255,122,174,.16); --lb-course-p:rgba(255,122,174,.28); --lb-course-glow:rgba(255,122,174,.46);
@@ -345,8 +373,8 @@
       --lb-liquid-1:#A08CFF; --lb-liquid-2:#6E9BFF; --lb-liquid-3:#4FDCD0;
       --lb-liquid-a:.58; --lb-liquid-hi:rgba(255,255,255,.36); --lb-liquid-glow:rgba(130,140,255,.58); --lb-liquid-plan:rgba(140,150,255,.22);
       --lb-liquid-track:rgba(255,255,255,.08);
-      --lb-wave-1:rgba(255,178,100,.52); --lb-wave-2:rgba(255,120,176,.24); --lb-wave-3:rgba(255,150,150,0);
-      --lb-wave-line:#FFB86B; --lb-wave-glow:rgba(255,170,90,.62);
+      --lb-wave-1:rgba(255,184,100,.72); --lb-wave-2:rgba(255,140,150,.34); --lb-wave-3:rgba(255,150,150,0);
+      --lb-wave-line:#FFC675; --lb-wave-glow:rgba(255,184,96,.85);
       --lb-relief-1:rgba(255,190,100,.06); --lb-relief-2:rgba(255,186,96,.11); --lb-relief-3:rgba(255,180,90,.17); --lb-relief-4:rgba(255,174,84,.24); --lb-relief-5:rgba(255,168,78,.32);
       --lb-relief-edge:rgba(255,184,100,.58); --lb-relief-ink:#FFCB7A;
       --lb-sleep:rgba(160,170,255,.09);
@@ -460,6 +488,7 @@
   @keyframes -global-lb-sky-drift-a { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(9vmax, 6vmax, 0) scale(1.12); } 100% { transform: translate3d(4vmax, 13vmax, 0) scale(.94); } }
   @keyframes -global-lb-sky-drift-b { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(-10vmax, 7vmax, 0) scale(.92); } 100% { transform: translate3d(-5vmax, 14vmax, 0) scale(1.1); } }
   @keyframes -global-lb-sky-drift-c { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(-12vmax, -6vmax, 0) scale(1.14); } 100% { transform: translate3d(10vmax, -3vmax, 0) scale(.96); } }
+  .lb-root[data-sky='hold'] .lb-blob { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) { .lb-blob { animation: none; } }
   :global(:root[data-labs][data-reduce-motion='true']) .lb-blob { animation: none; }
 

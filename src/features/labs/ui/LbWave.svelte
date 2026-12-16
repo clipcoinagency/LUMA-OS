@@ -47,7 +47,7 @@
 <svg class="lb-wave" viewBox="0 0 {W} {H}" preserveAspectRatio="none" style={height ? `height:${height}px` : undefined}
   role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'} focusable="false">
   <defs>
-    <linearGradient id="{uid}-f" x1="0" y1="0" x2="0" y2="1"><stop class="lb-w1" offset="0" /><stop class="lb-w2" offset=".55" /><stop class="lb-w3" offset="1" /></linearGradient>
+    <linearGradient id="{uid}-f" x1="0" y1="0" x2="0" y2="1"><stop class="lb-w1" offset="0" /><stop class="lb-w2" offset=".32" /><stop class="lb-w3" offset=".7" /></linearGradient>
   </defs>
   {#if area}<path class="lb-area" d={area} style="fill:url(#{uid}-f)" />{/if}
   {#if line && crest}<path class="lb-crest" d={crest} pathLength="1" />{/if}
@@ -60,8 +60,8 @@
   .lb-w3 { stop-color: var(--lb-wave-3); }
   .lb-area { animation: lb-wave-fade var(--lb-d-print) var(--lb-ease-out) both; }
   .lb-crest {
-    fill: none; stroke: var(--lb-wave-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
-    filter: drop-shadow(0 0 3px var(--lb-wave-glow));
+    fill: none; stroke: var(--lb-wave-line); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 0 3px var(--lb-wave-glow)) drop-shadow(0 0 9px var(--lb-wave-glow));
     /* dash and gap are twice the path: non-scaling-stroke dashes in screen space, where a stretched box makes the path
        longer than pathLength, so a 1:1 dash cut the crest short */
     stroke-dasharray: 2 2;

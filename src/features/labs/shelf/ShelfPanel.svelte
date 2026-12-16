@@ -38,6 +38,8 @@
 
   // phone: the sheet's head numbers
   let detent = $state<'peek' | 'half' | 'full'>('peek');
+  // a Reflow preview sheet is open over it: the Shelf rests at its peek (the preview owns the screen)
+  $effect(() => { if (meridian.reflowDraft && viewport.phone) detent = 'peek'; });
   const summary = $derived.by(() => {
     if (!viewport.phone) return '';
     const v = arrangeShelf(rowsNow(), meridian.prefs.shelfSort, { gaps: todayGaps(), curve: meridian.energy.curve, wake: meridian.prefs.wakeMin, sleep: meridian.prefs.sleepMin });

@@ -67,7 +67,7 @@
   .lb-link:hover { background: none; box-shadow: none; transform: none; text-decoration-color: currentColor; }
   .lb-link:active { box-shadow: none; }
   .lb-btn[aria-disabled='true'], .lb-btn[aria-disabled='true']:hover, .lb-btn[aria-disabled='true']:active {
-    color: var(--lb-ink-4); background: var(--lb-fill-1); box-shadow: none; transform: none; filter: none; cursor: default;
+    color: var(--lb-ink-3); opacity: .6; background: var(--lb-fill-1); box-shadow: none; transform: none; filter: none; cursor: default;
   }
   .lb-link[aria-disabled='true'] { background: none; }
   .lb-btn[aria-pressed='true'], .lb-btn[aria-pressed='true']:hover {

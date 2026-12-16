@@ -163,7 +163,7 @@
       <span class="lb-sp-hint">One thing per line. Nothing goes to Life OS until you Place it or press Make task.</span>
     </div>
     <div class="lb-sp-dump-box">
-      <div class="lb-sp-dump-ta"><textarea bind:this={dumpEl} bind:value={dump} rows="2" aria-label="Brain dump, one thing per line" placeholder={'call Mum about the 25th\npassport photos #home 30m\nrent $1250 on the 1st monthly'} onkeydown={dumpKey}></textarea></div>
+      <div class="lb-sp-dump-ta"><textarea bind:this={dumpEl} bind:value={dump} rows="2" aria-label="Brain dump, one thing per line" placeholder={'e.g. call Mum about the 25th\npassport photos #home 30m\nrent $1250 on the 1st monthly'} onkeydown={dumpKey}></textarea></div>
       <div class="lb-sp-dump-foot">
         <span class="lb-sp-hint">{dumpCount ? `${dumpCount} ${dumpCount === 1 ? 'line' : 'lines'} ready` : 'Times, #areas and durations are read as you type them'}</span>
         <LbButton variant="primary" size={viewport.phone ? 'touch' : 'sm'} disabled={!dumpCount} onclick={fileDump}>
@@ -186,7 +186,10 @@
   </div>
 
   {#if view.count === 0}
-    <p class="lb-sp-empty">The Shelf is clear.</p>
+    <p class="lb-sp-empty lb-sp-clear">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><path class="lb-sp-ill-t" d="M5 20 9.5 8.5h15L29 20v5.5a2.5 2.5 0 0 1-2.5 2.5h-19A2.5 2.5 0 0 1 5 25.5Z" /><path class="lb-sp-ill-l" d="M5 20h7.2a2 2 0 0 1 1.8 1.1l.6 1.2a2 2 0 0 0 1.8 1.1h2.2a2 2 0 0 0 1.8-1.1l.6-1.2a2 2 0 0 1 1.8-1.1H29" /><circle class="lb-sp-ill-d" cx="25.5" cy="7" r="2.4" /></svg>
+      <span><b>The Shelf is clear.</b> Type or paste a few lines above and they land here, ready to place.</span>
+    </p>
   {:else}
     <div class="lb-sp-cols" aria-hidden="true">
       <span></span><span>Item</span><span class="lb-sp-c-area">Area</span><span class="lb-sp-c-added">Added</span><span class="lb-sp-c-dur">Takes</span><span class="lb-sp-c-acts"></span>
@@ -245,7 +248,7 @@
 {:else}
   <div class="lb-sp-wrap">
     <LbSheet title={collarTitle} meta="Sheet {sheet.sheet} · {fmtDayShort(meridian.today)}" label="Shelf">
-      <div class="lb-sp-grid">
+      <div class="lb-sp-grid" class:lb-sp-grid-empty={view.count === 0}>
         <div class="lb-sp-left">{@render listbody()}</div>
         <aside class="lb-sp-right lb-iris" aria-label="Triage">
           {#if current}
@@ -291,6 +294,8 @@
      area glow. */
   .lb-sp-wrap { padding: 12px 24px 24px; }
   .lb-sp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; min-height: calc(100dvh - 48px - 34px - 12px - 24px - 34px - 32px - 40px); }
+  /* an empty Shelf is a short panel (the sheet shrinks to its content), not a window-high blank slab */
+  .lb-sp-grid-empty { min-height: 0; align-items: start; }
   .lb-sp-left { min-width: 0; }
   .lb-sp-right {
     position: relative; align-self: start; padding: 18px 18px 16px; border-radius: var(--lb-r-xl); --lb-iris-o: .45;
@@ -315,7 +320,8 @@
     display: block; width: 100%; box-sizing: border-box; resize: none; min-height: 40px;
     font: 400 13.5px/20px var(--lb-f-ui); color: var(--lb-ink); background: transparent; border: 0; outline: none;
   }
-  .lb-sp-dump-box textarea::placeholder { color: var(--lb-ink-3); opacity: 1; }
+  /* a placeholder is an example, not content: lighter than typed text so an empty Shelf never looks filled */
+  .lb-sp-dump-box textarea::placeholder { color: var(--lb-ink-3); opacity: .6; }
   .lb-sp-dump-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 6px; padding: 6px 0 6px 8px; border-top: 1px solid var(--lb-rule-2); }
 
   .lb-sp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 18px 0 10px; }
@@ -382,6 +388,12 @@
   }
   .lb-sp-act:hover { background: var(--lb-gloss), var(--lb-glass-thumb); transform: translateY(var(--lb-lift)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2), var(--lb-sh-2); }
   .lb-sp-act:active { transform: scale(var(--lb-press)); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2); }
+  .lb-sp-clear { display: flex; align-items: center; gap: 14px; }
+  .lb-sp-clear b { font-weight: 650; color: var(--lb-ink); }
+  .lb-sp-clear svg { flex: none; }
+  .lb-sp-ill-t { fill: var(--lb-accent-t); stroke: var(--lb-accent-ink); stroke-width: 1.4px; stroke-linejoin: round; }
+  .lb-sp-ill-l { fill: none; stroke: var(--lb-accent-ink); stroke-width: 1.4px; stroke-linecap: round; stroke-linejoin: round; }
+  .lb-sp-ill-d { fill: var(--lb-a-money); }
   .lb-sp-empty {
     margin: 6px 0; padding: 18px 16px; border-radius: var(--lb-r-md); background: var(--lb-gloss), var(--lb-glass-2); box-shadow: var(--lb-hi-soft), inset 0 0 0 1px var(--lb-edge-2);
     font: 500 var(--lb-t-body) var(--lb-f-ui); color: var(--lb-ink-2);

@@ -1,0 +1,1388 @@
+{
+  "startedAt": "2026-12-17T15:33:50.173Z",
+  "results": [
+    {
+      "target": "edge",
+      "label": "Microsoft Edge (installed, default .html handler)",
+      "mode": "file",
+      "url": "file:///D:/a/LUMA-OS/LUMA-OS/poc/web/index.html",
+      "browserVersion": "159.0.4402.55",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "scriptProbe": {
+        "inlineClassic": true,
+        "externalClassic": true,
+        "inlineModule": true,
+        "fetchSibling": false,
+        "done": true
+      },
+      "checks": [
+        {
+          "status": "pass",
+          "name": "IndexedDB opens (launch #1)",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Write test value + 1,000 dated records",
+          "detail": "84 ms"
+        },
+        {
+          "status": "info",
+          "name": "navigator.storage.persist()",
+          "detail": "false"
+        },
+        {
+          "status": "pass",
+          "name": "Test value survives full browser restart",
+          "detail": "0zwx5oe9mxrpywo7"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter = 2",
+          "detail": "2"
+        },
+        {
+          "status": "pass",
+          "name": "All 1,000 records survive restart",
+          "detail": "1000"
+        },
+        {
+          "status": "pass",
+          "name": "Survives page refresh",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Export downloads a dated backup file",
+          "detail": "LifeOS-PoC-Backup-2026-12-17.json"
+        },
+        {
+          "status": "pass",
+          "name": "Backup contains every record + schema version",
+          "detail": "1000 records, 144 KB"
+        },
+        {
+          "status": "pass",
+          "name": "Backup excludes device-only diagnostics",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Cancel leaves data untouched",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Confirm deletes data",
+          "detail": "0"
+        },
+        {
+          "status": "pass",
+          "name": "Restore via file picker brings everything back",
+          "detail": "restore:ok, 1000 records"
+        },
+        {
+          "status": "pass",
+          "name": "Restore warns before replacing (shows counts)",
+          "detail": "Backup from 12/17/2026, 3:33:53 PM (Life OS 0.1.0) with 1000 records. This will replace the 0 records currentl…"
+        },
+        {
+          "status": "pass",
+          "name": "Restore → Cancel changes nothing",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: empty.json",
+          "detail": "This file is empty."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: not-json.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: wrong-kind.json",
+          "detail": "This file isn't a Life OS backup."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: newer-version.json",
+          "detail": "This backup was made by a newer version of Life OS (data version 99). Please update Life OS, then restore again."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: edited.json",
+          "detail": "This backup appears damaged or was edited (integrity check failed)."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: truncated.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "info",
+          "name": "Stress: write 5,000 more records",
+          "detail": "395 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Month query on 6,000 records < 1 s",
+          "detail": "680 rows in 11 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Export of 6,000 records < 5 s",
+          "detail": "35 ms, 0.8 MB"
+        },
+        {
+          "status": "info",
+          "name": "Storage persisted / estimate",
+          "detail": "false · 2.9 MB / 10242.9 MB"
+        },
+        {
+          "status": "pass",
+          "name": "Restored + stress data survive another restart",
+          "detail": "6000 records"
+        },
+        {
+          "status": "info",
+          "name": "Cold open with 6,000 records",
+          "detail": "138 ms (incl. browser page load)"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter keeps counting across restore + restart",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Full backup → restore of 6,000 records",
+          "detail": "export 28 ms, validate 5 ms, restore 560 ms"
+        },
+        {
+          "status": "info",
+          "name": "Folder moved/copied → data still visible?",
+          "detail": "YES (storage shared by all file:// pages)"
+        },
+        {
+          "status": "info",
+          "name": "file:// script loading",
+          "detail": "inline classic true, external classic true, inline module true, external module false, fetch() sibling false"
+        }
+      ]
+    },
+    {
+      "target": "edge",
+      "label": "Microsoft Edge (installed, default .html handler)",
+      "mode": "http",
+      "url": "http://127.0.0.1:4817/index.html",
+      "browserVersion": "159.0.4402.55",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "checks": [
+        {
+          "status": "pass",
+          "name": "IndexedDB opens (launch #1)",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Write test value + 1,000 dated records",
+          "detail": "98 ms"
+        },
+        {
+          "status": "info",
+          "name": "navigator.storage.persist()",
+          "detail": "false"
+        },
+        {
+          "status": "pass",
+          "name": "Test value survives full browser restart",
+          "detail": "va93bgcrmxrpz2t7"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter = 2",
+          "detail": "2"
+        },
+        {
+          "status": "pass",
+          "name": "All 1,000 records survive restart",
+          "detail": "1000"
+        },
+        {
+          "status": "pass",
+          "name": "Survives page refresh",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Export downloads a dated backup file",
+          "detail": "LifeOS-PoC-Backup-2026-12-17.json"
+        },
+        {
+          "status": "pass",
+          "name": "Backup contains every record + schema version",
+          "detail": "1000 records, 144 KB"
+        },
+        {
+          "status": "pass",
+          "name": "Backup excludes device-only diagnostics",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Cancel leaves data untouched",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Confirm deletes data",
+          "detail": "0"
+        },
+        {
+          "status": "pass",
+          "name": "Restore via file picker brings everything back",
+          "detail": "restore:ok, 1000 records"
+        },
+        {
+          "status": "pass",
+          "name": "Restore warns before replacing (shows counts)",
+          "detail": "Backup from 12/17/2026, 3:34:01 PM (Life OS 0.1.0) with 1000 records. This will replace the 0 records currentl…"
+        },
+        {
+          "status": "pass",
+          "name": "Restore → Cancel changes nothing",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: empty.json",
+          "detail": "This file is empty."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: not-json.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: wrong-kind.json",
+          "detail": "This file isn't a Life OS backup."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: newer-version.json",
+          "detail": "This backup was made by a newer version of Life OS (data version 99). Please update Life OS, then restore again."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: edited.json",
+          "detail": "This backup appears damaged or was edited (integrity check failed)."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: truncated.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "info",
+          "name": "Stress: write 5,000 more records",
+          "detail": "483 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Month query on 6,000 records < 1 s",
+          "detail": "680 rows in 11 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Export of 6,000 records < 5 s",
+          "detail": "45 ms, 0.8 MB"
+        },
+        {
+          "status": "info",
+          "name": "Storage persisted / estimate",
+          "detail": "false · 2.2 MB / 10242.2 MB"
+        },
+        {
+          "status": "pass",
+          "name": "Restored + stress data survive another restart",
+          "detail": "6000 records"
+        },
+        {
+          "status": "info",
+          "name": "Cold open with 6,000 records",
+          "detail": "169 ms (incl. browser page load)"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter keeps counting across restore + restart",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Full backup → restore of 6,000 records",
+          "detail": "export 32 ms, validate 5 ms, restore 609 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Offline reload works (service worker) + data readable",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "target": "chrome",
+      "label": "Google Chrome (installed)",
+      "mode": "file",
+      "url": "file:///D:/a/LUMA-OS/LUMA-OS/poc/web/index.html",
+      "browserVersion": "159.0.8154.59",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "scriptProbe": {
+        "inlineClassic": true,
+        "externalClassic": true,
+        "fetchSibling": false,
+        "inlineModule": true,
+        "done": true
+      },
+      "checks": [
+        {
+          "status": "pass",
+          "name": "IndexedDB opens (launch #1)",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Write test value + 1,000 dated records",
+          "detail": "76 ms"
+        },
+        {
+          "status": "info",
+          "name": "navigator.storage.persist()",
+          "detail": "false"
+        },
+        {
+          "status": "pass",
+          "name": "Test value survives full browser restart",
+          "detail": "1iijb4bimxrpzbqa"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter = 2",
+          "detail": "2"
+        },
+        {
+          "status": "pass",
+          "name": "All 1,000 records survive restart",
+          "detail": "1000"
+        },
+        {
+          "status": "pass",
+          "name": "Survives page refresh",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Export downloads a dated backup file",
+          "detail": "LifeOS-PoC-Backup-2026-12-17.json"
+        },
+        {
+          "status": "pass",
+          "name": "Backup contains every record + schema version",
+          "detail": "1000 records, 144 KB"
+        },
+        {
+          "status": "pass",
+          "name": "Backup excludes device-only diagnostics",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Cancel leaves data untouched",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Confirm deletes data",
+          "detail": "0"
+        },
+        {
+          "status": "pass",
+          "name": "Restore via file picker brings everything back",
+          "detail": "restore:ok, 1000 records"
+        },
+        {
+          "status": "pass",
+          "name": "Restore warns before replacing (shows counts)",
+          "detail": "Backup from 12/17/2026, 3:34:13 PM (Life OS 0.1.0) with 1000 records. This will replace the 0 records currentl…"
+        },
+        {
+          "status": "pass",
+          "name": "Restore → Cancel changes nothing",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: empty.json",
+          "detail": "This file is empty."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: not-json.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: wrong-kind.json",
+          "detail": "This file isn't a Life OS backup."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: newer-version.json",
+          "detail": "This backup was made by a newer version of Life OS (data version 99). Please update Life OS, then restore again."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: edited.json",
+          "detail": "This backup appears damaged or was edited (integrity check failed)."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: truncated.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "info",
+          "name": "Stress: write 5,000 more records",
+          "detail": "385 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Month query on 6,000 records < 1 s",
+          "detail": "680 rows in 30 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Export of 6,000 records < 5 s",
+          "detail": "36 ms, 0.8 MB"
+        },
+        {
+          "status": "info",
+          "name": "Storage persisted / estimate",
+          "detail": "false · 2.0 MB / 10242.0 MB"
+        },
+        {
+          "status": "pass",
+          "name": "Restored + stress data survive another restart",
+          "detail": "6000 records"
+        },
+        {
+          "status": "info",
+          "name": "Cold open with 6,000 records",
+          "detail": "147 ms (incl. browser page load)"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter keeps counting across restore + restart",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Full backup → restore of 6,000 records",
+          "detail": "export 27 ms, validate 5 ms, restore 494 ms"
+        },
+        {
+          "status": "info",
+          "name": "Folder moved/copied → data still visible?",
+          "detail": "YES (storage shared by all file:// pages)"
+        },
+        {
+          "status": "info",
+          "name": "file:// script loading",
+          "detail": "inline classic true, external classic true, inline module true, external module false, fetch() sibling false"
+        }
+      ]
+    },
+    {
+      "target": "chrome",
+      "label": "Google Chrome (installed)",
+      "mode": "http",
+      "url": "http://127.0.0.1:4817/index.html",
+      "browserVersion": "159.0.8154.59",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "checks": [
+        {
+          "status": "pass",
+          "name": "IndexedDB opens (launch #1)",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Write test value + 1,000 dated records",
+          "detail": "85 ms"
+        },
+        {
+          "status": "info",
+          "name": "navigator.storage.persist()",
+          "detail": "false"
+        },
+        {
+          "status": "pass",
+          "name": "Test value survives full browser restart",
+          "detail": "nx6voa5xmxrpzhj9"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter = 2",
+          "detail": "2"
+        },
+        {
+          "status": "pass",
+          "name": "All 1,000 records survive restart",
+          "detail": "1000"
+        },
+        {
+          "status": "pass",
+          "name": "Survives page refresh",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Export downloads a dated backup file",
+          "detail": "LifeOS-PoC-Backup-2026-12-17.json"
+        },
+        {
+          "status": "pass",
+          "name": "Backup contains every record + schema version",
+          "detail": "1000 records, 144 KB"
+        },
+        {
+          "status": "pass",
+          "name": "Backup excludes device-only diagnostics",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Cancel leaves data untouched",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Confirm deletes data",
+          "detail": "0"
+        },
+        {
+          "status": "pass",
+          "name": "Restore via file picker brings everything back",
+          "detail": "restore:ok, 1000 records"
+        },
+        {
+          "status": "pass",
+          "name": "Restore warns before replacing (shows counts)",
+          "detail": "Backup from 12/17/2026, 3:34:20 PM (Life OS 0.1.0) with 1000 records. This will replace the 0 records currentl…"
+        },
+        {
+          "status": "pass",
+          "name": "Restore → Cancel changes nothing",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: empty.json",
+          "detail": "This file is empty."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: not-json.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: wrong-kind.json",
+          "detail": "This file isn't a Life OS backup."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: newer-version.json",
+          "detail": "This backup was made by a newer version of Life OS (data version 99). Please update Life OS, then restore again."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: edited.json",
+          "detail": "This backup appears damaged or was edited (integrity check failed)."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: truncated.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "info",
+          "name": "Stress: write 5,000 more records",
+          "detail": "391 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Month query on 6,000 records < 1 s",
+          "detail": "680 rows in 10 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Export of 6,000 records < 5 s",
+          "detail": "42 ms, 0.8 MB"
+        },
+        {
+          "status": "info",
+          "name": "Storage persisted / estimate",
+          "detail": "false · 2.2 MB / 10242.2 MB"
+        },
+        {
+          "status": "pass",
+          "name": "Restored + stress data survive another restart",
+          "detail": "6000 records"
+        },
+        {
+          "status": "info",
+          "name": "Cold open with 6,000 records",
+          "detail": "130 ms (incl. browser page load)"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter keeps counting across restore + restart",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Full backup → restore of 6,000 records",
+          "detail": "export 27 ms, validate 5 ms, restore 512 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Offline reload works (service worker) + data readable",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "target": "firefox",
+      "label": "Firefox (Playwright build)",
+      "mode": "file",
+      "url": "file:///D:/a/LUMA-OS/LUMA-OS/poc/web/index.html",
+      "browserVersion": "155.0",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+      "scriptProbe": {
+        "inlineClassic": true,
+        "externalClassic": true,
+        "inlineModule": true,
+        "externalModule": true,
+        "fetchSibling": true,
+        "done": true
+      },
+      "checks": [
+        {
+          "status": "pass",
+          "name": "IndexedDB opens (launch #1)",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Write test value + 1,000 dated records",
+          "detail": "89 ms"
+        },
+        {
+          "status": "info",
+          "name": "navigator.storage.persist()",
+          "detail": "no answer yet (browser is asking the user)"
+        },
+        {
+          "status": "pass",
+          "name": "Test value survives full browser restart",
+          "detail": "s9s892yqmxrpzpnd"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter = 2",
+          "detail": "2"
+        },
+        {
+          "status": "pass",
+          "name": "All 1,000 records survive restart",
+          "detail": "1000"
+        },
+        {
+          "status": "pass",
+          "name": "Survives page refresh",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Export downloads a dated backup file",
+          "detail": "LifeOS-PoC-Backup-2026-12-17.json"
+        },
+        {
+          "status": "pass",
+          "name": "Backup contains every record + schema version",
+          "detail": "1000 records, 144 KB"
+        },
+        {
+          "status": "pass",
+          "name": "Backup excludes device-only diagnostics",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Cancel leaves data untouched",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Confirm deletes data",
+          "detail": "0"
+        },
+        {
+          "status": "pass",
+          "name": "Restore via file picker brings everything back",
+          "detail": "restore:ok, 1000 records"
+        },
+        {
+          "status": "pass",
+          "name": "Restore warns before replacing (shows counts)",
+          "detail": "Backup from 12/17/2026, 3:34:37 PM (Life OS 0.1.0) with 1000 records. This will replace the 0 records currentl…"
+        },
+        {
+          "status": "pass",
+          "name": "Restore → Cancel changes nothing",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: empty.json",
+          "detail": "This file is empty."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: not-json.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: wrong-kind.json",
+          "detail": "This file isn't a Life OS backup."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: newer-version.json",
+          "detail": "This backup was made by a newer version of Life OS (data version 99). Please update Life OS, then restore again."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: edited.json",
+          "detail": "This backup appears damaged or was edited (integrity check failed)."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: truncated.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "info",
+          "name": "Stress: write 5,000 more records",
+          "detail": "367 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Month query on 6,000 records < 1 s",
+          "detail": "680 rows in 3 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Export of 6,000 records < 5 s",
+          "detail": "38 ms, 0.8 MB"
+        },
+        {
+          "status": "info",
+          "name": "Storage persisted / estimate",
+          "detail": "false · 3.0 MB / 10240.0 MB"
+        },
+        {
+          "status": "pass",
+          "name": "Restored + stress data survive another restart",
+          "detail": "6000 records"
+        },
+        {
+          "status": "info",
+          "name": "Cold open with 6,000 records",
+          "detail": "604 ms (incl. browser page load)"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter keeps counting across restore + restart",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Full backup → restore of 6,000 records",
+          "detail": "export 40 ms, validate 12 ms, restore 546 ms"
+        },
+        {
+          "status": "info",
+          "name": "Folder moved/copied → data still visible?",
+          "detail": "YES (storage shared by all file:// pages)"
+        },
+        {
+          "status": "info",
+          "name": "file:// script loading",
+          "detail": "inline classic true, external classic true, inline module true, external module true, fetch() sibling true"
+        }
+      ]
+    },
+    {
+      "target": "firefox",
+      "label": "Firefox (Playwright build)",
+      "mode": "http",
+      "url": "http://127.0.0.1:4817/index.html",
+      "browserVersion": "155.0",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+      "checks": [
+        {
+          "status": "pass",
+          "name": "IndexedDB opens (launch #1)",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Write test value + 1,000 dated records",
+          "detail": "140 ms"
+        },
+        {
+          "status": "info",
+          "name": "navigator.storage.persist()",
+          "detail": "no answer yet (browser is asking the user)"
+        },
+        {
+          "status": "pass",
+          "name": "Test value survives full browser restart",
+          "detail": "k3daxt1zmxrq03xy"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter = 2",
+          "detail": "2"
+        },
+        {
+          "status": "pass",
+          "name": "All 1,000 records survive restart",
+          "detail": "1000"
+        },
+        {
+          "status": "pass",
+          "name": "Survives page refresh",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Export downloads a dated backup file",
+          "detail": "LifeOS-PoC-Backup-2026-12-17.json"
+        },
+        {
+          "status": "pass",
+          "name": "Backup contains every record + schema version",
+          "detail": "1000 records, 144 KB"
+        },
+        {
+          "status": "pass",
+          "name": "Backup excludes device-only diagnostics",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Cancel leaves data untouched",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Confirm deletes data",
+          "detail": "0"
+        },
+        {
+          "status": "pass",
+          "name": "Restore via file picker brings everything back",
+          "detail": "restore:ok, 1000 records"
+        },
+        {
+          "status": "pass",
+          "name": "Restore warns before replacing (shows counts)",
+          "detail": "Backup from 12/17/2026, 3:34:55 PM (Life OS 0.1.0) with 1000 records. This will replace the 0 records currentl…"
+        },
+        {
+          "status": "pass",
+          "name": "Restore → Cancel changes nothing",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: empty.json",
+          "detail": "This file is empty."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: not-json.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: wrong-kind.json",
+          "detail": "This file isn't a Life OS backup."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: newer-version.json",
+          "detail": "This backup was made by a newer version of Life OS (data version 99). Please update Life OS, then restore again."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: edited.json",
+          "detail": "This backup appears damaged or was edited (integrity check failed)."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: truncated.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "info",
+          "name": "Stress: write 5,000 more records",
+          "detail": "463 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Month query on 6,000 records < 1 s",
+          "detail": "680 rows in 3 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Export of 6,000 records < 5 s",
+          "detail": "38 ms, 0.8 MB"
+        },
+        {
+          "status": "info",
+          "name": "Storage persisted / estimate",
+          "detail": "false · 3.2 MB / 10240.0 MB"
+        },
+        {
+          "status": "pass",
+          "name": "Restored + stress data survive another restart",
+          "detail": "6000 records"
+        },
+        {
+          "status": "info",
+          "name": "Cold open with 6,000 records",
+          "detail": "542 ms (incl. browser page load)"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter keeps counting across restore + restart",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Full backup → restore of 6,000 records",
+          "detail": "export 38 ms, validate 12 ms, restore 530 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Offline reload works (service worker) + data readable",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "target": "webkit",
+      "label": "WebKit (Playwright build — Safari engine proxy, NOT real Safari)",
+      "mode": "file",
+      "url": "file:///D:/a/LUMA-OS/LUMA-OS/poc/web/index.html",
+      "browserVersion": "26.6",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+      "scriptProbe": {
+        "inlineClassic": true,
+        "externalClassic": true,
+        "inlineModule": true,
+        "fetchSibling": false,
+        "done": true
+      },
+      "checks": [
+        {
+          "status": "pass",
+          "name": "IndexedDB opens (launch #1)",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Write test value + 1,000 dated records",
+          "detail": "1116 ms"
+        },
+        {
+          "status": "info",
+          "name": "navigator.storage.persist()",
+          "detail": "false"
+        },
+        {
+          "status": "pass",
+          "name": "Test value survives full browser restart",
+          "detail": "63uf85hvmxrq0dmu"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter = 2",
+          "detail": "2"
+        },
+        {
+          "status": "pass",
+          "name": "All 1,000 records survive restart",
+          "detail": "1000"
+        },
+        {
+          "status": "pass",
+          "name": "Survives page refresh",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Export downloads a dated backup file",
+          "detail": "LifeOS-PoC-Backup-2026-12-17.json"
+        },
+        {
+          "status": "pass",
+          "name": "Backup contains every record + schema version",
+          "detail": "1000 records, 144 KB"
+        },
+        {
+          "status": "pass",
+          "name": "Backup excludes device-only diagnostics",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Cancel leaves data untouched",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Confirm deletes data",
+          "detail": "0"
+        },
+        {
+          "status": "pass",
+          "name": "Restore via file picker brings everything back",
+          "detail": "restore:ok, 1000 records"
+        },
+        {
+          "status": "pass",
+          "name": "Restore warns before replacing (shows counts)",
+          "detail": "Backup from 12/17/2026, 3:35:03 PM (Life OS 0.1.0) with 1000 records. This will replace the 0 records currentl…"
+        },
+        {
+          "status": "pass",
+          "name": "Restore → Cancel changes nothing",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: empty.json",
+          "detail": "This file is empty."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: not-json.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: wrong-kind.json",
+          "detail": "This file isn't a Life OS backup."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: newer-version.json",
+          "detail": "This backup was made by a newer version of Life OS (data version 99). Please update Life OS, then restore again."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: edited.json",
+          "detail": "This backup appears damaged or was edited (integrity check failed)."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: truncated.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "info",
+          "name": "Stress: write 5,000 more records",
+          "detail": "5558 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Month query on 6,000 records < 1 s",
+          "detail": "680 rows in 5 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Export of 6,000 records < 5 s",
+          "detail": "25 ms, 0.8 MB"
+        },
+        {
+          "status": "info",
+          "name": "Storage persisted / estimate",
+          "detail": "false · 2.3 MB / 1000.0 MB"
+        },
+        {
+          "status": "pass",
+          "name": "Restored + stress data survive another restart",
+          "detail": "6000 records"
+        },
+        {
+          "status": "info",
+          "name": "Cold open with 6,000 records",
+          "detail": "167 ms (incl. browser page load)"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter keeps counting across restore + restart",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Full backup → restore of 6,000 records",
+          "detail": "export 26 ms, validate 6 ms, restore 6237 ms"
+        },
+        {
+          "status": "info",
+          "name": "Folder moved/copied → data still visible?",
+          "detail": "YES (storage shared by all file:// pages)"
+        },
+        {
+          "status": "info",
+          "name": "file:// script loading",
+          "detail": "inline classic true, external classic true, inline module true, external module false, fetch() sibling false"
+        }
+      ]
+    },
+    {
+      "target": "webkit",
+      "label": "WebKit (Playwright build — Safari engine proxy, NOT real Safari)",
+      "mode": "http",
+      "url": "http://127.0.0.1:4817/index.html",
+      "browserVersion": "26.6",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+      "checks": [
+        {
+          "status": "pass",
+          "name": "IndexedDB opens (launch #1)",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Write test value + 1,000 dated records",
+          "detail": "1122 ms"
+        },
+        {
+          "status": "info",
+          "name": "navigator.storage.persist()",
+          "detail": "false"
+        },
+        {
+          "status": "pass",
+          "name": "Test value survives full browser restart",
+          "detail": "gqk4n3j8mxrq0sfh"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter = 2",
+          "detail": "2"
+        },
+        {
+          "status": "pass",
+          "name": "All 1,000 records survive restart",
+          "detail": "1000"
+        },
+        {
+          "status": "pass",
+          "name": "Survives page refresh",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Export downloads a dated backup file",
+          "detail": "LifeOS-PoC-Backup-2026-12-17.json"
+        },
+        {
+          "status": "pass",
+          "name": "Backup contains every record + schema version",
+          "detail": "1000 records, 144 KB"
+        },
+        {
+          "status": "pass",
+          "name": "Backup excludes device-only diagnostics",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Cancel leaves data untouched",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Clear → Confirm deletes data",
+          "detail": "0"
+        },
+        {
+          "status": "pass",
+          "name": "Restore via file picker brings everything back",
+          "detail": "restore:ok, 1000 records"
+        },
+        {
+          "status": "pass",
+          "name": "Restore warns before replacing (shows counts)",
+          "detail": "Backup from 12/17/2026, 3:35:22 PM (Life OS 0.1.0) with 1000 records. This will replace the 0 records currentl…"
+        },
+        {
+          "status": "pass",
+          "name": "Restore → Cancel changes nothing",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: empty.json",
+          "detail": "This file is empty."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: not-json.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: wrong-kind.json",
+          "detail": "This file isn't a Life OS backup."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: newer-version.json",
+          "detail": "This backup was made by a newer version of Life OS (data version 99). Please update Life OS, then restore again."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: edited.json",
+          "detail": "This backup appears damaged or was edited (integrity check failed)."
+        },
+        {
+          "status": "pass",
+          "name": "Rejects invalid backup: truncated.json",
+          "detail": "This file couldn't be read as a Life OS backup. It may be damaged or a different kind of file."
+        },
+        {
+          "status": "info",
+          "name": "Stress: write 5,000 more records",
+          "detail": "5529 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Month query on 6,000 records < 1 s",
+          "detail": "680 rows in 7 ms"
+        },
+        {
+          "status": "pass",
+          "name": "Export of 6,000 records < 5 s",
+          "detail": "26 ms, 0.8 MB"
+        },
+        {
+          "status": "info",
+          "name": "Storage persisted / estimate",
+          "detail": "false · 2.4 MB / 1000.0 MB"
+        },
+        {
+          "status": "pass",
+          "name": "Restored + stress data survive another restart",
+          "detail": "6000 records"
+        },
+        {
+          "status": "info",
+          "name": "Cold open with 6,000 records",
+          "detail": "207 ms (incl. browser page load)"
+        },
+        {
+          "status": "pass",
+          "name": "Launch counter keeps counting across restore + restart",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Full backup → restore of 6,000 records",
+          "detail": "export 27 ms, validate 6 ms, restore 6240 ms"
+        },
+        {
+          "status": "fail",
+          "name": "Offline reload works (service worker)",
+          "detail": "page.reload: WebKit encountered an internal error"
+        }
+      ]
+    },
+    {
+      "target": "edge-app",
+      "label": "Edge app-window launcher (msedge --app=file://…)",
+      "mode": "file",
+      "checks": [
+        {
+          "status": "pass",
+          "name": "App window opens the local file + writes",
+          "detail": ""
+        },
+        {
+          "status": "pass",
+          "name": "Data survives closing/reopening the app window",
+          "detail": "250 records"
+        }
+      ]
+    },
+    {
+      "target": "timezones",
+      "label": "Date strategy under different time zones (Chromium)",
+      "mode": "file",
+      "checks": [
+        {
+          "status": "pass",
+          "name": "Day key correct at 11:30 pm Sep 15 in Los Angeles",
+          "detail": "local key 2026-09-15 (naive toISOString would say 2026-09-16)"
+        },
+        {
+          "status": "pass",
+          "name": "Day arithmetic across DST in America/Los_Angeles",
+          "detail": "2026-11-01 2026-11-02 2026-03-09 2026-09-28"
+        },
+        {
+          "status": "pass",
+          "name": "Day key correct at 1:30 am Sep 16 in Auckland",
+          "detail": "local key 2026-09-16 (naive toISOString would say 2026-09-15)"
+        },
+        {
+          "status": "pass",
+          "name": "Day arithmetic across DST in Pacific/Auckland",
+          "detail": "2026-11-01 2026-11-02 2026-03-09 2026-09-28"
+        },
+        {
+          "status": "pass",
+          "name": "Day key correct at 12:15 am Sep 16 in India",
+          "detail": "local key 2026-09-16 (naive toISOString would say 2026-09-15)"
+        },
+        {
+          "status": "pass",
+          "name": "Day arithmetic across DST in Asia/Kolkata",
+          "detail": "2026-11-01 2026-11-02 2026-03-09 2026-09-28"
+        }
+      ]
+    }
+  ]
+}

@@ -56,6 +56,9 @@ const setTheme = async (name) => {
   await themeRadio(name).click();
   await page.waitForFunction((n) => document.documentElement.dataset.theme === n, name === 'Night Ink' ? 'ink' : name.toLowerCase());
   await page.locator('[role=radio][aria-checked=true]', { has: page.locator('.name', { hasText: new RegExp('^' + name + '$') }) }).waitFor();
+  // Life OS adds <html class="theme-transition"> for 400 ms after a switch; wait it out so before/after snapshots are stable (slow CI).
+  await page.waitForFunction(() => !document.documentElement.classList.contains('theme-transition'), null, { timeout: 5000 });
+  await page.waitForTimeout(100);
 };
 const enterLabs = async () => {
   await page.evaluate(() => { location.hash = '#/labs'; });

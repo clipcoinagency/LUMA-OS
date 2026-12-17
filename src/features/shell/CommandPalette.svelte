@@ -59,7 +59,7 @@
     out.push({ id: 'a-word', label: 'Set your word of the year', hint: 'Your year', icon: CalendarRange, color: 'var(--mod-goals)', run: openWordOfYear });
     out.push({ id: 'a-keys', label: 'Keyboard shortcuts', hint: 'Help', icon: Keyboard, color: 'var(--text-2)', run: () => { shortcuts.open = true; } });
     // after a-keys, so the 14 rows shown on an empty search are unchanged; found by typing "meridian" or "labs"
-    out.push({ id: 'p-labs', label: 'Meridian · preview (Labs)', hint: 'Preview', icon: Compass, color: 'var(--text-2)', run: openLabs });
+    out.push({ id: 'p-labs', label: 'Testing · Meridian', hint: 'Preview', icon: Compass, color: 'var(--text-2)', run: openLabs });
     return out;
   });
 

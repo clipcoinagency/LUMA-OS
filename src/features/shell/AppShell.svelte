@@ -370,9 +370,9 @@
         <span class="ico" use:drawable><SettingsIcon size={18} /></span>Settings
       </a>
       {#if labsEntry.sidebar}
-        <!-- Meridian (preview): off by default; Settings → Meridian · preview → Show in sidebar. After Settings and outside <nav>. -->
-        <a href="#/labs" class="press labslink" onclick={() => rememberLabsReturn()} style="--c:var(--text-2)" title={prefs.rail ? 'Meridian · preview' : undefined}>
-          <span class="ico" use:drawable><Compass size={18} /></span>Meridian · preview
+        <!-- Meridian (preview): off by default; Settings → Testing · Meridian → Show in sidebar. After Settings and outside <nav>. -->
+        <a href="#/labs" class="press labslink" onclick={() => rememberLabsReturn()} style="--c:var(--text-2)" title={prefs.rail ? 'Testing · Meridian' : undefined}>
+          <span class="ico" use:drawable><Compass size={18} /></span>Testing · Meridian
         </a>
       {/if}
       <button type="button" class="railbtn press" onclick={() => { prefs.toggleRail(); void tick().then(() => placeIndicator()); }} aria-pressed={prefs.rail} aria-label={prefs.rail ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}>
@@ -455,7 +455,7 @@
     <button type="button" class="press" onclick={() => void app.updateSettings({ theme: nextTheme(app.settings?.theme ?? 'soft') })}>
       <span class="ico"><Palette size={20} /></span>Switch to {themeName(nextTheme(app.settings?.theme ?? 'soft'))} theme
     </button>
-    <a class="press" href="#/labs" onclick={() => { rememberLabsReturn(); more = false; }}><span class="ico"><Compass size={20} /></span>Meridian · preview</a>
+    <a class="press" href="#/labs" onclick={() => { rememberLabsReturn(); more = false; }}><span class="ico"><Compass size={20} /></span>Testing · Meridian</a>
   </div>
 </Modal>
 

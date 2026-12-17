@@ -3,23 +3,23 @@
 // listener that remembers the Life OS page a #/labs visit came from (typed URL, Back/Forward, any link).
 //  - Entry points call openLabs() (or rememberLabsReturn() + a plain #/labs link) so "Exit to Life OS" can return to the
 //    page the user came from. Falls back to #/ (Home). Esc never exits Meridian; the Exit button or Ctrl Shift L does.
-//  - The optional desktop sidebar link is off by default; Settings → "Meridian · preview" → "Show in sidebar" turns it
-//    on. Stored in localStorage under lifeos.labs.* (not in Settings, so never in backups).
+//  - The "Testing" link under Settings in the desktop sidebar is on by default; Settings → "Testing · Meridian" →
+//    "Show in sidebar" turns it off. Stored in localStorage under lifeos.labs.* (not in Settings, so never in backups).
 const RETURN_KEY = 'lifeos.labs.from';
-/** localStorage flag behind the optional desktop sidebar link ('1' = shown). */
+/** localStorage flag behind the desktop sidebar link ('0' = hidden by the user; anything else = shown). */
 export const SIDEBAR_KEY = 'lifeos.labs.sidebar';
 
 function readSidebar(): boolean {
-  try { return typeof localStorage !== 'undefined' && localStorage.getItem(SIDEBAR_KEY) === '1'; } catch { return false; }
+  try { return typeof localStorage === 'undefined' || localStorage.getItem(SIDEBAR_KEY) !== '0'; } catch { return true; }
 }
 
 class LabsEntry {
-  /** Show the "Meridian · preview" link under Settings in the desktop sidebar. Reactive (AppShell reads it). */
+  /** Show the "Testing · Meridian" link under Settings in the desktop sidebar. Reactive (AppShell reads it). */
   sidebar = $state(readSidebar());
 
   setSidebar(on: boolean): void {
     this.sidebar = on;
-    try { if (on) localStorage.setItem(SIDEBAR_KEY, '1'); else localStorage.removeItem(SIDEBAR_KEY); } catch { /* storage off */ }
+    try { localStorage.setItem(SIDEBAR_KEY, on ? '1' : '0'); } catch { /* storage off */ }
   }
 }
 export const labsEntry = new LabsEntry();

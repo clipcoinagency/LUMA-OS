@@ -226,9 +226,9 @@
     </div>
   </Card>
 
-  <Card title="Meridian · preview" subtitle="An early look at a new planner: your whole life on one line of time. It reads your Life OS data and keeps its own data separately on this device.">
+  <Card title="Testing · Meridian" subtitle="An early look at a new planner: your whole life on one line of time. It reads your Life OS data and keeps its own data separately on this device.">
     <div class="actions"><Button variant="primary" onclick={openLabs}>{#snippet icon()}<Compass />{/snippet}Open Meridian</Button></div>
-    <div class="gap"><Switch label="Show in sidebar" description="Adds a Meridian link under Settings in the sidebar on large screens." checked={labsEntry.sidebar} onchange={(v) => labsEntry.setSidebar(v)} /></div>
+    <div class="gap"><Switch label="Show in sidebar" description="Shows the Testing link under Settings in the sidebar on large screens." checked={labsEntry.sidebar} onchange={(v) => labsEntry.setSidebar(v)} /></div>
     <p class="meta gap">Meridian follows your system's light or dark setting. Its data is not part of Life OS backups.</p>
   </Card>
 

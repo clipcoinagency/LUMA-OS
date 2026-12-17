@@ -140,6 +140,7 @@ try {
   check(!(await page.getByRole('dialog', { name: 'Command bar' }).isVisible()) && page.url().includes('#/labs'), 'Esc closes the command bar and stays in Meridian');
   await page.keyboard.press('g'); await page.keyboard.press('l');
   await page.waitForFunction(() => location.hash === '#/labs/line');
+  await page.locator('.lb-tab[aria-current=page]', { hasText: 'Line' }).waitFor({ timeout: 5000 }).catch(() => {});
   check(await page.locator('.lb-tab[aria-current=page]', { hasText: 'Line' }).isVisible(), 'G then L goes to the Line (sub-route #/labs/line)');
   await page.keyboard.press('g'); await page.keyboard.press('t');
   await page.waitForFunction(() => location.hash === '#/labs/today');
@@ -195,20 +196,19 @@ try {
   const pal = page.locator('dialog[open]');
   await pal.waitFor();
   await page.keyboard.type('meridian');
-  await pal.getByText('Meridian · preview (Labs)').click();
+  await pal.getByText('Testing · Meridian').click();
   await page.locator('main#labs-main').waitFor();
-  check(true, 'Command palette: "Meridian · preview" opens Meridian');
+  check(true, 'Command palette: "Testing · Meridian" opens Meridian');
   await page.locator('.lb-bar .lb-exit').click();
   await page.waitForFunction(() => location.hash === '#/tasks');
   check(true, 'Exit returns to Tasks (where the palette was opened)');
 
   await page.goto(`${base}#/settings`);
-  const card = page.locator('section, div').filter({ has: page.getByRole('heading', { name: 'Meridian · preview' }) }).last();
-  await page.getByRole('heading', { name: 'Meridian · preview' }).waitFor();
-  check(await page.locator('aside.sidebar .foot a', { hasText: 'Meridian' }).count() === 0, 'Sidebar link is off by default (sidebar unchanged)');
-  await page.getByRole('switch', { name: 'Show in sidebar' }).click();
-  const side = page.locator('aside.sidebar .foot a', { hasText: 'Meridian · preview' });
+  const card = page.locator('section, div').filter({ has: page.getByRole('heading', { name: 'Testing · Meridian' }) }).last();
+  await page.getByRole('heading', { name: 'Testing · Meridian' }).waitFor();
+  const side = page.locator('aside.sidebar .foot a', { hasText: 'Testing · Meridian' });
   await side.waitFor();
+  check(true, 'Sidebar: the Testing link is shown by default');
   check((await page.locator('aside.sidebar .foot a').first().innerText()).includes('Settings'), 'Sidebar: the Meridian link comes after Settings, outside <nav>');
   check(await page.locator('aside.sidebar nav a', { hasText: 'Meridian' }).count() === 0, 'Sidebar <nav> is unchanged');
   await side.click();
@@ -218,6 +218,7 @@ try {
   await page.waitForFunction(() => location.hash === '#/settings');
   await page.getByRole('switch', { name: 'Show in sidebar' }).click();
   await side.waitFor({ state: 'detached' });
+  check(true, 'Settings switch hides the Testing link');
   await page.getByRole('button', { name: 'Open Meridian' }).click();
   await page.locator('main#labs-main').waitFor();
   check(true, 'Settings card: Open Meridian');
@@ -234,9 +235,9 @@ try {
   check(await bottom.locator('a, button').count() === 5, 'Phone: Life OS bottom nav keeps exactly 5 items');
   await bottom.getByRole('button', { name: 'More' }).click();
   await page.getByRole('heading', { name: 'More' }).waitFor();
-  await page.locator('dialog[open]').getByRole('link', { name: 'Meridian · preview' }).click();
+  await page.locator('dialog[open]').getByRole('link', { name: 'Testing · Meridian' }).click();
   await page.locator('main#labs-main').waitFor();
-  check(true, 'Phone: More sheet → Meridian · preview');
+  check(true, 'Phone: More sheet → Testing · Meridian');
   await page.locator('.lb-top .lb-exit').click();
   await page.locator('main#main').waitFor();
 } catch (e) {

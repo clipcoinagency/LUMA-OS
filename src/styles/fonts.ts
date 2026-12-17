@@ -12,6 +12,10 @@ import nebulaSans from '@fontsource-variable/sora/files/sora-latin-wght-normal.w
 // Glass only: Inter with its optical-size axis (tight display cuts at 52–88px, open text sizes).
 import interGlass from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
 
+// Soft (pink) only: a rounded body face and a handwriting face for notes, greetings and stickers.
+import softRound from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?url';
+import softHand from '@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2?url';
+
 const faces = [
   ['Inter Variable', inter, '100 900', 'normal'],
   ['Fraunces Variable', fraunces, '100 900', 'normal'],
@@ -21,6 +25,8 @@ const faces = [
   ['Almanac Mono', almanacMono, '100 800', 'normal'],
   ['Nebula Sans', nebulaSans, '100 800', 'normal'],
   ['Inter Glass', interGlass, '100 900', 'normal'],
+  ['Soft Round', softRound, '200 1000', 'normal'],
+  ['Soft Hand', softHand, '400 700', 'normal'],
 ] as const;
 
 export function installFonts() {

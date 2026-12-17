@@ -260,9 +260,9 @@ try {
   await page.waitForFunction(() => location.hash === '#/tasks', null, { timeout: 5000 });
   check(true, 'Light: g then t goes to Tasks');
 
-  // ---------------------------------------------------------------- the original colours are exactly as they were
+  // ---------------------------------------------------------------- Light and Dark keep their original colours; Soft is the pink look, deliberately re-coloured on 17 Dec 2026 (strawberry milk)
   const rootVar = (n) => page.evaluate((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim().toLowerCase(), n);
-  for (const [theme, bg, accent] of [['Soft', '#f8f3ef', '#a24f69'], ['Light', '#f2f5fc', null], ['Dark', '#04050d', null]]) {
+  for (const [theme, bg, accent] of [['Soft', '#fff0f6', '#c2306b'], ['Light', '#f2f5fc', null], ['Dark', '#04050d', null]]) {
     await setTheme(theme);
     check((await rootVar('--bg')) === bg && (!accent || (await rootVar('--accent')) === accent), `${theme}: original colours unchanged`, await rootVar('--bg'));
     check((await page.evaluate(() => document.documentElement.dataset.style)) === 'aurora', `${theme}: original style unchanged`);

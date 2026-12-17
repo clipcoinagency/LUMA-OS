@@ -5,6 +5,7 @@ import './styles/almanac.css';
 import './styles/nebula.css';
 import './styles/glass.css';
 import './styles/studio.css';
+import './styles/soft.css';
 import './styles/layout.css';
 import './styles/motion.css';
 import { prefs } from './lib/ui/prefs.svelte';

@@ -41,6 +41,7 @@
   import StudySubjects from './widgets/StudySubjects.svelte';
   import ReadingNow from './widgets/ReadingNow.svelte';
   import GlassHome from '../glass/GlassHome.svelte';
+  import SoftGarden from './SoftGarden.svelte';
 
   const COMPONENTS: Partial<Record<WidgetId, Component>> = {
     'today-tasks': TodayTasks, 'habit-progress': HabitCheckin, 'goal-progress': GoalProgress, 'upcoming-events': Upcoming,
@@ -59,6 +60,7 @@
   // Glass ("Light table") has its own Home: greeting + Day crystal + the ribbon + Up next / Habits / Gently.
   // The person's widgets stay one tap away underneath, folded.
   const glass = $derived(styleOf(app.settings?.theme ?? 'soft') === 'glass');
+  const soft = $derived((app.settings?.theme ?? 'soft') === 'soft'); // the pink look: a habit garden tops Home
   const all = $derived(visibleWidgets(ws));
   const showQuick = $derived(all.includes('quick-actions'));
   const hasActivity = $derived(ws.enabledModules.some((m) => m === 'tasks' || m === 'habits' || m === 'wellness'));
@@ -107,6 +109,7 @@
 </div>
 {:else}
 <div class="dash {ws.dashboardLayout}" bind:clientWidth={width}>
+  {#if soft}<SoftGarden />{/if}
   <CommandCenter />
   <NowCard />
   <RemindersStrip />

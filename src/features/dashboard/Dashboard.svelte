@@ -42,6 +42,7 @@
   import ReadingNow from './widgets/ReadingNow.svelte';
   import GlassHome from '../glass/GlassHome.svelte';
   import SoftGarden from './SoftGarden.svelte';
+  import SoftDesk from './SoftDesk.svelte';
 
   const COMPONENTS: Partial<Record<WidgetId, Component>> = {
     'today-tasks': TodayTasks, 'habit-progress': HabitCheckin, 'goal-progress': GoalProgress, 'upcoming-events': Upcoming,
@@ -109,7 +110,7 @@
 </div>
 {:else}
 <div class="dash {ws.dashboardLayout}" bind:clientWidth={width}>
-  {#if soft}<SoftGarden />{/if}
+  {#if soft}<SoftGarden /><SoftDesk />{/if}
   <CommandCenter />
   <NowCard />
   <RemindersStrip />

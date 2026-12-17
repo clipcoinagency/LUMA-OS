@@ -14,6 +14,16 @@
   import type { Task } from '../../lib/db/schema';
   import { soundscape, SOUNDS } from '../../lib/soundscape.svelte';
   import { app } from '../../lib/app.svelte';
+  import { router } from '../../lib/router.svelte';
+  import { TreeDeciduous, Timer } from '@lucide/svelte';
+  import SoftFocusScene from './SoftFocusScene.svelte';
+  import SoftForest from './SoftForest.svelte';
+  // Soft (the pink look): the ring becomes a growing blossom tree or a kitchen timer, and finished sessions fill a forest.
+  // Never inside Meridian, which brings its own look.
+  const soft = $derived((app.settings?.theme ?? 'soft') === 'soft' && router.route.name !== 'labs');
+  const SKIN_KEY = 'lifeos.soft.focusSkin';
+  let skin = $state<'tree' | 'timer'>((() => { try { return localStorage.getItem(SKIN_KEY) === 'timer' ? 'timer' : 'tree'; } catch { return 'tree'; } })());
+  function setSkin(s: 'tree' | 'timer') { skin = s; try { localStorage.setItem(SKIN_KEY, s); } catch { /* private mode: it just won't be remembered */ } }
   // the soundscape ends with the session
   $effect(() => { if (!focus.active && soundscape.current) soundscape.stop(); });
 
@@ -85,9 +95,15 @@
 </script>
 
 <dialog bind:this={dlg} class="focus" aria-label="Focus mode" oncancel={(e) => { e.preventDefault(); focus.hide(); }}>
-  <div class="room" class:live={focus.running} class:paused={!!focus.active?.pausedAt} class:reached={focus.reached}>
+  <div class="room" class:live={focus.running} class:paused={!!focus.active?.pausedAt} class:reached={focus.reached} class:softmode={soft}>
     <header>
       <span class="tag"><Sparkles size={15} aria-hidden="true" />Focus</span>
+      {#if soft}
+        <div class="skins" role="group" aria-label="Focus picture">
+          <button type="button" class:on={skin === 'tree'} aria-pressed={skin === 'tree'} onclick={() => setSkin('tree')}><TreeDeciduous size={15} aria-hidden="true" />Tree</button>
+          <button type="button" class:on={skin === 'timer'} aria-pressed={skin === 'timer'} onclick={() => setSkin('timer')}><Timer size={15} aria-hidden="true" />Timer</button>
+        </div>
+      {/if}
       <button type="button" class="min" onclick={() => focus.hide()} aria-label={focus.active ? 'Minimise — keeps the session running' : 'Close'}>
         <Minimize size={18} aria-hidden="true" /><span>{focus.active ? 'Minimise' : 'Close'}</span>
       </button>
@@ -122,11 +138,13 @@
           </label>
         </div>
         <Button variant="primary" size="lg" full disabled={!canStart} onclick={begin}>{#snippet icon()}<Play />{/snippet}Start {minutes}-minute focus</Button>
+        {#if soft}<SoftForest />{/if}
       </section>
     {:else}
       <section class="stage" aria-label="Focus session">
         <p class="what" title={focus.active.label}>{focus.active.label}</p>
         <div class="ringwrap">
+          {#if soft}<SoftFocusScene {skin} progress={focus.progress} running={focus.running} paused={!!focus.active.pausedAt} reached={focus.reached} />{/if}
           <div class="aura" aria-hidden="true"></div>
           <svg viewBox="0 0 340 340" class="ring" aria-hidden="true">
             <defs>
@@ -145,7 +163,7 @@
           <div class="center" role="timer" aria-label="Time remaining">
             {#if focus.reached}
               <span class="done"><Check size={44} aria-hidden="true" /></span>
-              <span class="cap">{Math.round(focus.targetMin)} minutes done</span>
+              <span class="cap">{soft ? (skin === 'tree' ? 'Your tree is in bloom' : 'Ding! Time is up') : `${Math.round(focus.targetMin)} minutes done`}</span>
             {:else}
               <span class="time num">{focus.clock}</span>
               <span class="cap">{focus.active.pausedAt ? 'Paused' : 'remaining'}</span>
@@ -270,6 +288,20 @@
   .discard { background: none; border: 0; color: var(--text-3); font-size: var(--text-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .discard:hover { color: var(--danger); }
   @media (max-width: 480px) { .durs { grid-template-columns: repeat(3, 1fr); } }
+
+  /* ---- Soft: a growing tree / kitchen timer instead of the ring (the ring stays in the page, hidden, so nothing else changes) ---- */
+  .skins { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 2px solid #fff; }
+  .skins button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px; border: 0; background: none; color: var(--text-2); font: inherit; font-weight: 800; font-size: var(--text-sm); cursor: pointer; transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out); }
+  .skins button.on { background: var(--accent-grad); color: #fff; box-shadow: 0 2px 0 #8d1f55; }
+  .skins button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .softmode .ring, .softmode .aura { display: none; }
+  .softmode .ringwrap { aspect-ratio: auto; width: min(84vw, 42dvh, 330px); display: grid; justify-items: center; gap: var(--space-2); }
+  .softmode .center { padding: 6px 22px 8px; border-radius: 26px; background: rgba(255, 255, 255, .75); border: 2px solid #fff; box-shadow: 0 3px 0 var(--pop); }
+  .softmode .time { font-size: clamp(2.6rem, 9vw, 3.8rem); color: var(--accent-ink); }
+  .softmode .done { width: 48px; height: 48px; }
+  .softmode .done :global(svg) { width: 28px; height: 28px; }
+  .softmode .picker { gap: var(--space-4); max-height: calc(100dvh - 92px); overflow: auto; }
+  .softmode .tasks { max-height: 24dvh; }
 
   /* ---- focus soundscapes (new looks only) ---- */
   .sounds { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-5); }

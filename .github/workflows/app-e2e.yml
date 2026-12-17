@@ -65,6 +65,8 @@ jobs:
         run: node tests/e2e/widgets.mjs --only=${{ matrix.channel }}
       - name: e2e — Meridian preview (isolation in 7 looks, entry points, flows)
         run: node tests/e2e/labs.mjs --only=${{ matrix.channel }}
+      - name: e2e — Soft look (tear-off calendar, pinboard, focus tree / timer, bookshelf)
+        run: node tests/e2e/softdesk.mjs --only=${{ matrix.channel }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -61,9 +61,11 @@ check((await dlg().getByLabel('Due date').inputValue()) === key(next), 'Paging t
 // typing still works through the native input
 await dlg().getByLabel('Due date').fill('2026-12-24');
 check(/24/.test(await dlg().getByRole('button', { name: 'Open calendar' }).innerText()), 'Typing a date into the underlying input updates the field');
-// keyboard: open, arrow right, enter
+// keyboard: open, arrow right, enter (the grid takes focus a frame after it opens, so wait for that before pressing keys)
 await dlg().getByRole('button', { name: 'Open calendar' }).click();
+await page.waitForFunction(() => document.activeElement?.hasAttribute('data-day'), null, { timeout: 4000 });
 await page.keyboard.press('ArrowRight');
+await page.waitForFunction(() => document.activeElement?.getAttribute('data-day') === '2026-12-25', null, { timeout: 4000 }); // focus follows on the next frame
 await page.keyboard.press('Enter');
 check((await dlg().getByLabel('Due date').inputValue()) === '2026-12-25', 'Arrow keys + Enter pick a day from the keyboard', await dlg().getByLabel('Due date').inputValue());
 

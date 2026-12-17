@@ -14,6 +14,7 @@
   import { spotlight } from '../../../lib/ui/spotlight';
   import BookCover from './BookCover.svelte';
   import BookDetail from './BookDetail.svelte';
+  import SoftBookshelf from './SoftBookshelf.svelte';
   import { app } from '../../../lib/app.svelte';
   import { clock } from '../../../lib/clock.svelte';
   import { changes } from '../../../lib/db/changes.svelte';
@@ -61,6 +62,7 @@
   const finishedYear = $derived(finishedInYear(books, year));
   const goal = $derived(app.settings?.readingGoal ?? 0);
   const open = $derived(books.find((b) => b.id === openId) ?? null);
+  const soft = $derived((app.settings?.theme ?? 'soft') === 'soft'); // the pink look shelves its books
   const nowReading = $derived(books.filter((b) => b.status === 'reading'));
 
   function show(b: Book) { openId = b.id; detailOpen = true; }
@@ -117,6 +119,9 @@
   {#if shown.length === 0}
     <EmptyState compact title={query ? 'No matches' : 'Nothing here yet'} body={query ? 'Try another word.' : 'Books with this status will appear here.'} />
   {:else}
+  {#if soft}
+    <SoftBookshelf books={shown} onopen={show} />
+  {:else}
     <ul class="shelf" aria-label="Books">
       {#each shown as b, i (b.id)}
         <li style="--i:{i}">
@@ -132,6 +137,7 @@
         </li>
       {/each}
     </ul>
+  {/if}
   {/if}
 {/if}
 

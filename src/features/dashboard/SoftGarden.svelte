@@ -82,7 +82,8 @@
   </svg>
 
   <div class="words">
-    <h2 class="hi">{greetingFor(clock.hour)}{#if name}, {name}{/if}</h2>
+    <!-- the page's real <h1> (kept for screen readers) says the same thing; this is the handwritten, visual copy -->
+    <p class="hi" aria-hidden="true">{greetingFor(clock.hour)}{#if name}, {name}{/if}</p>
     <p class="sub">{line}</p>
   </div>
 

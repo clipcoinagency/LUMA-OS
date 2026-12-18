@@ -22,10 +22,10 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto(url);
 
-// ---------------------------------------------------------------- onboarding (Reader, so Study & Read is on; Soft is the default look)
+// ---------------------------------------------------------------- onboarding (Student, so Study & Read, Goals and Wellness are on; Soft is the default look)
 await page.getByRole('button', { name: /Set up my workspace/ }).click();
 await page.getByRole('heading', { name: 'Where would you like to start?' }).waitFor();
-await page.getByRole('radio', { name: /Reader & learner/ }).click();
+await page.getByRole('radio', { name: /^Student/ }).click();
 const next = () => page.getByRole('button', { name: 'Continue', exact: true });
 for (const h of ['Where would you like to start?', 'Fine-tune your areas', 'Pick your look']) { await page.getByRole('heading', { name: h }).waitFor(); await next().click(); }
 await page.getByLabel('What should we call you?').fill('Maya'); await next().click();
@@ -47,6 +47,8 @@ await page.evaluate((D) => new Promise((res, rej) => {
       events: [st({ id: 'se1', title: 'Pottery class', date: D, allDay: false, startTime: '15:00', endTime: '17:00', notes: '', color: '#d63a78' })],
       books: [['sb1', 'Atomic Habits', 'reading', 320, 140, '#d63a78'], ['sb2', 'The Midnight Library', 'want', 304, 0, '#7a5cf0'], ['sb3', 'Pride and Prejudice', 'finished', 432, 432, '#18a97a'], ['sb4', 'Circe', 'reading', 393, 90, '#5b3fb0']]
         .map(([id, title, status, total, progress, color]) => st({ id, title, author: 'Someone', kind: 'book', status, total, progress, rating: null, startedOn: null, finishedOn: null, subjectId: null, color, notes: '', highlights: [], createdOn: D })),
+      goals: [['sg1', 'Run a 10k', 10, 6], ['sg2', 'Read 24 books', 24, 9]].map(([id, title, target, current]) => st({ id, title, description: '', target, unit: '', current, deadline: null, status: 'active', milestones: [], createdOn: D, completedOn: null })),
+      wellness: [{ id: D, date: D, water: 5, sleepHours: null, mood: null, steps: null, weight: null, note: '', updatedAt: now }],
       focus_sessions: [1500, 600, 2700].map((secs, i) => { const d = new Date(Date.now() - 3600_000 * (i + 1)); return { id: 'sf' + i, date: D, startedAt: d.toISOString(), endedAt: new Date(d.getTime() + secs * 1000).toISOString(), seconds: secs, plannedMin: 25, taskId: null, projectId: null, label: 'Study', createdAt: now }; }),
     };
     const names = Object.keys(rows); const tx = db.transaction(names, 'readwrite');
@@ -81,6 +83,37 @@ await board.getByRole('button', { name: 'Add sticky note' }).click();
 check(await poll(async () => (await page.locator('dialog[open]').count()) > 0), '"Add sticky note" opens the new-note form');
 await page.keyboard.press('Escape');
 await poll(async () => (await page.locator('dialog[open]').count()) === 0);
+
+// ---------------------------------------------------------------- Home: vision board
+const vb = page.getByRole('region', { name: 'Vision board' });
+check(await vb.isVisible(), 'Home has a vision board');
+check((await vb.getByRole('button', { name: 'Run a 10k, 60% done' }).count()) === 1 && (await vb.getByRole('button', { name: 'Read 24 books, 38% done' }).count()) === 1, 'Every active goal is a polaroid showing its real progress');
+const pngPath = path.join(os.tmpdir(), `softdesk-photo-${Date.now()}.png`);
+const b64 = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 700; const x = c.getContext('2d'); x.fillStyle = '#e0447f'; x.fillRect(0, 0, 1200, 700); return c.toDataURL('image/png').split(',')[1]; });
+await (await import('node:fs/promises')).writeFile(pngPath, Buffer.from(b64, 'base64'));
+await vb.locator('input[type=file]').first().setInputFiles(pngPath);
+check(await poll(async () => (await vb.locator('img').count()) === 1), 'Adding a photo puts it on the polaroid');
+const stored = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('lifeos'); r.onsuccess = () => { const q = r.result.transaction('goals').objectStore('goals').get('sg1'); q.onsuccess = () => res({ head: (q.result.photo ?? '').slice(0, 22), len: (q.result.photo ?? '').length }); }; }));
+check(stored.head === 'data:image/jpeg;base64' && stored.len < 200000, 'The photo is shrunk to a small JPEG kept inside the goal', JSON.stringify(stored));
+await page.reload(); await page.locator('main h1').first().waitFor();
+check(await poll(async () => (await page.getByRole('region', { name: 'Vision board' }).locator('img').count()) === 1), 'The photo is still there after a reload');
+await page.getByRole('region', { name: 'Vision board' }).getByRole('button', { name: 'Remove photo from Run a 10k' }).click({ force: true });
+check(await poll(async () => (await page.getByRole('region', { name: 'Vision board' }).locator('img').count()) === 0), 'A photo can be removed again');
+
+// ---------------------------------------------------------------- Home: water glass
+const wg = page.getByRole('region', { name: 'Water glass' });
+const waterNow = () => page.evaluate(() => new Promise((res) => { const r = indexedDB.open('lifeos'); r.onsuccess = () => { const q = r.result.transaction('wellness').objectStore('wellness').getAll(); q.onsuccess = () => res(q.result.map((w) => w.water).filter((n) => n !== null).join(',')); }; }));
+check(await wg.isVisible() && (await wg.getByText('/ 8 glasses').isVisible()) && (await wg.innerText()).includes('5'), 'The glass shows today\'s water against the default goal of 8', (await wg.innerText()).replace(/\s+/g, ' '));
+await wg.getByRole('button', { name: 'Add a glass' }).click();
+check(await poll(async () => (await waterNow()) === '6'), 'Adding a glass writes the same number Wellness uses');
+await wg.getByRole('button', { name: 'Take one away' }).click();
+check(await poll(async () => (await waterNow()) === '5'), 'Taking one away lowers it again');
+await wg.getByRole('button', { name: /Daily goal: 8 glasses/ }).click();
+await wg.getByLabel('Daily goal in glasses').fill('6');
+await wg.getByRole('button', { name: 'Set', exact: true }).click();
+check(await poll(async () => (await wg.getByText('/ 6 glasses').count()) === 1), 'The daily goal can be changed');
+await wg.getByRole('button', { name: 'Add a glass' }).click();
+check(await poll(async () => (await wg.getByText('Your glass is full — well done!').count()) === 1), 'Reaching the goal fills the glass');
 
 // ---------------------------------------------------------------- Focus: forest, tree, kitchen timer
 await page.getByRole('button', { name: /Start focus/ }).first().click();

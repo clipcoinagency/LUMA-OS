@@ -46,6 +46,7 @@ export interface Settings {
   backupReminderDays: number;     // 0 = off
   focusTargetMin?: number;        // daily focus goal in minutes (default 120)
   readingGoal?: number;           // books to finish this year (0/undefined = no goal)
+  waterGoal?: number;             // daily water goal in units.water (undefined = 8 glasses / 2000 ml / 64 oz)
   notify?: NotifyPrefs;           // reminders & system notifications (undefined = never set up; see lib/notifications)
   almanacAuto?: boolean;          // Paper/Night Ink: turn to Night Ink after dark, back to Paper in the morning
   calmVisuals?: boolean;          // "Calmer visuals": still background, no pointer light, lighter blurs (undefined = automatic: on for a low-power touch device)
@@ -126,6 +127,7 @@ export interface Goal extends Stamped {
   milestones: Milestone[];
   createdOn: DateKey;
   completedOn: DateKey | null;
+  photo?: string;                 // vision board: a small JPEG data-URL shown on the goal's polaroid (Soft look)
 }
 
 /** One check-in per change → progress history for any past date. */

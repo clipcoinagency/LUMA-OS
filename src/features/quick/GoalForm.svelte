@@ -49,6 +49,7 @@
         id: goal?.id ?? newId('goal'), title: title.trim(), description: description.trim(), target: kind === 'number' ? t : null, unit: unit.trim(),
         current: goal?.current ?? 0, deadline: deadline || null, status: goal?.status ?? 'active', milestones: msRows,
         createdOn: goal?.createdOn ?? today(), completedOn: goal?.completedOn ?? null, createdAt: goal?.createdAt ?? at, updatedAt: at,
+        ...(goal?.photo ? { photo: goal.photo } : {}),
       });
       toast(goal ? 'Goal updated' : 'Goal created', { tone: 'success' });
       open = false;
